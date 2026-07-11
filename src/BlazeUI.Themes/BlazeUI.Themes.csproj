@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Design-token driven theme engine for BlazeUI. Supports Light, Dark, AMOLED, High-Contrast and fully custom themes, all expressed as CSS variables.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazeUI.Core\BlazeUI.Core.csproj" />
+  </ItemGroup>
+
+</Project>

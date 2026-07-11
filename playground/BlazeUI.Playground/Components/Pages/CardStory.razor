@@ -1,0 +1,35 @@
+@page "/components/card"
+
+<PageTitle>Card · BlazeUI Playground</PageTitle>
+
+<h1>Card</h1>
+<p class="muted">A composable surface with optional header and footer slots.</p>
+
+<section class="story">
+    <div class="grid">
+        <Card>
+            <Header>
+                <div class="row" style="justify-content: space-between; width: 100%;">
+                    <span>Project Blaze</span>
+                    <Badge Variant="BadgeVariant.Success">Active</Badge>
+                </div>
+            </Header>
+            <ChildContent>
+                <p style="margin:0;">A cohesive, opinionated ecosystem for building Blazor apps.</p>
+            </ChildContent>
+            <Footer>
+                <div class="row">
+                    <Button Size="Size.Small">Open</Button>
+                    <Button Size="Size.Small" Variant="ButtonVariant.Ghost">Details</Button>
+                </div>
+            </Footer>
+        </Card>
+
+        <Card>
+            <Header>Body only</Header>
+            <ChildContent>
+                <p style="margin:0;">Header and footer are optional - compose only what you need.</p>
+            </ChildContent>
+        </Card>
+    </div>
+</section>

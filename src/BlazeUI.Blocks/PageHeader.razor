@@ -1,0 +1,32 @@
+@namespace BlazeUI.Blocks
+
+@* Page header block: a title, optional description, and an actions slot aligned
+   to the right (e.g. primary buttons). *@
+
+<header class="blaze-pageheader @Class">
+    <div class="blaze-pageheader__text">
+        <h1 class="blaze-pageheader__title">@Title</h1>
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <p class="blaze-pageheader__desc">@Description</p>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="blaze-pageheader__actions">@Actions</div>
+    }
+</header>
+
+@code {
+    /// <summary>The page title.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>An optional supporting description.</summary>
+    [Parameter] public string? Description { get; set; }
+
+    /// <summary>Right-aligned actions (e.g. buttons).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>Extra CSS classes appended to the header.</summary>
+    [Parameter] public string? Class { get; set; }
+}

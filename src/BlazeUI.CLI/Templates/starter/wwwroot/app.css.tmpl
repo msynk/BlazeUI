@@ -1,0 +1,37 @@
+/* App layout. Design tokens come from blazeui-tokens.css (also copied by blaze new). */
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--blaze-font-sans);
+    background: var(--blaze-color-bg);
+    color: var(--blaze-color-fg);
+    line-height: 1.5;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    background: var(--blaze-color-surface);
+}
+
+.brand { font-weight: 700; }
+.powered { color: var(--blaze-color-muted); font-size: 0.875rem; }
+
+main { max-width: 880px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+h1 { margin: 0 0 .5rem; }
+.muted { color: var(--blaze-color-muted); }
+code { font-size: .9em; }
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }

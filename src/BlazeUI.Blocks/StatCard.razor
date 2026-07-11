@@ -1,0 +1,56 @@
+@namespace BlazeUI.Blocks
+
+@* Dashboard metric tile: a label, a big value, and an optional delta with a
+   trend color. A copy-paste application section composed from BlazeUI components. *@
+
+<div class="blaze-stat @Class">
+    <div class="blaze-stat__header">
+        <span class="blaze-stat__label">@Label</span>
+        @if (Icon is not null)
+        {
+            <span class="blaze-stat__icon"><Icon Name="@Icon" /></span>
+        }
+    </div>
+    <div class="blaze-stat__value">@Value</div>
+    @if (!string.IsNullOrEmpty(Delta))
+    {
+        <div class="blaze-stat__delta blaze-stat__delta--@TrendToken">
+            <Icon Name="@TrendIcon" />
+            <span>@Delta</span>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The metric label (e.g. "Revenue").</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The metric value (e.g. "$42,318").</summary>
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>Optional change text (e.g. "+12.5%").</summary>
+    [Parameter] public string? Delta { get; set; }
+
+    /// <summary>The trend direction, which colors the delta.</summary>
+    [Parameter] public Trend Trend { get; set; } = Trend.Neutral;
+
+    /// <summary>Optional leading icon name (see <see cref="IconNames"/>).</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>Extra CSS classes appended to the tile.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private string TrendToken => Trend switch
+    {
+        Trend.Up => "up",
+        Trend.Down => "down",
+        _ => "neutral",
+    };
+
+    private string TrendIcon => Trend switch
+    {
+        Trend.Up => IconNames.ChevronUp,
+        Trend.Down => IconNames.ChevronDown,
+        _ => IconNames.Minus,
+    };
+}

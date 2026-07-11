@@ -1,0 +1,29 @@
+.blaze-pageheader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+}
+
+.blaze-pageheader__title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--blaze-color-fg);
+}
+
+.blaze-pageheader__desc {
+    margin: 0.35rem 0 0;
+    color: var(--blaze-color-muted);
+    font-size: 0.9375rem;
+}
+
+.blaze-pageheader__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}

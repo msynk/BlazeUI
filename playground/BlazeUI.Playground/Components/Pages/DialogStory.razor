@@ -1,0 +1,44 @@
+@page "/components/dialog"
+
+<PageTitle>Dialog · BlazeUI Playground</PageTitle>
+
+<h1>Dialog</h1>
+<p class="muted">
+    A modal built on the Core overlay/portal service. It teleports to the
+    <code>OverlayHost</code> at the app root, so it always sits above everything.
+    Close with the ✕, the Escape key, or by clicking the backdrop.
+</p>
+
+<section class="story">
+    <div class="row">
+        <Button OnClick="() => _open = true">Open dialog</Button>
+        @if (_confirmed)
+        {
+            <Badge Variant="BadgeVariant.Success">Confirmed ✓</Badge>
+        }
+    </div>
+</section>
+
+<Dialog @bind-Visible="_open" Title="Delete project?">
+    <ChildContent>
+        <p style="margin:0;">
+            This permanently deletes <strong>Project Blaze</strong> and all of its data.
+            This action cannot be undone.
+        </p>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Ghost" OnClick="() => _open = false">Cancel</Button>
+        <Button Variant="ButtonVariant.Destructive" OnClick="Confirm">Delete</Button>
+    </Footer>
+</Dialog>
+
+@code {
+    private bool _open;
+    private bool _confirmed;
+
+    private void Confirm()
+    {
+        _confirmed = true;
+        _open = false;
+    }
+}

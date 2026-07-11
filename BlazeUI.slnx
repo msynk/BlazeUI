@@ -1,0 +1,45 @@
+<Solution>
+
+  <Folder Name="/solution/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+    <File Path="README.md" />
+  </Folder>
+
+  <Folder Name="/src/">
+    <Project Path="src/BlazeUI.Core/BlazeUI.Core.csproj" />
+    <Project Path="src/BlazeUI.Themes/BlazeUI.Themes.csproj" />
+    <Project Path="src/BlazeUI.Icons/BlazeUI.Icons.csproj" />
+    <Project Path="src/BlazeUI.Motion/BlazeUI.Motion.csproj" />
+    <Project Path="src/BlazeUI.Components/BlazeUI.Components.csproj" />
+    <Project Path="src/BlazeUI.Forms/BlazeUI.Forms.csproj" />
+    <Project Path="src/BlazeUI.DataGrid/BlazeUI.DataGrid.csproj" />
+    <Project Path="src/BlazeUI.Charts/BlazeUI.Charts.csproj" />
+    <Project Path="src/BlazeUI.Blocks/BlazeUI.Blocks.csproj" />
+    <Project Path="src/BlazeUI.DevTools/BlazeUI.DevTools.csproj" />
+    <Project Path="src/BlazeUI.CodeGen/BlazeUI.CodeGen.csproj" />
+    <Project Path="src/BlazeUI.Templates/BlazeUI.Templates.csproj" />
+    <Project Path="src/BlazeUI.CLI/BlazeUI.CLI.csproj" />
+  </Folder>
+
+  <Folder Name="/playground/">
+    <Project Path="playground/BlazeUI.Playground/BlazeUI.Playground.csproj" />
+  </Folder>
+
+  <Folder Name="/tests/">
+    <Project Path="tests/BlazeUI.Core.Tests/BlazeUI.Core.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Components.Tests/BlazeUI.Components.Tests.csproj" />
+    <Project Path="tests/BlazeUI.CLI.Tests/BlazeUI.CLI.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Forms.Tests/BlazeUI.Forms.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Motion.Tests/BlazeUI.Motion.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Icons.Tests/BlazeUI.Icons.Tests.csproj" />
+    <Project Path="tests/BlazeUI.DataGrid.Tests/BlazeUI.DataGrid.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Charts.Tests/BlazeUI.Charts.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Blocks.Tests/BlazeUI.Blocks.Tests.csproj" />
+    <Project Path="tests/BlazeUI.DevTools.Tests/BlazeUI.DevTools.Tests.csproj" />
+    <Project Path="tests/BlazeUI.CodeGen.Tests/BlazeUI.CodeGen.Tests.csproj" />
+  </Folder>
+
+</Solution>

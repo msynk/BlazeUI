@@ -1,0 +1,42 @@
+@page "/components/datagrid"
+
+<PageTitle>DataGrid · BlazeUI Playground</PageTitle>
+
+<h1>DataGrid</h1>
+<p class="muted">Strongly-typed, composable columns with click-to-sort headers, a quick filter and paging. Try searching or sorting.</p>
+
+<section class="story">
+    <Card>
+        <ChildContent>
+            <DataGrid Items="_people" Filterable="true" PageSize="4">
+                <DataGridColumn Title="Name" Value="@(p => p.Name)" />
+                <DataGridColumn Title="Role" Value="@(p => p.Role)" />
+                <DataGridColumn Title="Age" Value="@(p => p.Age)" />
+                <DataGridColumn Title="Status" Value="@(p => p.Active)">
+                    <ChildContent Context="p">
+                        <Badge Variant="@(p.Active ? BadgeVariant.Success : BadgeVariant.Neutral)">
+                            @(p.Active ? "Active" : "Inactive")
+                        </Badge>
+                    </ChildContent>
+                </DataGridColumn>
+            </DataGrid>
+        </ChildContent>
+    </Card>
+</section>
+
+@code {
+    private sealed record Person(string Name, string Role, int Age, bool Active);
+
+    private readonly IReadOnlyList<Person> _people =
+    [
+        new("Ada Lovelace", "Engineer", 36, true),
+        new("Alan Turing", "Researcher", 41, true),
+        new("Grace Hopper", "Admiral", 60, false),
+        new("Katherine Johnson", "Mathematician", 52, true),
+        new("Edsger Dijkstra", "Professor", 48, false),
+        new("Barbara Liskov", "Professor", 84, true),
+        new("Donald Knuth", "Author", 87, true),
+        new("Margaret Hamilton", "Engineer", 88, false),
+        new("Tim Berners-Lee", "Inventor", 70, true),
+    ];
+}

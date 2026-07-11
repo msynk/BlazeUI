@@ -1,0 +1,40 @@
+@* Root cascading provider. Wrap your app once so every BlazeUI component can
+   observe (and drive) the active theme. It writes a [data-blaze-theme] attribute
+   that BlazeUI.Themes tokens key off - theme switching with no JavaScript. *@
+@implements IDisposable
+
+<div class="blaze-theme-root" data-blaze-theme="@ThemeAttribute">
+    <CascadingValue Value="this" IsFixed="false">
+        @ChildContent
+    </CascadingValue>
+</div>
+
+@code {
+    [Inject] private IThemeService ThemeService { get; set; } = default!;
+
+    /// <summary>The application content that receives the cascading theme.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The active theme, surfaced for consumers that cascade this provider.</summary>
+    public ThemeMode Theme => ThemeService.Current;
+
+    // System => no attribute, so tokens fall back to prefers-color-scheme.
+    private string? ThemeAttribute => ThemeService.Current switch
+    {
+        ThemeMode.Light => "light",
+        ThemeMode.Dark => "dark",
+        ThemeMode.Amoled => "amoled",
+        ThemeMode.HighContrast => "high-contrast",
+        _ => null,
+    };
+
+    protected override void OnInitialized()
+        => ThemeService.ThemeChanged += OnThemeChanged;
+
+    private void OnThemeChanged(object? sender, ThemeMode mode) => InvokeAsync(StateHasChanged);
+
+    /// <summary>Switches the active theme for the whole application.</summary>
+    public void SetTheme(ThemeMode mode) => ThemeService.SetTheme(mode);
+
+    public void Dispose() => ThemeService.ThemeChanged -= OnThemeChanged;
+}

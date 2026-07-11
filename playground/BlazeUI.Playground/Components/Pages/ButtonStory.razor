@@ -1,0 +1,48 @@
+@page "/components/button"
+
+<PageTitle>Button · BlazeUI Playground</PageTitle>
+
+<h1>Button</h1>
+<p class="muted">Accessible, composable, token-driven. Try switching themes in the top bar.</p>
+
+<section class="story">
+    <h2>Variants</h2>
+    <div class="row">
+        <Button Variant="ButtonVariant.Primary">Primary</Button>
+        <Button Variant="ButtonVariant.Secondary">Secondary</Button>
+        <Button Variant="ButtonVariant.Outline">Outline</Button>
+        <Button Variant="ButtonVariant.Ghost">Ghost</Button>
+        <Button Variant="ButtonVariant.Destructive">Destructive</Button>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Sizes</h2>
+    <div class="row">
+        <Button Size="Size.Small">Small</Button>
+        <Button Size="Size.Medium">Medium</Button>
+        <Button Size="Size.Large">Large</Button>
+    </div>
+</section>
+
+<section class="story">
+    <h2>States</h2>
+    <div class="row">
+        <Button Disabled="true">Disabled</Button>
+        <Button Loading="true">Saving…</Button>
+        <Button Variant="ButtonVariant.Outline" Loading="true">Loading</Button>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Interactive</h2>
+    <div class="row">
+        <Button OnClick="() => _count++">Clicked @_count times</Button>
+        <Button Variant="ButtonVariant.Secondary" OnClick="() => _count = 0">Reset</Button>
+        <span class="count-pill">count: @_count</span>
+    </div>
+</section>
+
+@code {
+    private int _count;
+}

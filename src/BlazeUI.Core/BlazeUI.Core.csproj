@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Low-level Blazor primitives for the BlazeUI ecosystem: portals, overlays, focus scopes, popover positioning, keyboard management, theming and the design-token system. Infrastructure only - no finished UI.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>

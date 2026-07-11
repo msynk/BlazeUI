@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>BlazeUI developer CLI. Scaffolds applications and copies component source into projects (blaze new, blaze add, blaze doctor, blaze upgrade).</Description>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>BlazeUI.Cli</RootNamespace>
+    <AssemblyName>blaze</AssemblyName>
+    <Nullable>enable</Nullable>
+
+    <!-- Ship as a global/local dotnet tool: `dotnet tool install -g BlazeUI.CLI`. -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>blaze</ToolCommandName>
+
+    <!-- A CLI has no XML API surface to document. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pure data library - powers `blaze meta`. -->
+    <ProjectReference Include="..\BlazeUI.CodeGen\BlazeUI.CodeGen.csproj" />
+  </ItemGroup>
+
+  <!-- Starter project templates are embedded so the published tool is self-contained.
+       LogicalName preserves the relative path (under "starter/") for reconstruction. -->
+  <ItemGroup>
+    <None Remove="Templates/**/*.tmpl" />
+    <!--
+      Exclude ProgramCs.tmpl from the auto-named glob: the C# resource-name target
+      drops any EmbeddedResource whose filename ends in ".cs" (e.g. Program.cs.tmpl),
+      so it is named safely on disk and given an explicit output LogicalName below.
+    -->
+    <EmbeddedResource Include="Templates/starter/**/*.tmpl" Exclude="Templates/starter/ProgramCs.tmpl">
+      <LogicalName>starter/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Templates/starter/ProgramCs.tmpl">
+      <LogicalName>starter/Program.cs.tmpl</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

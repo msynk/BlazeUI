@@ -1,0 +1,65 @@
+@namespace BlazeUI.DataGrid
+@typeparam TItem
+@typeparam TValue
+@implements IDataGridColumn<TItem>
+
+@* Definition-only component: it renders no markup of its own. It registers with
+   the enclosing DataGrid, which renders the header and cells. TItem/TValue are
+   inferred from the Value selector, e.g. Value="@(p => p.Name)". *@
+
+@code {
+    [CascadingParameter] internal DataGrid<TItem> Grid { get; set; } = default!;
+
+    /// <summary>The column header text.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Selects the cell value for a row. Drives both display and sorting.</summary>
+    [Parameter, EditorRequired] public Func<TItem, TValue> Value { get; set; } = default!;
+
+    /// <summary>Optional format string applied when the value is <see cref="IFormattable"/>.</summary>
+    [Parameter] public string? Format { get; set; }
+
+    /// <summary>Whether the column is sortable. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool Sortable { get; set; } = true;
+
+    /// <summary>Optional custom cell template. When set, it replaces the default value text.</summary>
+    [Parameter] public RenderFragment<TItem>? ChildContent { get; set; }
+
+    string? IDataGridColumn<TItem>.Title => Title;
+
+    bool IDataGridColumn<TItem>.Sortable => Sortable;
+
+    protected override void OnInitialized()
+    {
+        if (Grid is null)
+        {
+            throw new InvalidOperationException($"{nameof(DataGridColumn<TItem, TValue>)} must be used inside a {nameof(DataGrid<TItem>)}.");
+        }
+
+        Grid.AddColumn(this);
+    }
+
+    RenderFragment IDataGridColumn<TItem>.Render(TItem item) => ChildContent is not null
+        ? ChildContent(item)
+        : builder => builder.AddContent(0, FormatValue(Value(item)));
+
+    string? IDataGridColumn<TItem>.GetText(TItem item) => FormatValue(Value(item));
+
+    int IDataGridColumn<TItem>.Compare(TItem x, TItem y)
+        => Comparer<TValue>.Default.Compare(Value(x), Value(y));
+
+    private string? FormatValue(TValue value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (Format is not null && value is IFormattable formattable)
+        {
+            return formattable.ToString(Format, System.Globalization.CultureInfo.CurrentCulture);
+        }
+
+        return value.ToString();
+    }
+}

@@ -1,0 +1,66 @@
+.blaze-accordion {
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    overflow: hidden;
+}
+
+.blaze-accordion__item + .blaze-accordion__item {
+    border-top: 1px solid var(--blaze-color-border);
+}
+
+.blaze-accordion__heading {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.blaze-accordion__trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--blaze-color-fg);
+}
+
+.blaze-accordion__trigger:hover:not(:disabled) {
+    background: var(--blaze-color-surface);
+}
+
+.blaze-accordion__trigger:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+.blaze-accordion__trigger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.blaze-accordion__chevron {
+    color: var(--blaze-color-muted);
+    transition: transform 0.15s ease;
+}
+
+.blaze-accordion__trigger.is-open .blaze-accordion__chevron {
+    transform: rotate(180deg);
+}
+
+.blaze-accordion__panel {
+    padding: 0 1rem 1rem;
+    color: var(--blaze-color-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-accordion__chevron {
+        transition: none;
+    }
+}

@@ -1,0 +1,39 @@
+.blaze-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.blaze-badge--neutral {
+    background-color: var(--blaze-color-surface);
+    color: var(--blaze-color-muted);
+    border-color: var(--blaze-color-border);
+}
+
+.blaze-badge--accent {
+    background-color: var(--blaze-color-accent);
+    color: var(--blaze-color-accent-contrast);
+}
+
+.blaze-badge--success {
+    background-color: var(--blaze-color-success);
+    color: var(--blaze-color-success-contrast);
+}
+
+.blaze-badge--warning {
+    background-color: var(--blaze-color-warning);
+    color: var(--blaze-color-warning-contrast);
+}
+
+.blaze-badge--danger {
+    background-color: var(--blaze-color-danger);
+    color: var(--blaze-color-danger-contrast);
+}

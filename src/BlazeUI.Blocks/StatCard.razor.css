@@ -1,0 +1,51 @@
+.blaze-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.25rem;
+    background: var(--blaze-color-surface);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+}
+
+.blaze-stat__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.blaze-stat__label {
+    color: var(--blaze-color-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.blaze-stat__icon {
+    color: var(--blaze-color-muted);
+    font-size: 1.1rem;
+    display: inline-flex;
+}
+
+.blaze-stat__value {
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--blaze-color-fg);
+}
+
+.blaze-stat__delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    width: fit-content;
+}
+
+.blaze-stat__delta--up { color: var(--blaze-color-success); }
+.blaze-stat__delta--down { color: var(--blaze-color-danger); }
+.blaze-stat__delta--neutral { color: var(--blaze-color-muted); }

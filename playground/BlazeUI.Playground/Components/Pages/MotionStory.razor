@@ -1,0 +1,47 @@
+@page "/components/motion"
+
+<PageTitle>Motion · BlazeUI Playground</PageTitle>
+
+<h1>Motion</h1>
+<p class="muted">Declarative, CSS-only enter animations. They compose around any content.</p>
+
+<section class="story">
+    <div class="row">
+        <Button OnClick="Replay">Replay animations</Button>
+        <span class="muted">Each card enters with a different animation.</span>
+    </div>
+</section>
+
+<section class="story">
+    <div class="grid">
+        @foreach (var (animation, index) in _animations.Select((a, i) => (a, i)))
+        {
+            <Motion Animate="animation" DelayMs="index * 80" @key="(_replay, animation)">
+                <Card>
+                    <Header>@animation</Header>
+                    <ChildContent>
+                        <p style="margin:0;">
+                            <code>&lt;Motion Animate="MotionAnimation.@animation" /&gt;</code>
+                        </p>
+                    </ChildContent>
+                </Card>
+            </Motion>
+        }
+    </div>
+</section>
+
+@code {
+    private int _replay;
+
+    private readonly MotionAnimation[] _animations =
+    [
+        MotionAnimation.FadeIn,
+        MotionAnimation.SlideUp,
+        MotionAnimation.SlideDown,
+        MotionAnimation.SlideLeft,
+        MotionAnimation.SlideRight,
+        MotionAnimation.ScaleIn,
+    ];
+
+    private void Replay() => _replay++;
+}

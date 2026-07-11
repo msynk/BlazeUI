@@ -1,0 +1,125 @@
+@namespace BlazeUI.Charts
+
+@* Native SVG line chart - no JavaScript. Draws an area fill, the line, and a dot
+   per point, with token-driven colors and an accessible summary. *@
+
+<svg class="blaze-chart @Class" viewBox="0 0 @Width @Height" width="100%" role="img" aria-label="@AriaLabel"
+     preserveAspectRatio="xMidYMid meet" @attributes="AdditionalAttributes">
+    <title>@AriaLabel</title>
+
+    @foreach (var tick in _ticks)
+    {
+        <line class="blaze-chart__grid" x1="@_plotLeft" y1="@tick.Y" x2="@_plotRight" y2="@tick.Y" />
+        <SvgText X="@(_plotLeft - 6)" Y="@(tick.Y + 4)" Anchor="end" Text="@tick.Text" />
+    }
+
+    @if (_points.Count > 1)
+    {
+        <polygon class="blaze-chart__area" points="@_areaPoints" />
+        <polyline class="blaze-chart__line" points="@_linePoints" />
+    }
+
+    @foreach (var point in _points)
+    {
+        <circle class="blaze-chart__dot" cx="@point.X" cy="@point.Y" r="3">
+            <title>@point.Label: @point.Value</title>
+        </circle>
+        @if (point.Label is not null)
+        {
+            <SvgText X="@point.X" Y="@(Height - 8)" Anchor="middle" Text="@point.Label" />
+        }
+    }
+</svg>
+
+@code {
+    /// <summary>The data values, in order.</summary>
+    [Parameter] public IReadOnlyList<double> Values { get; set; } = [];
+
+    /// <summary>Optional labels shown under each point.</summary>
+    [Parameter] public IReadOnlyList<string>? Labels { get; set; }
+
+    /// <summary>An accessible title/summary for the chart.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The SVG view width. Defaults to 640.</summary>
+    [Parameter] public int Width { get; set; } = 640;
+
+    /// <summary>The SVG view height. Defaults to 240.</summary>
+    [Parameter] public int Height { get; set; } = 240;
+
+    /// <summary>Extra CSS classes appended to the chart.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const int PadTop = 12;
+    private const int PadRight = 12;
+    private const int PadBottom = 28;
+    private const int PadLeft = 44;
+
+    private int _plotLeft;
+    private int _plotRight;
+    private int _plotTop;
+    private int _plotBottom;
+    private List<Point> _points = [];
+    private List<Tick> _ticks = [];
+    private string _linePoints = string.Empty;
+    private string _areaPoints = string.Empty;
+
+    private string AriaLabel => Title ?? $"Line chart with {Values.Count} points";
+
+    private sealed record Point(int X, int Y, double Value, string? Label);
+
+    private sealed record Tick(int Y, string Text);
+
+    protected override void OnParametersSet()
+    {
+        _plotLeft = PadLeft;
+        _plotRight = Width - PadRight;
+        _plotTop = PadTop;
+        _plotBottom = Height - PadBottom;
+
+        _points = [];
+        _ticks = [];
+        _linePoints = string.Empty;
+        _areaPoints = string.Empty;
+
+        if (Values.Count == 0)
+        {
+            return;
+        }
+
+        var dataMin = Values.Min();
+        var dataMax = Values.Max();
+        var tickValues = ChartScale.Ticks(dataMin, dataMax, 4);
+        var domainMin = Math.Min(tickValues[0], dataMin);
+        var domainMax = Math.Max(tickValues[^1], dataMax);
+        if (domainMax <= domainMin)
+        {
+            domainMax = domainMin + 1;
+        }
+
+        foreach (var value in tickValues)
+        {
+            var y = (int)Math.Round(ChartScale.MapValue(value, domainMin, domainMax, _plotBottom, _plotTop));
+            _ticks.Add(new Tick(y, FormatTick(value)));
+        }
+
+        for (var i = 0; i < Values.Count; i++)
+        {
+            var x = Values.Count == 1
+                ? (_plotLeft + _plotRight) / 2
+                : (int)Math.Round(_plotLeft + ((double)(_plotRight - _plotLeft) * i / (Values.Count - 1)));
+            var y = (int)Math.Round(ChartScale.MapValue(Values[i], domainMin, domainMax, _plotBottom, _plotTop));
+            var label = Labels is not null && i < Labels.Count ? Labels[i] : null;
+            _points.Add(new Point(x, y, Values[i], label));
+        }
+
+        _linePoints = string.Join(" ", _points.Select(p => $"{p.X},{p.Y}"));
+        _areaPoints = $"{_points[0].X},{_plotBottom} {_linePoints} {_points[^1].X},{_plotBottom}";
+    }
+
+    private static string FormatTick(double value)
+        => value == Math.Floor(value) ? ((long)value).ToString() : value.ToString("0.##");
+}

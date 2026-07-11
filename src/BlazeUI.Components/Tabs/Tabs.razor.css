@@ -1,0 +1,53 @@
+.blaze-tabs {
+    display: flex;
+    flex-direction: column;
+}
+
+.blaze-tabs__list {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+}
+
+.blaze-tabs__tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--blaze-color-muted);
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    padding: 0.625rem 0.875rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.blaze-tabs__tab:hover:not(:disabled) {
+    color: var(--blaze-color-fg);
+}
+
+.blaze-tabs__tab.is-active {
+    color: var(--blaze-color-accent);
+    border-bottom-color: var(--blaze-color-accent);
+}
+
+.blaze-tabs__tab:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.blaze-tabs__tab:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+    border-radius: var(--blaze-radius-sm, 6px);
+}
+
+.blaze-tabs__panel {
+    padding: 1.25rem 0.25rem;
+}
+
+.blaze-tabs__panel:focus-visible {
+    outline: none;
+}

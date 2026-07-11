@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Icon infrastructure for BlazeUI: tree-shakable SVG icon rendering with a consistent, AI-friendly naming scheme.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazeUI.Core\BlazeUI.Core.csproj" />
+  </ItemGroup>
+
+</Project>

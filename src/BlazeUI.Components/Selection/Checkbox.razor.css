@@ -1,0 +1,62 @@
+.blaze-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    color: var(--blaze-color-fg);
+    user-select: none;
+}
+
+.blaze-checkbox.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Keep the native input accessible/focusable but visually replaced by the box. */
+.blaze-checkbox__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.blaze-checkbox__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: var(--blaze-color-bg);
+    color: var(--blaze-color-accent-contrast);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.blaze-checkbox__box svg {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.blaze-checkbox__input:checked ~ .blaze-checkbox__box {
+    background: var(--blaze-color-accent);
+    border-color: var(--blaze-color-accent);
+}
+
+.blaze-checkbox__input:checked ~ .blaze-checkbox__box svg {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.blaze-checkbox__input:focus-visible ~ .blaze-checkbox__box {
+    outline: 2px solid var(--blaze-focus-ring, #c2410c);
+    outline-offset: 2px;
+}

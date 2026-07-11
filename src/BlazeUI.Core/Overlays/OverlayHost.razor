@@ -1,0 +1,25 @@
+@namespace BlazeUI.Core
+@using BlazeUI.Core.Overlays
+@implements IDisposable
+@inject IOverlayService Overlay
+
+@* Place once at the app root (e.g. inside your layout). It renders every overlay
+   registered with IOverlayService, so dialogs/popovers appear above everything
+   regardless of where they are declared. *@
+
+<div class="blaze-overlay-host">
+    @foreach (var handle in Overlay.Overlays)
+    {
+        <div class="blaze-overlay-host__item" @key="handle">
+            @handle.Content
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Overlay.Changed += OnOverlaysChanged;
+
+    private void OnOverlaysChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Overlay.Changed -= OnOverlaysChanged;
+}

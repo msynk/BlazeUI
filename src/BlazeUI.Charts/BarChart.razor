@@ -1,0 +1,111 @@
+@namespace BlazeUI.Charts
+
+@* Native SVG bar chart - no JavaScript. Colors come from theme tokens; the whole
+   chart is exposed as an image with an accessible summary. *@
+
+<svg class="blaze-chart @Class" viewBox="0 0 @Width @Height" width="100%" role="img" aria-label="@AriaLabel"
+     preserveAspectRatio="xMidYMid meet" @attributes="AdditionalAttributes">
+    <title>@AriaLabel</title>
+
+    @* Y gridlines + tick labels *@
+    @foreach (var tick in _ticks)
+    {
+        <line class="blaze-chart__grid" x1="@_plotLeft" y1="@tick.Y" x2="@_plotRight" y2="@tick.Y" />
+        <SvgText X="@(_plotLeft - 6)" Y="@(tick.Y + 4)" Anchor="end" Text="@tick.Text" />
+    }
+
+    @* Bars *@
+    @foreach (var bar in _bars)
+    {
+        <rect class="blaze-chart__bar" x="@bar.X" y="@bar.Y" width="@bar.Width" height="@bar.Height" rx="3">
+            <title>@bar.Label: @bar.Value</title>
+        </rect>
+        @if (bar.Label is not null)
+        {
+            <SvgText X="@bar.CenterX" Y="@(Height - 8)" Anchor="middle" Text="@bar.Label" />
+        }
+    }
+</svg>
+
+@code {
+    /// <summary>The bar values.</summary>
+    [Parameter] public IReadOnlyList<double> Values { get; set; } = [];
+
+    /// <summary>Optional labels shown under each bar.</summary>
+    [Parameter] public IReadOnlyList<string>? Labels { get; set; }
+
+    /// <summary>An accessible title/summary for the chart.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The SVG view width. Defaults to 640.</summary>
+    [Parameter] public int Width { get; set; } = 640;
+
+    /// <summary>The SVG view height. Defaults to 240.</summary>
+    [Parameter] public int Height { get; set; } = 240;
+
+    /// <summary>Extra CSS classes appended to the chart.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const int PadTop = 12;
+    private const int PadRight = 12;
+    private const int PadBottom = 28;
+    private const int PadLeft = 44;
+
+    private int _plotLeft;
+    private int _plotRight;
+    private int _plotTop;
+    private int _plotBottom;
+    private List<Bar> _bars = [];
+    private List<Tick> _ticks = [];
+
+    private string AriaLabel => Title ?? $"Bar chart with {Values.Count} values";
+
+    private sealed record Bar(int X, int Y, int Width, int Height, int CenterX, double Value, string? Label);
+
+    private sealed record Tick(int Y, string Text);
+
+    protected override void OnParametersSet()
+    {
+        _plotLeft = PadLeft;
+        _plotRight = Width - PadRight;
+        _plotTop = PadTop;
+        _plotBottom = Height - PadBottom;
+
+        _bars = [];
+        _ticks = [];
+
+        if (Values.Count == 0)
+        {
+            return;
+        }
+
+        var dataMax = Math.Max(0, Values.Max());
+        var tickValues = ChartScale.Ticks(0, dataMax <= 0 ? 1 : dataMax, 4);
+        var top = Math.Max(tickValues[^1], dataMax <= 0 ? 1 : dataMax);
+
+        foreach (var value in tickValues)
+        {
+            var y = (int)Math.Round(ChartScale.MapValue(value, 0, top, _plotBottom, _plotTop));
+            _ticks.Add(new Tick(y, FormatTick(value)));
+        }
+
+        var slot = (double)(_plotRight - _plotLeft) / Values.Count;
+        var barWidth = (int)Math.Round(slot * 0.6);
+
+        for (var i = 0; i < Values.Count; i++)
+        {
+            var value = Values[i];
+            var centerX = (int)Math.Round(_plotLeft + (slot * i) + (slot / 2));
+            var yTop = (int)Math.Round(ChartScale.MapValue(value, 0, top, _plotBottom, _plotTop));
+            var height = Math.Max(0, _plotBottom - yTop);
+            var label = Labels is not null && i < Labels.Count ? Labels[i] : null;
+            _bars.Add(new Bar(centerX - (barWidth / 2), yTop, barWidth, height, centerX, value, label));
+        }
+    }
+
+    private static string FormatTick(double value)
+        => value == Math.Floor(value) ? ((long)value).ToString() : value.ToString("0.##");
+}

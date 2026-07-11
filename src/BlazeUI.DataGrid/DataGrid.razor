@@ -1,0 +1,191 @@
+@namespace BlazeUI.DataGrid
+@typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
+
+@* Strongly-typed data grid. Declare columns as child content; each registers
+   itself and the grid renders the table with click-to-sort headers, an optional
+   quick-filter search box, and optional paging. Pipeline: filter → sort → page.
+   [CascadingTypeParameter] lets columns infer TItem, so callers only write
+   Value="@@(p => p.Name)" without restating the item type. *@
+
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@{
+    var processed = GetProcessedItems();
+    var filteredCount = processed.Count;
+    var size = PageSize is > 0 ? PageSize.Value : filteredCount;
+    _pageCount = size > 0 ? Math.Max(1, (int)Math.Ceiling(filteredCount / (double)size)) : 1;
+    _page = Math.Clamp(_page, 0, _pageCount - 1);
+    var pageItems = PageSize is > 0 ? processed.Skip(_page * size).Take(size).ToList() : processed;
+}
+
+<div class="blaze-grid-wrapper @Class">
+    @if (Filterable)
+    {
+        <div class="blaze-grid__toolbar">
+            <Input @bind-Value="Search" Placeholder="Search…" Size="Size.Small" aria-label="Search" />
+            <span class="blaze-grid__count">@filteredCount item@(filteredCount == 1 ? "" : "s")</span>
+        </div>
+    }
+
+    <table class="blaze-grid">
+        <thead>
+            <tr>
+                @foreach (var column in _columns)
+                {
+                    <th scope="col"
+                        class="@(column.Sortable ? "sortable" : null)"
+                        aria-sort="@AriaSort(column)"
+                        @onclick="() => OnHeaderClick(column)">
+                        <span class="blaze-grid__th">
+                            @column.Title
+                            @if (ReferenceEquals(column, _sortColumn))
+                            {
+                                <span class="blaze-grid__sort" aria-hidden="true">@(_ascending ? "▲" : "▼")</span>
+                            }
+                        </span>
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @if (_columns.Count == 0 || pageItems.Count == 0)
+            {
+                <tr>
+                    <td class="blaze-grid__empty" colspan="@Math.Max(1, _columns.Count)">@EmptyText</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in pageItems)
+                {
+                    <tr>
+                        @foreach (var column in _columns)
+                        {
+                            <td>@column.Render(item)</td>
+                        }
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    @if (PageSize is > 0 && _pageCount > 1)
+    {
+        <div class="blaze-grid__pager">
+            <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_page <= 0)" OnClick="PreviousPage">Prev</Button>
+            <span class="blaze-grid__pageinfo">Page @(_page + 1) of @_pageCount</span>
+            <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_page >= _pageCount - 1)" OnClick="NextPage">Next</Button>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The rows to display.</summary>
+    [Parameter] public IReadOnlyList<TItem> Items { get; set; } = [];
+
+    /// <summary>The column definitions (<see cref="DataGridColumn{TItem, TValue}"/>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Shows a quick-filter search box that matches across all columns.</summary>
+    [Parameter] public bool Filterable { get; set; }
+
+    /// <summary>When set to a positive value, rows are paged this many at a time.</summary>
+    [Parameter] public int? PageSize { get; set; }
+
+    /// <summary>Text shown when there are no rows.</summary>
+    [Parameter] public string EmptyText { get; set; } = "No data";
+
+    /// <summary>Extra CSS classes appended to the grid wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private readonly List<IDataGridColumn<TItem>> _columns = [];
+    private IDataGridColumn<TItem>? _sortColumn;
+    private bool _ascending = true;
+    private string? _search;
+    private int _page;
+    private int _pageCount = 1;
+
+    // Bound to the search box; resets to the first page whenever the term changes.
+    private string? Search
+    {
+        get => _search;
+        set
+        {
+            _search = value;
+            _page = 0;
+        }
+    }
+
+    // Called by child columns as they initialize.
+    internal void AddColumn(IDataGridColumn<TItem> column)
+    {
+        if (!_columns.Contains(column))
+        {
+            _columns.Add(column);
+            StateHasChanged();
+        }
+    }
+
+    private List<TItem> GetProcessedItems()
+    {
+        IEnumerable<TItem> query = Items;
+
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var term = _search.Trim();
+            query = query.Where(item =>
+                _columns.Any(column => column.GetText(item)?.Contains(term, StringComparison.OrdinalIgnoreCase) == true));
+        }
+
+        var list = query.ToList();
+
+        if (_sortColumn is not null)
+        {
+            var column = _sortColumn;
+            var ascending = _ascending;
+            list.Sort((a, b) => ascending ? column.Compare(a, b) : column.Compare(b, a));
+        }
+
+        return list;
+    }
+
+    private void OnHeaderClick(IDataGridColumn<TItem> column)
+    {
+        if (!column.Sortable)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(column, _sortColumn))
+        {
+            _ascending = !_ascending;
+        }
+        else
+        {
+            _sortColumn = column;
+            _ascending = true;
+        }
+    }
+
+    private void PreviousPage()
+    {
+        if (_page > 0)
+        {
+            _page--;
+        }
+    }
+
+    private void NextPage()
+    {
+        if (_page < _pageCount - 1)
+        {
+            _page++;
+        }
+    }
+
+    private string? AriaSort(IDataGridColumn<TItem> column)
+        => ReferenceEquals(column, _sortColumn) ? (_ascending ? "ascending" : "descending") : null;
+}

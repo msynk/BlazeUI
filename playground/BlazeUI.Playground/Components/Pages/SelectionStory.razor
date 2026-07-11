@@ -1,0 +1,40 @@
+@page "/components/selection"
+
+<PageTitle>Selection · BlazeUI Playground</PageTitle>
+
+<h1>Checkbox &amp; Select</h1>
+<p class="muted">Accessible, token-styled selection controls with two-way binding.</p>
+
+<section class="story">
+    <h2>Checkbox</h2>
+    <div style="display:flex; flex-direction:column; gap:.6rem;">
+        <Checkbox @bind-Value="_subscribe">Subscribe to the newsletter</Checkbox>
+        <Checkbox @bind-Value="_terms">Accept terms and conditions</Checkbox>
+        <Checkbox Value="true" Disabled="true">Disabled &amp; checked</Checkbox>
+    </div>
+    <p class="muted" style="margin-top:.75rem;">
+        subscribe: <strong>@_subscribe</strong> · terms: <strong>@_terms</strong>
+    </p>
+</section>
+
+<section class="story">
+    <h2>Select</h2>
+    <div style="max-width:280px; display:flex; flex-direction:column; gap:.75rem;">
+        <Select Items="_roles" @bind-Value="_role" Placeholder="Choose a role…" />
+        <Select Items="_sizes" @bind-Value="_size" Size="Size.Small" />
+    </div>
+    <p class="muted" style="margin-top:.75rem;">
+        role: <strong>@(_role ?? "-")</strong> · size: <strong>@_size</strong>
+    </p>
+</section>
+
+@code {
+    private bool _subscribe = true;
+    private bool _terms;
+
+    private readonly string[] _roles = ["Engineer", "Designer", "Product Manager", "Researcher"];
+    private string? _role;
+
+    private readonly Size[] _sizes = [Size.Small, Size.Medium, Size.Large];
+    private Size _size = Size.Medium;
+}

@@ -1,0 +1,28 @@
+@page "/components/toast"
+@inject IToastService Toasts
+
+<PageTitle>Toast · BlazeUI Playground</PageTitle>
+
+<h1>Toast</h1>
+<p class="muted">
+    Transient notifications shown by a single <code>ToastHost</code>. Inject
+    <code>IToastService</code> anywhere and call it - toasts auto-dismiss and
+    announce politely to screen readers.
+</p>
+
+<section class="story">
+    <div class="row">
+        <Button OnClick="@(() => Toasts.Info("Heads up - something happened."))">Info</Button>
+        <Button Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Success("Saved successfully!"))">Success</Button>
+        <Button Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Warning("Careful with that."))">Warning</Button>
+        <Button Variant="ButtonVariant.Destructive" OnClick="@(() => Toasts.Danger("Something went wrong."))">Danger</Button>
+    </div>
+</section>
+
+<section class="story">
+    <div class="row">
+        <Button Variant="ButtonVariant.Ghost" OnClick="@(() => Toasts.Show("This one sticks until dismissed.", ToastVariant.Info, durationMs: 0))">
+            Persistent toast
+        </Button>
+    </div>
+</section>

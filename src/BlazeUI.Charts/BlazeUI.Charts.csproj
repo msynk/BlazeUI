@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Native Blazor charts for BlazeUI (line, area, bar, pie, scatter, radar, heatmap, timeline) with Motion-integrated animation.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazeUI.Core\BlazeUI.Core.csproj" />
+    <ProjectReference Include="..\BlazeUI.Motion\BlazeUI.Motion.csproj" />
+  </ItemGroup>
+
+</Project>

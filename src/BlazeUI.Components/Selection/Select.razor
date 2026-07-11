@@ -1,0 +1,89 @@
+@namespace BlazeUI.Components
+@typeparam TValue
+
+@* Typed dropdown with two-way binding (@bind-Value). Options come from Items;
+   the selected item is matched by equality. Options carry their index as the
+   value so any TValue (including complex types) round-trips reliably. *@
+
+<select class="@CssClass"
+        disabled="@Disabled"
+        aria-invalid="@(Invalid ? "true" : null)"
+        @onchange="OnChangeAsync"
+        @attributes="AdditionalAttributes">
+    @if (Placeholder is not null)
+    {
+        <option value="" disabled selected="@(SelectedIndex < 0)">@Placeholder</option>
+    }
+    @for (var i = 0; i < Items.Count; i++)
+    {
+        var index = i;
+        <option value="@index" selected="@(index == SelectedIndex)">@Text(Items[index])</option>
+    }
+</select>
+
+@code {
+    /// <summary>The available options.</summary>
+    [Parameter] public IReadOnlyList<TValue> Items { get; set; } = [];
+
+    /// <summary>The selected value. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Raised when the selection changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+    /// <summary>Projects an option to its display text. Defaults to <c>ToString()</c>.</summary>
+    [Parameter] public Func<TValue, string>? TextSelector { get; set; }
+
+    /// <summary>Optional placeholder shown when nothing is selected.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Disables the select.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Applies the invalid visual state and sets <c>aria-invalid</c>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>Extra CSS classes appended to the select.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => SelectClasses.Build(Size, Invalid, Class);
+
+    private int SelectedIndex
+    {
+        get
+        {
+            if (Value is null)
+            {
+                return -1;
+            }
+
+            for (var i = 0; i < Items.Count; i++)
+            {
+                if (EqualityComparer<TValue>.Default.Equals(Items[i], Value))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+    }
+
+    private string Text(TValue item) => TextSelector?.Invoke(item) ?? item?.ToString() ?? string.Empty;
+
+    private Task OnChangeAsync(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var index) && index >= 0 && index < Items.Count)
+        {
+            return ValueChanged.InvokeAsync(Items[index]);
+        }
+
+        return ValueChanged.InvokeAsync(default);
+    }
+}

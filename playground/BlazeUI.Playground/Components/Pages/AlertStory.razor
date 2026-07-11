@@ -1,0 +1,23 @@
+@page "/components/alert"
+
+<PageTitle>Alert · BlazeUI Playground</PageTitle>
+
+<h1>Alert</h1>
+<p class="muted">Inline callouts with semantic variants. Warning and danger announce assertively to screen readers.</p>
+
+<section class="story">
+    <div style="display:flex; flex-direction:column; gap:.75rem; max-width:520px;">
+        <Alert Variant="AlertVariant.Info" Title="Heads up">
+            A new version of BlazeUI is available.
+        </Alert>
+        <Alert Variant="AlertVariant.Success" Title="Saved">
+            Your changes have been saved.
+        </Alert>
+        <Alert Variant="AlertVariant.Warning">
+            Your trial ends in 3 days.
+        </Alert>
+        <Alert Variant="AlertVariant.Danger" Title="Something went wrong" Dismissible="true">
+            We couldn't process your payment. Please try again.
+        </Alert>
+    </div>
+</section>

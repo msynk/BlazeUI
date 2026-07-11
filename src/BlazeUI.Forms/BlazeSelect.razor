@@ -1,0 +1,49 @@
+@namespace BlazeUI.Forms
+@typeparam TValue
+@inherits InputBase<TValue>
+
+@* Form-aware select. Composes BlazeUI.Components.Select and binds through the
+   EditContext; the invalid state is driven by the field's validation messages. *@
+
+<Select TValue="TValue"
+        Items="Items"
+        Value="CurrentValue"
+        ValueChanged="OnValueChangedAsync"
+        TextSelector="TextSelector"
+        Placeholder="@Placeholder"
+        Size="Size"
+        Disabled="Disabled"
+        Invalid="HasFieldErrors"
+        @attributes="AdditionalAttributes" />
+
+@code {
+    /// <summary>The available options.</summary>
+    [Parameter] public IReadOnlyList<TValue> Items { get; set; } = [];
+
+    /// <summary>Projects an option to its display text.</summary>
+    [Parameter] public Func<TValue, string>? TextSelector { get; set; }
+
+    /// <summary>Optional placeholder shown when nothing is selected.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Disables the select.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    private bool HasFieldErrors => EditContext.GetValidationMessages(FieldIdentifier).Any();
+
+    private Task OnValueChangedAsync(TValue? value)
+    {
+        CurrentValue = value!;
+        return Task.CompletedTask;
+    }
+
+    // The select binds by value (not by string), so this abstract member is unused.
+    protected override bool TryParseValueFromString(
+        string? value,
+        [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out TValue result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+        => throw new NotSupportedException($"{nameof(BlazeSelect<TValue>)} binds by value, not by string.");
+}

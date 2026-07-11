@@ -1,0 +1,53 @@
+@namespace BlazeUI.Components
+
+@* Composable field wrapper: label + control slot + hint/error. Associates the
+   label and description with the control via @For for accessibility. *@
+
+<div class="blaze-field @Class">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="blaze-field__label" for="@For">
+            @Label
+            @if (Required)
+            {
+                <span class="blaze-field__required" aria-hidden="true">*</span>
+            }
+        </label>
+    }
+
+    <div class="blaze-field__control">
+        @ChildContent
+    </div>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <p class="blaze-field__error" id="@(For is null ? null : $"{For}-error")" role="alert">@Error</p>
+    }
+    else if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="blaze-field__hint" id="@(For is null ? null : $"{For}-hint")">@Hint</p>
+    }
+</div>
+
+@code {
+    /// <summary>The field label text.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The <c>id</c> of the control this field labels (for the <c>for</c> attribute).</summary>
+    [Parameter] public string? For { get; set; }
+
+    /// <summary>Helper text shown below the control when there is no error.</summary>
+    [Parameter] public string? Hint { get; set; }
+
+    /// <summary>Error message. When set, it replaces the hint and is announced via <c>role="alert"</c>.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Marks the field as required (renders an asterisk).</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Extra CSS classes appended to the field.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The control (e.g. an <see cref="Input"/>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,53 @@
+@namespace BlazeUI.Forms
+@inherits InputBase<string?>
+
+@* Form-aware text input. Composes the decoupled BlazeUI.Components.Input and
+   plugs it into an EditContext: two-way binding via @bind-Value and an invalid
+   visual state driven by the field's validation messages. *@
+
+<Input Value="@CurrentValueAsString"
+       ValueChanged="OnValueChangedAsync"
+       Type="Type"
+       Size="Size"
+       Placeholder="@Placeholder"
+       Disabled="Disabled"
+       ReadOnly="ReadOnly"
+       Invalid="HasFieldErrors"
+       @attributes="AdditionalAttributes" />
+
+@code {
+    /// <summary>The input kind. Defaults to <see cref="InputType.Text"/>.</summary>
+    [Parameter] public InputType Type { get; set; } = InputType.Text;
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Placeholder text shown when empty.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Disables the input.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Makes the input read-only.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    private bool HasFieldErrors => EditContext.GetValidationMessages(FieldIdentifier).Any();
+
+    private Task OnValueChangedAsync(string? value)
+    {
+        // Assigning CurrentValueAsString parses, updates the bound value and
+        // notifies the EditContext so validation re-runs for this field.
+        CurrentValueAsString = value;
+        return Task.CompletedTask;
+    }
+
+    protected override bool TryParseValueFromString(
+        string? value,
+        out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = value;
+        validationErrorMessage = null;
+        return true;
+    }
+}

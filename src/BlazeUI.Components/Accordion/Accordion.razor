@@ -1,0 +1,102 @@
+@namespace BlazeUI.Components
+
+@* Accessible accordion. Declare sections as <AccordionItem> children. By default
+   one section is open at a time; set Multiple to allow several. *@
+
+<div class="blaze-accordion @Class">
+    @for (var i = 0; i < _items.Count; i++)
+    {
+        var index = i;
+        var item = _items[index];
+        var open = _expanded.Contains(item);
+        <div class="blaze-accordion__item">
+            <h3 class="blaze-accordion__heading">
+                <button type="button"
+                        class="blaze-accordion__trigger @(open ? "is-open" : null)"
+                        id="@HeaderId(index)"
+                        aria-controls="@PanelId(index)"
+                        aria-expanded="@(open ? "true" : "false")"
+                        disabled="@item.Disabled"
+                        @onclick="() => Toggle(item)">
+                    <span>@item.Title</span>
+                    <span class="blaze-accordion__chevron" aria-hidden="true">▾</span>
+                </button>
+            </h3>
+            @if (open)
+            {
+                <div class="blaze-accordion__panel"
+                     role="region"
+                     id="@PanelId(index)"
+                     aria-labelledby="@HeaderId(index)">
+                    @item.ChildContent
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    /// <summary>The <see cref="AccordionItem"/> sections.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Allow multiple sections open at once. Defaults to single-open.</summary>
+    [Parameter] public bool Multiple { get; set; }
+
+    /// <summary>Extra CSS classes appended to the accordion.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private readonly List<AccordionItem> _items = [];
+    private readonly HashSet<AccordionItem> _expanded = [];
+    private readonly string _baseId = "blaze-accordion-" + Guid.NewGuid().ToString("N")[..8];
+
+    internal void AddItem(AccordionItem item)
+    {
+        if (_items.Contains(item))
+        {
+            return;
+        }
+
+        _items.Add(item);
+        if (item.InitiallyOpen)
+        {
+            if (!Multiple)
+            {
+                _expanded.Clear();
+            }
+
+            _expanded.Add(item);
+        }
+
+        StateHasChanged();
+    }
+
+    private string HeaderId(int index) => $"{_baseId}-header-{index}";
+
+    private string PanelId(int index) => $"{_baseId}-panel-{index}";
+
+    private void Toggle(AccordionItem item)
+    {
+        if (item.Disabled)
+        {
+            return;
+        }
+
+        if (_expanded.Contains(item))
+        {
+            _expanded.Remove(item);
+        }
+        else
+        {
+            if (!Multiple)
+            {
+                _expanded.Clear();
+            }
+
+            _expanded.Add(item);
+        }
+    }
+}

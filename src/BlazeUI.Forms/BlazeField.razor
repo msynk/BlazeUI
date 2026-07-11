@@ -1,0 +1,70 @@
+@namespace BlazeUI.Forms
+@typeparam TValue
+@implements IDisposable
+
+@* EditContext-aware field wrapper. Renders the BlazeUI.Components.FormField shell
+   and feeds it the current validation message for the bound field, so labels,
+   hints and errors stay in sync with the form automatically. *@
+
+<FormField Label="@Label" For="@Id" Hint="@Hint" Error="@CurrentError" Required="@Required" Class="@Class">
+    @ChildContent
+</FormField>
+
+@code {
+    [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    /// <summary>An accessor for the bound field, e.g. <c>() =&gt; model.Email</c>.</summary>
+    [Parameter, EditorRequired] public Expression<Func<TValue>> For { get; set; } = default!;
+
+    /// <summary>The field label.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Helper text shown when the field is valid.</summary>
+    [Parameter] public string? Hint { get; set; }
+
+    /// <summary>The <c>id</c> of the control, used for the label's <c>for</c> association.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Renders a required marker.</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Extra CSS classes.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The form control (typically a <c>BlazeInputText</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private EditContext? _subscribed;
+    private FieldIdentifier _field;
+
+    private string? CurrentError =>
+        EditContext?.GetValidationMessages(_field).FirstOrDefault();
+
+    protected override void OnParametersSet()
+    {
+        _field = FieldIdentifier.Create(For);
+
+        if (!ReferenceEquals(_subscribed, EditContext))
+        {
+            Unsubscribe();
+            _subscribed = EditContext;
+            if (_subscribed is not null)
+            {
+                _subscribed.OnValidationStateChanged += OnValidationStateChanged;
+            }
+        }
+    }
+
+    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
+        => StateHasChanged();
+
+    private void Unsubscribe()
+    {
+        if (_subscribed is not null)
+        {
+            _subscribed.OnValidationStateChanged -= OnValidationStateChanged;
+        }
+    }
+
+    public void Dispose() => Unsubscribe();
+}

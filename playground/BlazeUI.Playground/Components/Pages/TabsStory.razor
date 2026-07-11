@@ -1,0 +1,39 @@
+@page "/components/tabs"
+
+<PageTitle>Tabs · BlazeUI Playground</PageTitle>
+
+<h1>Tabs</h1>
+<p class="muted">Accessible tabs - click, or focus the strip and use ← → Home End. One tab is disabled.</p>
+
+<section class="story">
+    <Card>
+        <ChildContent>
+            <Tabs>
+                <Tab Title="Overview">
+                    <p style="margin:0;">BlazeUI is one cohesive, opinionated ecosystem for building Blazor apps.</p>
+                </Tab>
+                <Tab Title="Components">
+                    <div class="row">
+                        <Button>Button</Button>
+                        <Badge Variant="BadgeVariant.Success">Badge</Badge>
+                        <Icon Name="@IconNames.Heart" Title="Heart" />
+                    </div>
+                </Tab>
+                <Tab Title="Coming soon" Disabled="true">
+                    <p style="margin:0;">This tab is disabled.</p>
+                </Tab>
+                <Tab Title="Settings">
+                    <div style="display:flex; flex-direction:column; gap:.5rem;">
+                        <Checkbox @bind-Value="_notify">Email notifications</Checkbox>
+                        <Checkbox @bind-Value="_beta">Join the beta</Checkbox>
+                    </div>
+                </Tab>
+            </Tabs>
+        </ChildContent>
+    </Card>
+</section>
+
+@code {
+    private bool _notify = true;
+    private bool _beta;
+}

@@ -1,0 +1,124 @@
+/*
+ * BlazeUI design tokens.
+ *
+ * Every BlazeUI color and metric is a CSS variable - never hardcoded - so themes
+ * are pure data. Themes are selected via a [data-blaze-theme] attribute that the
+ * <ThemeProvider> writes onto its root element. `System` omits the attribute and
+ * falls back to the OS preference via prefers-color-scheme.
+ */
+
+/* ---- Light (default) ---- */
+:root,
+[data-blaze-theme="light"] {
+    --blaze-color-bg: #ffffff;
+    --blaze-color-fg: #0f172a;
+    --blaze-color-surface: #f8fafc;
+    --blaze-color-surface-hover: #f1f5f9;
+    --blaze-color-border: #e2e8f0;
+    --blaze-color-muted: #64748b;
+    --blaze-color-accent: #c2410c;          /* AA (>=4.5) with white text */
+    --blaze-color-accent-hover: #9a3412;
+    --blaze-color-accent-contrast: #ffffff;
+    --blaze-color-danger: #b91c1c;
+    --blaze-color-danger-hover: #991b1b;
+    --blaze-color-danger-contrast: #ffffff;
+    --blaze-color-success: #15803d;
+    --blaze-color-success-contrast: #ffffff;
+    --blaze-color-warning: #b45309;
+    --blaze-color-warning-contrast: #ffffff;
+    --blaze-focus-ring: #c2410c;
+
+    --blaze-radius: 10px;
+    --blaze-radius-sm: 6px;
+    --blaze-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---- Dark (also the System default when the OS prefers dark) ---- */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-blaze-theme]) {
+        --blaze-color-bg: #0b1120;
+        --blaze-color-fg: #e2e8f0;
+        --blaze-color-surface: #111827;
+        --blaze-color-surface-hover: #1e293b;
+        --blaze-color-border: #1e293b;
+        --blaze-color-muted: #94a3b8;
+        --blaze-color-accent: #fb923c;
+        --blaze-color-accent-hover: #fdba74;
+        --blaze-color-accent-contrast: #111827;
+        --blaze-color-danger: #f87171;
+        --blaze-color-danger-hover: #fca5a5;
+        --blaze-color-danger-contrast: #111827;
+        --blaze-color-success: #4ade80;
+        --blaze-color-success-contrast: #08260f;
+        --blaze-color-warning: #fbbf24;
+        --blaze-color-warning-contrast: #241a00;
+        --blaze-focus-ring: #fb923c;
+    }
+}
+
+[data-blaze-theme="dark"] {
+    --blaze-color-bg: #0b1120;
+    --blaze-color-fg: #e2e8f0;
+    --blaze-color-surface: #111827;
+    --blaze-color-surface-hover: #1e293b;
+    --blaze-color-border: #1e293b;
+    --blaze-color-muted: #94a3b8;
+    --blaze-color-accent: #fb923c;
+    --blaze-color-accent-hover: #fdba74;
+    --blaze-color-accent-contrast: #111827;
+    --blaze-color-danger: #f87171;
+    --blaze-color-danger-hover: #fca5a5;
+    --blaze-color-danger-contrast: #111827;
+    --blaze-color-success: #4ade80;
+    --blaze-color-success-contrast: #08260f;
+    --blaze-color-warning: #fbbf24;
+    --blaze-color-warning-contrast: #241a00;
+    --blaze-focus-ring: #fb923c;
+}
+
+/* ---- AMOLED: true black for OLED displays ---- */
+[data-blaze-theme="amoled"] {
+    --blaze-color-bg: #000000;
+    --blaze-color-fg: #e5e7eb;
+    --blaze-color-surface: #0a0a0a;
+    --blaze-color-surface-hover: #161616;
+    --blaze-color-border: #1f1f1f;
+    --blaze-color-muted: #9ca3af;
+    --blaze-color-accent: #fb923c;
+    --blaze-color-accent-hover: #fdba74;
+    --blaze-color-accent-contrast: #000000;
+    --blaze-color-danger: #f87171;
+    --blaze-color-danger-hover: #fca5a5;
+    --blaze-color-danger-contrast: #000000;
+    --blaze-color-success: #4ade80;
+    --blaze-color-success-contrast: #000000;
+    --blaze-color-warning: #fbbf24;
+    --blaze-color-warning-contrast: #000000;
+    --blaze-focus-ring: #fb923c;
+}
+
+/* ---- High contrast: WCAG AAA-oriented ---- */
+[data-blaze-theme="high-contrast"] {
+    --blaze-color-bg: #000000;
+    --blaze-color-fg: #ffffff;
+    --blaze-color-surface: #000000;
+    --blaze-color-surface-hover: #1a1a1a;
+    --blaze-color-border: #ffffff;
+    --blaze-color-muted: #ffffff;
+    --blaze-color-accent: #ffdf00;
+    --blaze-color-accent-hover: #ffe74d;
+    --blaze-color-accent-contrast: #000000;
+    --blaze-color-danger: #ff8a8a;
+    --blaze-color-danger-hover: #ffb3b3;
+    --blaze-color-danger-contrast: #000000;
+    --blaze-color-success: #00ff87;
+    --blaze-color-success-contrast: #000000;
+    --blaze-color-warning: #ffdf00;
+    --blaze-color-warning-contrast: #000000;
+    --blaze-focus-ring: #ffffff;
+}
+
+/* The <ThemeProvider> root generates no box; custom properties still inherit. */
+.blaze-theme-root {
+    display: contents;
+}

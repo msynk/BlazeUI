@@ -1,0 +1,52 @@
+.blaze-motion {
+    animation-duration: var(--blaze-motion-duration, 300ms);
+    animation-delay: var(--blaze-motion-delay, 0ms);
+    animation-fill-mode: both;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Base .blaze-motion has no animation-name, so MotionAnimation.None is inert. */
+
+.blaze-motion--fade-in { animation-name: blaze-fade-in; }
+.blaze-motion--slide-up { animation-name: blaze-slide-up; }
+.blaze-motion--slide-down { animation-name: blaze-slide-down; }
+.blaze-motion--slide-left { animation-name: blaze-slide-left; }
+.blaze-motion--slide-right { animation-name: blaze-slide-right; }
+.blaze-motion--scale-in { animation-name: blaze-scale-in; }
+
+@keyframes blaze-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes blaze-slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blaze-slide-down {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blaze-slide-left {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes blaze-slide-right {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes blaze-scale-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* Respect users who prefer reduced motion: show content instantly. */
+@media (prefers-reduced-motion: reduce) {
+    .blaze-motion {
+        animation: none !important;
+    }
+}

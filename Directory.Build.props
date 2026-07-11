@@ -1,0 +1,44 @@
+<Project>
+
+  <!--
+    Repo-wide MSBuild defaults. Every project in BlazeUI inherits these.
+    Package-specific and app-specific overrides live in the nested
+    Directory.Build.props files under src/, playground/ and tests/.
+  -->
+
+  <PropertyGroup Label="Language">
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Quality">
+    <!-- BlazeUI is quality-first: warnings are build breakers. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: missing XML doc comment. Relaxed while scaffolding. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Determinism">
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="PackageMetadata">
+    <Authors>BlazeUI</Authors>
+    <Company>BlazeUI</Company>
+    <Product>BlazeUI</Product>
+    <Copyright>Copyright (c) BlazeUI contributors</Copyright>
+    <PackageProjectUrl>https://github.com/blazeui/blazeui</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/blazeui/blazeui</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>blazor;blazeui;ui;components;razor;webassembly</PackageTags>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,89 @@
+@namespace BlazeUI.DevTools
+@implements IDisposable
+@inject IThemeService Theme
+@inject IOverlayService Overlays
+@inject IToastService Toasts
+
+@* Development-time inspector. Drop <BlazeDevTools /> at your app root (in dev
+   builds) for a live view of the theme, active overlays and toasts, plus a quick
+   theme switcher. Reads the same services the rest of BlazeUI uses. *@
+
+<div class="blaze-devtools">
+    @if (_open)
+    {
+        <div class="blaze-devtools__panel" role="dialog" aria-label="BlazeUI DevTools">
+            <div class="blaze-devtools__header">
+                <span>⚡ BlazeUI DevTools</span>
+                <button type="button" class="blaze-devtools__close" aria-label="Close" @onclick="Close">✕</button>
+            </div>
+
+            <dl class="blaze-devtools__stats">
+                <dt>Theme</dt>
+                <dd data-testid="theme">@Theme.Current</dd>
+                <dt>Overlays</dt>
+                <dd data-testid="overlays">@Overlays.Overlays.Count</dd>
+                <dt>Toasts</dt>
+                <dd data-testid="toasts">@Toasts.Toasts.Count</dd>
+                <dt>Version</dt>
+                <dd>@Version</dd>
+            </dl>
+
+            <div class="blaze-devtools__themes" role="group" aria-label="Theme">
+                @foreach (var mode in _modes)
+                {
+                    <button type="button"
+                            class="@(Theme.Current == mode ? "is-active" : null)"
+                            aria-pressed="@(Theme.Current == mode ? "true" : "false")"
+                            @onclick="() => Theme.SetTheme(mode)">
+                        @mode
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <button type="button"
+            class="blaze-devtools__toggle"
+            aria-label="Toggle BlazeUI DevTools"
+            aria-expanded="@(_open ? "true" : "false")"
+            @onclick="Toggle">
+        ⚡
+    </button>
+</div>
+
+@code {
+    private const string Version = "0.1.0-dev";
+
+    private bool _open;
+
+    private readonly ThemeMode[] _modes =
+    [
+        ThemeMode.System,
+        ThemeMode.Light,
+        ThemeMode.Dark,
+        ThemeMode.Amoled,
+        ThemeMode.HighContrast,
+    ];
+
+    protected override void OnInitialized()
+    {
+        Theme.ThemeChanged += OnThemeChanged;
+        Overlays.Changed += OnChanged;
+        Toasts.Changed += OnChanged;
+    }
+
+    private void Toggle() => _open = !_open;
+
+    private void Close() => _open = false;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnThemeChanged(object? sender, ThemeMode mode) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Theme.ThemeChanged -= OnThemeChanged;
+        Overlays.Changed -= OnChanged;
+        Toasts.Changed -= OnChanged;
+    }
+}

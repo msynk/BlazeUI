@@ -1,0 +1,37 @@
+@page "/"
+
+<PageTitle>__NAME__</PageTitle>
+
+<h1>Welcome to __NAME__</h1>
+<p class="muted">A new Blazor app, pre-wired with BlazeUI components that you own.</p>
+
+<div class="cards">
+    <Card>
+        <Header>Get started</Header>
+        <ChildContent>
+            <p style="margin:0 0 1rem;">
+                Edit <code>Components/Pages/Home.razor</code> and make it yours.
+                The components live under <code>Components/BlazeUI</code> - they're your code.
+            </p>
+            <div class="row">
+                <Button>Primary</Button>
+                <Button Variant="ButtonVariant.Outline">Outline</Button>
+                <Badge Variant="BadgeVariant.Success">Ready</Badge>
+            </div>
+        </ChildContent>
+    </Card>
+
+    <Card>
+        <Header>Try an input</Header>
+        <ChildContent>
+            <Input @bind-Value="_name" Placeholder="Type your name…" />
+            <p class="muted" style="margin:.75rem 0 0;">
+                Hello, @(string.IsNullOrWhiteSpace(_name) ? "stranger" : _name)!
+            </p>
+        </ChildContent>
+    </Card>
+</div>
+
+@code {
+    private string? _name;
+}

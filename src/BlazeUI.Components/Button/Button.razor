@@ -1,0 +1,55 @@
+@namespace BlazeUI.Components
+
+@* Accessible, composable button. Small, predictable API; native semantics; WCAG AA.
+   Composes <Spinner> for the loading state and splats unmatched attributes. *@
+
+<button type="@ButtonClasses.HtmlType(Type)"
+        class="@CssClass"
+        disabled="@IsDisabled"
+        aria-busy="@(Loading ? "true" : null)"
+        aria-disabled="@(IsDisabled ? "true" : null)"
+        @attributes="AdditionalAttributes"
+        @onclick="HandleClickAsync">
+    @if (Loading)
+    {
+        <Spinner Size="Size.Small" Decorative="true" />
+    }
+    <span class="blaze-btn__label">@ChildContent</span>
+</button>
+
+@code {
+    /// <summary>The visual emphasis. Defaults to <see cref="ButtonVariant.Primary"/>.</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>The native button type. Defaults to <see cref="ButtonType.Button"/>.</summary>
+    [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
+
+    /// <summary>Disables the button.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Shows a spinner and blocks interaction while an action is in flight.</summary>
+    [Parameter] public bool Loading { get; set; }
+
+    /// <summary>Extra CSS classes appended to the button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Invoked when the button is activated (ignored while disabled or loading).</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    /// <summary>The button content (text and/or icons).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>title</c>, <c>data-*</c>, ARIA) are splatted onto the element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool IsDisabled => Disabled || Loading;
+
+    private string CssClass => ButtonClasses.Build(Variant, Size, Loading, Class);
+
+    private Task HandleClickAsync(MouseEventArgs args)
+        => IsDisabled ? Task.CompletedTask : OnClick.InvokeAsync(args);
+}

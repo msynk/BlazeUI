@@ -1,0 +1,34 @@
+.blaze-chart {
+    display: block;
+    max-width: 100%;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+}
+
+.blaze-chart__grid {
+    stroke: var(--blaze-color-border);
+    stroke-width: 1;
+}
+
+.blaze-chart__axis {
+    fill: var(--blaze-color-muted);
+    font-size: 11px;
+}
+
+.blaze-chart__area {
+    fill: var(--blaze-color-accent);
+    opacity: 0.12;
+}
+
+.blaze-chart__line {
+    fill: none;
+    stroke: var(--blaze-color-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.blaze-chart__dot {
+    fill: var(--blaze-color-bg);
+    stroke: var(--blaze-color-accent);
+    stroke-width: 2;
+}

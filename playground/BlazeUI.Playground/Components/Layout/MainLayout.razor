@@ -1,0 +1,52 @@
+@inherits LayoutComponentBase
+
+@* ThemeProvider is BlazeUI's single root wrapper - everything below observes and can drive the theme. *@
+<ThemeProvider @ref="_theme">
+    <div class="page">
+        <header class="topbar">
+            <span class="brand">⚡ BlazeUI <span class="brand-sub">Playground</span></span>
+            <nav>
+                <a href="">Home</a>
+                <a href="components">Components</a>
+                <a href="forms">Forms</a>
+                <a href="blocks">Blocks</a>
+            </nav>
+            <div class="theme-switch" role="group" aria-label="Theme">
+                @foreach (var mode in _modes)
+                {
+                    <Button Variant="ButtonVariant.Ghost"
+                            Size="Size.Small"
+                            aria-pressed="@(_theme?.Theme == mode ? "true" : "false")"
+                            OnClick="() => SetTheme(mode)">
+                        @mode
+                    </Button>
+                }
+            </div>
+        </header>
+        <main>
+            @Body
+        </main>
+    </div>
+
+    @* Single portal target for dialogs, popovers, etc. *@
+    <OverlayHost />
+    @* Toast notification stack. *@
+    <ToastHost />
+    @* Dev-time inspector (theme, overlays, toasts). *@
+    <BlazeDevTools />
+</ThemeProvider>
+
+@code {
+    private ThemeProvider? _theme;
+
+    private readonly ThemeMode[] _modes =
+    [
+        ThemeMode.System,
+        ThemeMode.Light,
+        ThemeMode.Dark,
+        ThemeMode.Amoled,
+        ThemeMode.HighContrast,
+    ];
+
+    private void SetTheme(ThemeMode mode) => _theme?.SetTheme(mode);
+}

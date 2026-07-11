@@ -1,0 +1,59 @@
+@page "/components/icon"
+
+<PageTitle>Icon · BlazeUI Playground</PageTitle>
+
+<h1>Icon</h1>
+<p class="muted">Inline SVG icons. They inherit <code>currentColor</code> and size to <code>1em</code>, so they compose anywhere.</p>
+
+<section class="story">
+    <h2>Library</h2>
+    <div class="icon-grid">
+        @foreach (var name in IconLibrary.Names)
+        {
+            <div class="icon-cell">
+                <Icon Name="@name" Size="24" Title="@name" />
+                <span>@name</span>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Composition</h2>
+    <div class="row">
+        <Button><Icon Name="@IconNames.Check" /> Save</Button>
+        <Button Variant="ButtonVariant.Destructive"><Icon Name="@IconNames.Trash" /> Delete</Button>
+        <Button Variant="ButtonVariant.Outline">Next <Icon Name="@IconNames.ArrowRight" /></Button>
+        <Badge Variant="BadgeVariant.Success"><Icon Name="@IconNames.Check" /> Done</Badge>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Color &amp; size follow context</h2>
+    <div class="row" style="align-items:center;">
+        <span style="font-size:1rem;"><Icon Name="@IconNames.Heart" /> 1rem</span>
+        <span style="font-size:1.5rem; color: var(--blaze-color-accent);"><Icon Name="@IconNames.Heart" /> 1.5rem accent</span>
+        <span style="font-size:2.25rem; color: var(--blaze-color-danger);"><Icon Name="@IconNames.Heart" /></span>
+    </div>
+</section>
+
+<style>
+    .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: .5rem;
+        margin-top: 1rem;
+    }
+    .icon-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: .5rem;
+        padding: 1rem .5rem;
+        border: 1px solid var(--blaze-color-border);
+        border-radius: var(--blaze-radius);
+        background: var(--blaze-color-surface);
+        font-size: .75rem;
+        color: var(--blaze-color-muted);
+    }
+</style>

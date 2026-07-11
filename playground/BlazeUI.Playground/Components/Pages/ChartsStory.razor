@@ -1,0 +1,30 @@
+@page "/components/charts"
+
+<PageTitle>Charts · BlazeUI Playground</PageTitle>
+
+<h1>Charts</h1>
+<p class="muted">Native SVG charts - no JavaScript. Colors follow the theme tokens; try switching themes.</p>
+
+<section class="story">
+    <h2>Bar chart</h2>
+    <Card>
+        <ChildContent>
+            <BarChart Values="_revenue" Labels="_months" Title="Monthly revenue" />
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Line chart</h2>
+    <Card>
+        <ChildContent>
+            <LineChart Values="_signups" Labels="_months" Title="Weekly signups" />
+        </ChildContent>
+    </Card>
+</section>
+
+@code {
+    private readonly string[] _months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+    private readonly double[] _revenue = [42, 58, 51, 73, 66, 88];
+    private readonly double[] _signups = [12, 19, 15, 27, 34, 30];
+}

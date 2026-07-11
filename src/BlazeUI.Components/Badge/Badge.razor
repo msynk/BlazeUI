@@ -1,0 +1,21 @@
+@namespace BlazeUI.Components
+
+@* Small status descriptor. Renders a semantic inline label. *@
+
+<span class="@CssClass" @attributes="AdditionalAttributes">@ChildContent</span>
+
+@code {
+    /// <summary>The semantic color. Defaults to <see cref="BadgeVariant.Neutral"/>.</summary>
+    [Parameter] public BadgeVariant Variant { get; set; } = BadgeVariant.Neutral;
+
+    /// <summary>Extra CSS classes appended to the badge.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The badge content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => BadgeClasses.Build(Variant, Class);
+}

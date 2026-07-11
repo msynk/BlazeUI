@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Advanced form system for BlazeUI: strongly-typed, async and schema validation, multi-step wizards and automatic layouts.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazeUI.Core\BlazeUI.Core.csproj" />
+    <ProjectReference Include="..\BlazeUI.Components\BlazeUI.Components.csproj" />
+  </ItemGroup>
+
+</Project>

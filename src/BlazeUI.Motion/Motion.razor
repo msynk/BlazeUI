@@ -1,0 +1,37 @@
+@namespace BlazeUI.Motion
+
+@* Declarative, CSS-only enter animation. Wrap any content:
+     <Motion Animate="MotionAnimation.FadeIn"><Card /></Motion>
+   Duration and delay are passed to CSS via custom properties. Re-mounting the
+   component (e.g. via @@key) replays the animation. *@
+
+<div class="@CssClass" style="@StyleString" @attributes="AdditionalAttributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The enter animation. Defaults to <see cref="MotionAnimation.FadeIn"/>.</summary>
+    [Parameter] public MotionAnimation Animate { get; set; } = MotionAnimation.FadeIn;
+
+    /// <summary>Animation duration in milliseconds.</summary>
+    [Parameter] public int DurationMs { get; set; } = 300;
+
+    /// <summary>Delay before the animation starts, in milliseconds.</summary>
+    [Parameter] public int DelayMs { get; set; }
+
+    /// <summary>Extra CSS classes appended to the wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The animated content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => MotionClasses.Build(Animate, Class);
+
+    private string StyleString =>
+        string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"--blaze-motion-duration:{DurationMs}ms;--blaze-motion-delay:{DelayMs}ms");
+}

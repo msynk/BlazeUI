@@ -1,0 +1,95 @@
+.blaze-dialog__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.5);
+    animation: blaze-dialog-fade 0.15s ease both;
+}
+
+.blaze-dialog {
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100vh - 2rem);
+    display: flex;
+    flex-direction: column;
+    background: var(--blaze-color-surface);
+    color: var(--blaze-color-fg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    animation: blaze-dialog-pop 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.blaze-dialog:focus {
+    outline: none;
+}
+
+.blaze-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+}
+
+.blaze-dialog__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.blaze-dialog__close {
+    border: none;
+    background: transparent;
+    color: var(--blaze-color-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0.35rem;
+    border-radius: var(--blaze-radius-sm, 6px);
+}
+
+.blaze-dialog__close:hover {
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-dialog__close:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-dialog__body {
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.blaze-dialog__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--blaze-color-border);
+}
+
+@keyframes blaze-dialog-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes blaze-dialog-pop {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-dialog__backdrop,
+    .blaze-dialog {
+        animation: none;
+    }
+}

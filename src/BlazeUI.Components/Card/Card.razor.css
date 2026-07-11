@@ -1,0 +1,25 @@
+.blaze-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--blaze-color-surface);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    color: var(--blaze-color-fg);
+    overflow: hidden;
+}
+
+.blaze-card__header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    font-weight: 600;
+}
+
+.blaze-card__body {
+    padding: 1.25rem;
+}
+
+.blaze-card__footer {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--blaze-color-border);
+    background-color: var(--blaze-color-bg);
+}

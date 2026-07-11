@@ -1,0 +1,40 @@
+@page "/blocks"
+
+<PageTitle>Blocks · BlazeUI Playground</PageTitle>
+
+<PageHeader Title="Dashboard" Description="Copy-paste application sections composed from BlazeUI components.">
+    <Actions>
+        <Button Variant="ButtonVariant.Outline" Size="Size.Small"><Icon Name="@IconNames.Search" /> Search</Button>
+        <Button Size="Size.Small"><Icon Name="@IconNames.Plus" /> New report</Button>
+    </Actions>
+</PageHeader>
+
+<div class="stat-grid">
+    <StatCard Label="Revenue" Value="$42,318" Delta="12.5%" Trend="Trend.Up" Icon="@IconNames.ArrowRight" />
+    <StatCard Label="Active users" Value="3,942" Delta="4.1%" Trend="Trend.Up" Icon="@IconNames.User" />
+    <StatCard Label="Churn" Value="1.8%" Delta="0.6%" Trend="Trend.Down" Icon="@IconNames.Heart" />
+    <StatCard Label="Open tickets" Value="27" Delta="0%" Trend="Trend.Neutral" Icon="@IconNames.Bell" />
+</div>
+
+<div style="margin-top:1.5rem;">
+    <Card>
+        <Header>Revenue trend</Header>
+        <ChildContent>
+            <LineChart Values="_trend" Labels="_months" Title="Revenue by month" Height="200" />
+        </ChildContent>
+    </Card>
+</div>
+
+<style>
+    .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+</style>
+
+@code {
+    private readonly string[] _months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+    private readonly double[] _trend = [28, 35, 31, 44, 42, 52];
+}

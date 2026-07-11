@@ -1,0 +1,72 @@
+@namespace BlazeUI.Components
+
+@* Inline message / callout. Urgent variants (Warning, Danger) use role="alert"
+   so screen readers announce them assertively; others use role="status". *@
+
+@if (_visible)
+{
+    <div class="blaze-alert blaze-alert--@Token @Class" role="@Role">
+        <span class="blaze-alert__icon" aria-hidden="true"><Icon Name="@IconName" /></span>
+        <div class="blaze-alert__content">
+            @if (!string.IsNullOrEmpty(Title))
+            {
+                <div class="blaze-alert__title">@Title</div>
+            }
+            <div class="blaze-alert__body">@ChildContent</div>
+        </div>
+        @if (Dismissible)
+        {
+            <button type="button" class="blaze-alert__close" aria-label="Dismiss" @onclick="DismissAsync">✕</button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The semantic style. Defaults to <see cref="AlertVariant.Info"/>.</summary>
+    [Parameter] public AlertVariant Variant { get; set; } = AlertVariant.Info;
+
+    /// <summary>An optional bold title above the body.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The alert body content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Whether the alert can be dismissed with a close button.</summary>
+    [Parameter] public bool Dismissible { get; set; }
+
+    /// <summary>Raised when the alert is dismissed.</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    /// <summary>Extra CSS classes appended to the alert.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private bool _visible = true;
+
+    private string Token => Variant switch
+    {
+        AlertVariant.Success => "success",
+        AlertVariant.Warning => "warning",
+        AlertVariant.Danger => "danger",
+        _ => "info",
+    };
+
+    // Warnings and errors are announced assertively; info/success politely.
+    private string Role => Variant is AlertVariant.Danger or AlertVariant.Warning ? "alert" : "status";
+
+    private string IconName => Variant switch
+    {
+        AlertVariant.Success => IconNames.Check,
+        AlertVariant.Danger => IconNames.X,
+        AlertVariant.Warning => IconNames.Bell,
+        _ => IconNames.Bell,
+    };
+
+    private async Task DismissAsync()
+    {
+        _visible = false;
+        if (OnDismiss.HasDelegate)
+        {
+            await OnDismiss.InvokeAsync();
+        }
+    }
+}

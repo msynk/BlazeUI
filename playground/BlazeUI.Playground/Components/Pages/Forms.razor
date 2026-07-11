@@ -1,0 +1,70 @@
+@page "/forms"
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Forms · BlazeUI Playground</PageTitle>
+
+<h1>Forms</h1>
+<p class="muted">
+    BlazeUI.Forms layers EditContext + validation onto the decoupled Input primitive.
+    Submit with empty or invalid fields to see per-field errors.
+</p>
+
+<section class="story" style="max-width: 420px;">
+    <EditForm Model="_model" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+            <BlazeField For="() => _model.Name" Label="Name" Id="f-name" Required="true" Hint="Your full name.">
+                <BlazeInputText id="f-name" @bind-Value="_model.Name" Placeholder="Ada Lovelace" />
+            </BlazeField>
+
+            <BlazeField For="() => _model.Email" Label="Email" Id="f-email" Required="true">
+                <BlazeInputText id="f-email" Type="InputType.Email" @bind-Value="_model.Email"
+                                Placeholder="ada@example.com" />
+            </BlazeField>
+
+            <BlazeField For="() => _model.Role" Label="Role" Id="f-role" Required="true">
+                <BlazeSelect id="f-role" Items="_roles" @bind-Value="_model.Role" Placeholder="Choose a role…" />
+            </BlazeField>
+
+            <div>
+                <BlazeCheckbox @bind-Value="_model.AcceptTerms">I accept the terms and conditions</BlazeCheckbox>
+                <ValidationMessage For="() => _model.AcceptTerms" />
+            </div>
+
+            <div class="row">
+                <Button Type="ButtonType.Submit">Create account</Button>
+                @if (_submitted)
+                {
+                    <Badge Variant="BadgeVariant.Success">Submitted ✓</Badge>
+                }
+            </div>
+        </div>
+    </EditForm>
+</section>
+
+@code {
+    private readonly Account _model = new();
+    private bool _submitted;
+
+    private void HandleValidSubmit() => _submitted = true;
+
+    private readonly string[] _roles = ["Engineer", "Designer", "Product Manager", "Researcher"];
+
+    public sealed class Account
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        [StringLength(50, ErrorMessage = "Name must be 50 characters or fewer.")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Email is required.")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        public string? Email { get; set; }
+
+        [Required(ErrorMessage = "Please choose a role.")]
+        public string? Role { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "You must accept the terms.")]
+        public bool AcceptTerms { get; set; }
+    }
+}

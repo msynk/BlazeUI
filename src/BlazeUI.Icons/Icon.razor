@@ -1,0 +1,41 @@
+@namespace BlazeUI.Icons
+
+@* Inline SVG icon. Inherits color from `currentColor` and sizes to `1em` by
+   default, so it matches surrounding text and composes anywhere:
+     <Button><Icon Name="@IconNames.Check" /> Save</Button>
+   Decorative by default (aria-hidden); pass Title to make it meaningful. *@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="@Size" height="@Size" viewBox="0 0 24 24"
+     fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round"
+     class="blaze-icon @Class"
+     role="@(Title is null ? null : "img")"
+     aria-hidden="@(Title is null ? "true" : null)"
+     aria-label="@Title"
+     @attributes="AdditionalAttributes">
+    @if (Title is not null)
+    {
+        <title>@Title</title>
+    }
+    @Body
+</svg>
+
+@code {
+    /// <summary>The icon name (see <see cref="IconNames"/>).</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = default!;
+
+    /// <summary>The icon size (any CSS length). Defaults to <c>1em</c> so it tracks font size.</summary>
+    [Parameter] public string Size { get; set; } = "1em";
+
+    /// <summary>An accessible label. When set, the icon is exposed to assistive tech as an image.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Extra CSS classes appended to the icon.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private MarkupString Body => (MarkupString)(IconLibrary.TryGet(Name, out var svg) ? svg : string.Empty);
+}

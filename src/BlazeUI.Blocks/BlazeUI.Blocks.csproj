@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Copy-paste application sections for BlazeUI: hero, pricing, authentication, settings, dashboards and more.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazeUI.Components\BlazeUI.Components.csproj" />
+    <ProjectReference Include="..\BlazeUI.Forms\BlazeUI.Forms.csproj" />
+    <ProjectReference Include="..\BlazeUI.Charts\BlazeUI.Charts.csproj" />
+    <ProjectReference Include="..\BlazeUI.DataGrid\BlazeUI.DataGrid.csproj" />
+  </ItemGroup>
+
+</Project>

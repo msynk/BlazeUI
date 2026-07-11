@@ -1,0 +1,35 @@
+@namespace BlazeUI.Components
+
+@* An accessible, purely-CSS loading indicator. role="status" + aria-label make it
+   announceable to screen readers. Decorative when embedded in a busy control. *@
+
+<span class="blaze-spinner blaze-spinner--@SizeToken"
+       role="@(Decorative ? null : "status")"
+       aria-label="@(Decorative ? null : Label)"
+       aria-hidden="@(Decorative ? "true" : null)"
+       @attributes="AdditionalAttributes">
+</span>
+
+@code {
+    /// <summary>The spinner size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Accessible label announced by screen readers. Defaults to "Loading".</summary>
+    [Parameter] public string Label { get; set; } = "Loading";
+
+    /// <summary>
+    /// When <see langword="true"/> the spinner is treated as decorative and hidden
+    /// from assistive tech (e.g. inside a button that already announces aria-busy).
+    /// </summary>
+    [Parameter] public bool Decorative { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string SizeToken => Size switch
+    {
+        Size.Small => "sm",
+        Size.Large => "lg",
+        _ => "md",
+    };
+}

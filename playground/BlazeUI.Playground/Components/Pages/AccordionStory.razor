@@ -1,0 +1,36 @@
+@page "/components/accordion"
+
+<PageTitle>Accordion · BlazeUI Playground</PageTitle>
+
+<h1>Accordion</h1>
+<p class="muted">Accessible disclosure sections. Single-open by default; the second example allows multiple.</p>
+
+<section class="story">
+    <h2>Single-open</h2>
+    <Accordion>
+        <AccordionItem Title="What is BlazeUI?" InitiallyOpen="true">
+            <p style="margin:0;">A cohesive, opinionated ecosystem for building beautiful, accessible Blazor apps.</p>
+        </AccordionItem>
+        <AccordionItem Title="Do I own the code?">
+            <p style="margin:0;">Yes - <code>blaze add</code> copies component source into your project. It's yours.</p>
+        </AccordionItem>
+        <AccordionItem Title="Is it accessible?">
+            <p style="margin:0;">Every component targets WCAG AA with full keyboard and screen-reader support.</p>
+        </AccordionItem>
+        <AccordionItem Title="Coming soon" Disabled="true">
+            <p style="margin:0;">This section is disabled.</p>
+        </AccordionItem>
+    </Accordion>
+</section>
+
+<section class="story">
+    <h2>Multiple-open</h2>
+    <Accordion Multiple="true">
+        <AccordionItem Title="Shipping">
+            <p style="margin:0;">Free shipping on orders over $50.</p>
+        </AccordionItem>
+        <AccordionItem Title="Returns">
+            <p style="margin:0;">30-day returns, no questions asked.</p>
+        </AccordionItem>
+    </Accordion>
+</section>

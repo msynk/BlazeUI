@@ -1,0 +1,24 @@
+.blaze-chart {
+    display: block;
+    max-width: 100%;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+}
+
+.blaze-chart__bar {
+    fill: var(--blaze-color-accent);
+    transition: fill 0.15s ease;
+}
+
+.blaze-chart__bar:hover {
+    fill: var(--blaze-color-accent-hover);
+}
+
+.blaze-chart__grid {
+    stroke: var(--blaze-color-border);
+    stroke-width: 1;
+}
+
+.blaze-chart__axis {
+    fill: var(--blaze-color-muted);
+    font-size: 11px;
+}

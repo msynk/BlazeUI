@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--blaze-font-sans);
+    background: var(--blaze-color-bg);
+    color: var(--blaze-color-fg);
+    line-height: 1.5;
+}
+
+.topbar {
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    background: var(--blaze-color-surface);
+    font-weight: 700;
+}
+
+main { max-width: 880px; margin: 0 auto; padding: 2.5rem 2rem; }
+h1 { margin: 0 0 .5rem; }
+.muted { color: var(--blaze-color-muted); }
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }

@@ -1,0 +1,42 @@
+@page "/"
+
+<PageTitle>BlazeUI Playground</PageTitle>
+
+<section class="hero">
+    <h1>The definitive application platform for Blazor</h1>
+    <p>
+        One cohesive, opinionated ecosystem - primitives, components, forms, data grids,
+        charts, motion and tooling - all following the same API, accessibility and styling rules.
+    </p>
+</section>
+
+<section class="ecosystem">
+    <h2>Ecosystem</h2>
+    <div class="grid">
+        @foreach (var (id, description) in _packages)
+        {
+            <article class="card">
+                <h3>@id</h3>
+                <p>@description</p>
+            </article>
+        }
+    </div>
+</section>
+
+@code {
+    private readonly (string Id, string Description)[] _packages =
+    [
+        ("BlazeUI.Core", "Foundation primitives"),
+        ("BlazeUI.Themes", "Theme engine"),
+        ("BlazeUI.Icons", "Icon infrastructure"),
+        ("BlazeUI.Motion", "Animation framework"),
+        ("BlazeUI.Components", "Production-ready UI components"),
+        ("BlazeUI.Forms", "Advanced form system"),
+        ("BlazeUI.DataGrid", "Enterprise data grid"),
+        ("BlazeUI.Charts", "Native Blazor charts"),
+        ("BlazeUI.Blocks", "Copy-paste application sections"),
+        ("BlazeUI.DevTools", "Development diagnostics"),
+        ("BlazeUI.CodeGen", "AI-assisted code generation"),
+        ("BlazeUI.CLI", "Developer tooling"),
+    ];
+}

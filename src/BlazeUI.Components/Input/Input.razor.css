@@ -1,0 +1,57 @@
+.blaze-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    color: var(--blaze-color-fg);
+    background-color: var(--blaze-color-bg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    appearance: none;
+}
+
+.blaze-input::placeholder {
+    color: var(--blaze-color-muted);
+}
+
+.blaze-input:focus-visible {
+    outline: none;
+    border-color: var(--blaze-focus-ring, #c2410c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-focus-ring, #c2410c) 30%, transparent);
+}
+
+.blaze-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background-color: var(--blaze-color-surface);
+}
+
+.blaze-input[readonly] {
+    background-color: var(--blaze-color-surface);
+}
+
+.blaze-input.is-invalid {
+    border-color: var(--blaze-color-danger);
+}
+
+.blaze-input.is-invalid:focus-visible {
+    border-color: var(--blaze-color-danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-color-danger) 30%, transparent);
+}
+
+/* ---- Sizes ---- */
+.blaze-input--sm {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.8125rem;
+}
+
+.blaze-input--md {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9375rem;
+}
+
+.blaze-input--lg {
+    padding: 0.625rem 0.875rem;
+    font-size: 1.0625rem;
+}

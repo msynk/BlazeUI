@@ -1,0 +1,58 @@
+@page "/components/input"
+
+<PageTitle>Input · BlazeUI Playground</PageTitle>
+
+<h1>Input</h1>
+<p class="muted">Two-way bound text input with sizes, types and an invalid state. Composes with FormField.</p>
+
+<section class="story">
+    <h2>Binding</h2>
+    <div class="row">
+        <div style="max-width: 320px; flex: 1;">
+            <Input @bind-Value="_name" Placeholder="Type your name…" />
+        </div>
+        <span class="count-pill">value: @(_name is { Length: > 0 } ? _name : "-")</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Sizes</h2>
+    <div class="row">
+        <Input Size="Size.Small" Placeholder="Small" />
+        <Input Size="Size.Medium" Placeholder="Medium" />
+        <Input Size="Size.Large" Placeholder="Large" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>States</h2>
+    <div class="row">
+        <Input Placeholder="Disabled" Disabled="true" />
+        <Input Value="read-only value" ReadOnly="true" />
+        <Input Value="invalid-email" Invalid="true" Type="InputType.Email" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>With FormField</h2>
+    <div style="max-width: 360px;">
+        <FormField Label="Email" For="email-1" Required="true"
+                   Hint="We'll never share it."
+                   Error="@(_showError ? "Enter a valid email address." : null)">
+            <Input id="email-1" Type="InputType.Email" @bind-Value="_email"
+                   Invalid="_showError" Placeholder="you@example.com" />
+        </FormField>
+        <div class="row" style="margin-top: .75rem;">
+            <Button Size="Size.Small" OnClick="Validate">Validate</Button>
+        </div>
+    </div>
+</section>
+
+@code {
+    private string? _name;
+    private string? _email;
+    private bool _showError;
+
+    private void Validate()
+        => _showError = string.IsNullOrWhiteSpace(_email) || !_email.Contains('@', StringComparison.Ordinal);
+}

@@ -1,0 +1,43 @@
+.blaze-select {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    color: var(--blaze-color-fg);
+    background-color: var(--blaze-color-bg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+
+    /* Custom caret (muted chevron), reads acceptably in both themes. */
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    padding-right: 2rem !important;
+}
+
+.blaze-select::-ms-expand {
+    display: none;
+}
+
+.blaze-select:focus-visible {
+    outline: none;
+    border-color: var(--blaze-focus-ring, #c2410c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-focus-ring, #c2410c) 30%, transparent);
+}
+
+.blaze-select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background-color: var(--blaze-color-surface);
+}
+
+.blaze-select.is-invalid {
+    border-color: var(--blaze-color-danger);
+}
+
+.blaze-select--sm { padding: 0.375rem 0.625rem; font-size: 0.8125rem; }
+.blaze-select--md { padding: 0.5rem 0.75rem; font-size: 0.9375rem; }
+.blaze-select--lg { padding: 0.625rem 0.875rem; font-size: 1.0625rem; }

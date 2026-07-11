@@ -1,0 +1,33 @@
+@namespace BlazeUI.Components
+@implements IDisposable
+@inject IToastService Toasts
+
+@* Place once at the app root. Renders the toast stack in a polite live region so
+   screen readers announce new notifications. *@
+
+<div class="blaze-toast-host" aria-live="polite" aria-atomic="false">
+    @foreach (var toast in Toasts.Toasts)
+    {
+        <div class="blaze-toast blaze-toast--@Token(toast.Variant)" role="status" @key="toast.Id">
+            <span class="blaze-toast__message">@toast.Message</span>
+            <button type="button" class="blaze-toast__close" aria-label="Dismiss"
+                    @onclick="() => Toasts.Dismiss(toast.Id)">✕</button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += OnToastsChanged;
+
+    private void OnToastsChanged() => InvokeAsync(StateHasChanged);
+
+    private static string Token(ToastVariant variant) => variant switch
+    {
+        ToastVariant.Success => "success",
+        ToastVariant.Warning => "warning",
+        ToastVariant.Danger => "danger",
+        _ => "info",
+    };
+
+    public void Dispose() => Toasts.Changed -= OnToastsChanged;
+}

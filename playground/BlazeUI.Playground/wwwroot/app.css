@@ -1,0 +1,76 @@
+/*
+ * Playground layout only. Design tokens come from BlazeUI.Themes
+ * (_content/BlazeUI.Themes/blazeui-tokens.css) - this file never redefines them.
+ */
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--blaze-font-sans);
+    background: var(--blaze-color-bg);
+    color: var(--blaze-color-fg);
+    line-height: 1.5;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    background: var(--blaze-color-surface);
+}
+
+.brand { font-weight: 700; font-size: 1.1rem; }
+.brand-sub { color: var(--blaze-color-muted); font-weight: 400; }
+
+.topbar nav { display: flex; gap: 1.25rem; }
+.topbar nav a { color: var(--blaze-color-fg); text-decoration: none; }
+.topbar nav a:hover { color: var(--blaze-color-accent); }
+
+.theme-switch { display: flex; gap: 0.25rem; margin-left: auto; flex-wrap: wrap; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+.hero h1 { font-size: 2.25rem; margin: 0 0 .5rem; }
+.hero p { color: var(--blaze-color-muted); max-width: 60ch; }
+
+.ecosystem { margin-top: 3rem; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.card {
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius);
+    padding: 1rem 1.25rem;
+    background: var(--blaze-color-surface);
+}
+.card h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.card p { margin: 0; color: var(--blaze-color-muted); font-size: .9rem; }
+
+.empty-state {
+    border: 1px dashed var(--blaze-color-border);
+    border-radius: var(--blaze-radius);
+    padding: 3rem;
+    text-align: center;
+    margin-top: 2rem;
+}
+.muted { color: var(--blaze-color-muted); }
+
+/* Story layout for component pages. */
+.story { margin-bottom: 2.5rem; }
+.story h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.count-pill {
+    padding: .25rem .6rem;
+    border-radius: 999px;
+    background: var(--blaze-color-surface);
+    border: 1px solid var(--blaze-color-border);
+    font-variant-numeric: tabular-nums;
+}

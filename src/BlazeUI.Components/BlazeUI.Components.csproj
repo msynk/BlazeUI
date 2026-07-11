@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Production-ready, accessible UI components composed from BlazeUI.Core primitives. WCAG AA by default.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazeUI.Core\BlazeUI.Core.csproj" />
+    <ProjectReference Include="..\BlazeUI.Themes\BlazeUI.Themes.csproj" />
+    <ProjectReference Include="..\BlazeUI.Icons\BlazeUI.Icons.csproj" />
+    <ProjectReference Include="..\BlazeUI.Motion\BlazeUI.Motion.csproj" />
+  </ItemGroup>
+
+</Project>

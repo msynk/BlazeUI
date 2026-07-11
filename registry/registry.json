@@ -1,0 +1,227 @@
+{
+  "version": "0.1.0",
+  "items": [
+    {
+      "name": "spinner",
+      "title": "Spinner",
+      "description": "Accessible, CSS-only loading indicator.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Feedback/Spinner.razor", "target": "Components/BlazeUI/Spinner.razor" },
+        { "source": "src/BlazeUI.Components/Feedback/Spinner.razor.css", "target": "Components/BlazeUI/Spinner.razor.css" }
+      ]
+    },
+    {
+      "name": "button",
+      "title": "Button",
+      "description": "Accessible button with variants, sizes and a loading state.",
+      "type": "component",
+      "registryDependencies": [ "spinner" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/Button/Button.razor", "target": "Components/BlazeUI/Button.razor" },
+        { "source": "src/BlazeUI.Components/Button/Button.razor.css", "target": "Components/BlazeUI/Button.razor.css" },
+        { "source": "src/BlazeUI.Components/Button/ButtonClasses.cs", "target": "Components/BlazeUI/ButtonClasses.cs" },
+        { "source": "src/BlazeUI.Components/Button/ButtonVariant.cs", "target": "Components/BlazeUI/ButtonVariant.cs" },
+        { "source": "src/BlazeUI.Components/Button/ButtonType.cs", "target": "Components/BlazeUI/ButtonType.cs" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "badge",
+      "title": "Badge",
+      "description": "Semantic inline status label.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Badge/Badge.razor", "target": "Components/BlazeUI/Badge.razor" },
+        { "source": "src/BlazeUI.Components/Badge/Badge.razor.css", "target": "Components/BlazeUI/Badge.razor.css" },
+        { "source": "src/BlazeUI.Components/Badge/BadgeClasses.cs", "target": "Components/BlazeUI/BadgeClasses.cs" },
+        { "source": "src/BlazeUI.Components/Badge/BadgeVariant.cs", "target": "Components/BlazeUI/BadgeVariant.cs" }
+      ]
+    },
+    {
+      "name": "card",
+      "title": "Card",
+      "description": "Composable surface with optional header and footer slots.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Card/Card.razor", "target": "Components/BlazeUI/Card.razor" },
+        { "source": "src/BlazeUI.Components/Card/Card.razor.css", "target": "Components/BlazeUI/Card.razor.css" }
+      ]
+    },
+    {
+      "name": "input",
+      "title": "Input",
+      "description": "Two-way bound text input with sizes, types and an invalid state.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Input/Input.razor", "target": "Components/BlazeUI/Input.razor" },
+        { "source": "src/BlazeUI.Components/Input/Input.razor.css", "target": "Components/BlazeUI/Input.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/InputClasses.cs", "target": "Components/BlazeUI/InputClasses.cs" },
+        { "source": "src/BlazeUI.Components/Input/InputType.cs", "target": "Components/BlazeUI/InputType.cs" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "formfield",
+      "title": "FormField",
+      "description": "Accessible field wrapper: label, hint and error message.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Input/FormField.razor", "target": "Components/BlazeUI/FormField.razor" },
+        { "source": "src/BlazeUI.Components/Input/FormField.razor.css", "target": "Components/BlazeUI/FormField.razor.css" }
+      ]
+    },
+    {
+      "name": "charts",
+      "title": "Charts",
+      "description": "Native SVG bar and line charts (no JavaScript) with nice axis ticks.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Charts/ChartScale.cs", "target": "Components/BlazeUI/ChartScale.cs" },
+        { "source": "src/BlazeUI.Charts/SvgText.cs", "target": "Components/BlazeUI/SvgText.cs" },
+        { "source": "src/BlazeUI.Charts/BarChart.razor", "target": "Components/BlazeUI/BarChart.razor" },
+        { "source": "src/BlazeUI.Charts/BarChart.razor.css", "target": "Components/BlazeUI/BarChart.razor.css" },
+        { "source": "src/BlazeUI.Charts/LineChart.razor", "target": "Components/BlazeUI/LineChart.razor" },
+        { "source": "src/BlazeUI.Charts/LineChart.razor.css", "target": "Components/BlazeUI/LineChart.razor.css" }
+      ]
+    },
+    {
+      "name": "statcard",
+      "title": "StatCard",
+      "description": "Dashboard metric tile with a label, value and trend delta.",
+      "type": "block",
+      "registryDependencies": [ "icon" ],
+      "files": [
+        { "source": "src/BlazeUI.Blocks/StatCard.razor", "target": "Components/BlazeUI/StatCard.razor" },
+        { "source": "src/BlazeUI.Blocks/StatCard.razor.css", "target": "Components/BlazeUI/StatCard.razor.css" },
+        { "source": "src/BlazeUI.Blocks/Trend.cs", "target": "Components/BlazeUI/Trend.cs" }
+      ]
+    },
+    {
+      "name": "pageheader",
+      "title": "PageHeader",
+      "description": "Page header block with title, description and an actions slot.",
+      "type": "block",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Blocks/PageHeader.razor", "target": "Components/BlazeUI/PageHeader.razor" },
+        { "source": "src/BlazeUI.Blocks/PageHeader.razor.css", "target": "Components/BlazeUI/PageHeader.razor.css" }
+      ]
+    },
+    {
+      "name": "theme",
+      "title": "Theme tokens",
+      "description": "BlazeUI design tokens (CSS variables) for light, dark, AMOLED and high-contrast.",
+      "type": "style",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Themes/wwwroot/blazeui-tokens.css", "target": "wwwroot/blazeui-tokens.css" }
+      ]
+    },
+    {
+      "name": "motion",
+      "title": "Motion",
+      "description": "Declarative, CSS-only enter animations (fade, slide, scale).",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Motion/Motion.razor", "target": "Components/BlazeUI/Motion.razor" },
+        { "source": "src/BlazeUI.Motion/Motion.razor.css", "target": "Components/BlazeUI/Motion.razor.css" },
+        { "source": "src/BlazeUI.Motion/MotionClasses.cs", "target": "Components/BlazeUI/MotionClasses.cs" },
+        { "source": "src/BlazeUI.Motion/MotionAnimation.cs", "target": "Components/BlazeUI/MotionAnimation.cs" }
+      ]
+    },
+    {
+      "name": "icon",
+      "title": "Icon",
+      "description": "Inline SVG icons (Lucide-style) that inherit currentColor and font size.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Icons/Icon.razor", "target": "Components/BlazeUI/Icon.razor" },
+        { "source": "src/BlazeUI.Icons/Icon.razor.css", "target": "Components/BlazeUI/Icon.razor.css" },
+        { "source": "src/BlazeUI.Icons/IconLibrary.cs", "target": "Components/BlazeUI/IconLibrary.cs" },
+        { "source": "src/BlazeUI.Icons/IconNames.cs", "target": "Components/BlazeUI/IconNames.cs" }
+      ]
+    },
+    {
+      "name": "alert",
+      "title": "Alert",
+      "description": "Inline callout with semantic variants, icon and optional dismiss.",
+      "type": "component",
+      "registryDependencies": [ "icon" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/Feedback/Alert.razor", "target": "Components/BlazeUI/Alert.razor" },
+        { "source": "src/BlazeUI.Components/Feedback/Alert.razor.css", "target": "Components/BlazeUI/Alert.razor.css" },
+        { "source": "src/BlazeUI.Components/Feedback/AlertVariant.cs", "target": "Components/BlazeUI/AlertVariant.cs" }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "title": "Checkbox",
+      "description": "Accessible checkbox with two-way binding.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/Checkbox.razor", "target": "Components/BlazeUI/Checkbox.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Checkbox.razor.css", "target": "Components/BlazeUI/Checkbox.razor.css" }
+      ]
+    },
+    {
+      "name": "select",
+      "title": "Select",
+      "description": "Typed dropdown with two-way binding and a placeholder.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/Select.razor", "target": "Components/BlazeUI/Select.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Select.razor.css", "target": "Components/BlazeUI/Select.razor.css" },
+        { "source": "src/BlazeUI.Components/Selection/SelectClasses.cs", "target": "Components/BlazeUI/SelectClasses.cs" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "tabs",
+      "title": "Tabs",
+      "description": "Accessible tabs (WAI-ARIA) with keyboard navigation.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Tabs/Tabs.razor", "target": "Components/BlazeUI/Tabs.razor" },
+        { "source": "src/BlazeUI.Components/Tabs/Tabs.razor.css", "target": "Components/BlazeUI/Tabs.razor.css" },
+        { "source": "src/BlazeUI.Components/Tabs/Tab.razor", "target": "Components/BlazeUI/Tab.razor" }
+      ]
+    },
+    {
+      "name": "accordion",
+      "title": "Accordion",
+      "description": "Accessible disclosure sections with single or multiple open.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Accordion/Accordion.razor", "target": "Components/BlazeUI/Accordion.razor" },
+        { "source": "src/BlazeUI.Components/Accordion/Accordion.razor.css", "target": "Components/BlazeUI/Accordion.razor.css" },
+        { "source": "src/BlazeUI.Components/Accordion/AccordionItem.razor", "target": "Components/BlazeUI/AccordionItem.razor" }
+      ]
+    },
+    {
+      "name": "datagrid",
+      "title": "DataGrid",
+      "description": "Strongly-typed, composable data grid with click-to-sort columns.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.DataGrid/DataGrid.razor", "target": "Components/BlazeUI/DataGrid.razor" },
+        { "source": "src/BlazeUI.DataGrid/DataGrid.razor.css", "target": "Components/BlazeUI/DataGrid.razor.css" },
+        { "source": "src/BlazeUI.DataGrid/DataGridColumn.razor", "target": "Components/BlazeUI/DataGridColumn.razor" },
+        { "source": "src/BlazeUI.DataGrid/IDataGridColumn.cs", "target": "Components/BlazeUI/IDataGridColumn.cs" }
+      ]
+    }
+  ]
+}

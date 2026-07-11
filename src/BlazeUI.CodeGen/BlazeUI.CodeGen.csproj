@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>AI-assisted code generation and machine-readable component metadata for BlazeUI.</Description>
+  </PropertyGroup>
+
+  <!-- Pure data/tooling library: no runtime UI dependencies, so the CLI can
+       reference it without pulling in the ASP.NET Core framework. -->
+
+</Project>
