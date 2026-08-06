@@ -19,7 +19,7 @@
     <!-- Official Model Context Protocol C# SDK (modelcontextprotocol/csharp-sdk).
          1.4.1 is the latest stable and ships a net10.0 target. Powers the
          BlazeUI MCP stdio server (src/BlazeUI.Mcp). -->
-    <PackageVersion Include="ModelContextProtocol" Version="1.4.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.7" />
   </ItemGroup>
 
