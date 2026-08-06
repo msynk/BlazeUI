@@ -20,7 +20,7 @@
          1.4.1 is the latest stable and ships a net10.0 target. Powers the
          BlazeUI MCP stdio server (src/BlazeUI.Mcp). -->
     <PackageVersion Include="ModelContextProtocol" Version="1.4.1" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.7" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
