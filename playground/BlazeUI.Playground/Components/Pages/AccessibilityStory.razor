@@ -1,0 +1,94 @@
+@page "/accessibility"
+
+<PageTitle>Accessibility · BlazeUI Playground</PageTitle>
+
+<h1>Accessibility</h1>
+<p class="muted">
+    Accessibility is a build requirement in BlazeUI, not an afterthought. Components ship with the
+    WAI-ARIA roles, states and keyboard interactions from the ARIA Authoring Practices Guide (APG),
+    and the whole playground is scanned by axe in CI.
+</p>
+<p class="muted">
+    The full <strong>WCAG 2.2 Level AA conformance statement</strong> — a per-component table of
+    keyboard support, ARIA/roles, known limitations and support status — lives in
+    <a href="https://github.com/blazeui/blazeui/blob/main/docs/accessibility.md"><code>docs/accessibility.md</code></a>.
+    Screen-reader (NVDA/JAWS/VoiceOver) testing is honestly reported there as <em>planned</em>.
+</p>
+
+<section class="story">
+    <h2>Posture at a glance</h2>
+    <div class="grid">
+        <div class="card">
+            <h3>WCAG 2.2 AA</h3>
+            <p>Color tokens meet AA contrast (the High-Contrast theme targets AAA); focus is always visible.</p>
+        </div>
+        <div class="card">
+            <h3>axe-clean E2E</h3>
+            <p>Playwright + axe-core run on story pages and fail the build on any critical or serious violation.</p>
+        </div>
+        <div class="card">
+            <h3>Keyboard first</h3>
+            <p>Every interactive component is fully operable from the keyboard with a logical focus order.</p>
+        </div>
+        <div class="card">
+            <h3>Reduced motion</h3>
+            <p>Motion honors <code>prefers-reduced-motion</code>; animations are decorative, never load-bearing.</p>
+        </div>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Keyboard support by component</h2>
+    <div class="props-scroll" tabindex="0" role="region" aria-label="Keyboard support table (scrollable)">
+        <table class="a11y-table">
+            <caption class="sr-only">Keyboard interactions supported per component</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Component</th>
+                    <th scope="col">Role / pattern</th>
+                    <th scope="col">Keyboard</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _keyboard)
+                {
+                    <tr>
+                        <th scope="row">@row.Component</th>
+                        <td>@row.Pattern</td>
+                        <td>@row.Keys</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Automated testing</h2>
+    <p class="muted">
+        The <code>BlazeUI.E2E.Tests</code> project drives the running playground with Playwright and runs the
+        axe accessibility engine against each story route. A test fails when axe reports any violation of
+        <em>critical</em> or <em>serious</em> impact, so regressions cannot merge. Routes currently covered include
+        Button, Input, Selection, Tabs, Accordion, DataGrid, Switch, RadioGroup, Progress, Breadcrumb and
+        DropdownMenu, plus an open-Dialog focus-trap scenario.
+    </p>
+</section>
+
+@code {
+    private readonly (string Component, string Pattern, string Keys)[] _keyboard =
+    [
+        ("Button", "button", "Enter / Space activate."),
+        ("Checkbox / Switch", "checkbox, switch", "Space toggles."),
+        ("RadioGroup", "radiogroup", "Arrow keys move and select; Tab enters/leaves the group."),
+        ("Select", "native select", "Arrow keys change; Enter/Escape from the native listbox."),
+        ("Combobox", "combobox + listbox", "Type to filter; Up/Down move; Enter selects; Escape closes."),
+        ("Tabs", "tablist", "Left/Right (or Home/End) move between tabs; Tab reaches the panel."),
+        ("Accordion", "disclosure", "Enter/Space toggle a section header."),
+        ("Dialog", "modal dialog", "Focus is trapped; Escape closes; focus returns to the trigger."),
+        ("Popover", "non-modal dialog", "Escape closes; click-outside dismisses; no focus trap."),
+        ("Tooltip", "tooltip", "Opens on focus; Escape dismisses."),
+        ("DropdownMenu", "menu button", "Enter/Space/Down open; Up/Down move; Enter activates; Escape closes."),
+        ("Breadcrumb", "nav landmark", "Standard link tabbing; current page marked aria-current."),
+        ("DataGrid", "grid + pager", "Tab to sortable headers (Enter/Space sort), pager and row controls."),
+    ];
+}

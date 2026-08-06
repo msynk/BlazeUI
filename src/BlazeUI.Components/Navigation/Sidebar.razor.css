@@ -1,0 +1,58 @@
+.blaze-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    inline-size: 15rem;
+    max-inline-size: 100%;
+    padding: 0.75rem;
+    background: var(--blaze-color-surface);
+    color: var(--blaze-color-fg);
+    border-inline-end: 1px solid var(--blaze-color-border);
+    transition: inline-size 0.18s ease;
+}
+
+.blaze-sidebar--end {
+    border-inline-end: none;
+    border-inline-start: 1px solid var(--blaze-color-border);
+}
+
+.blaze-sidebar.is-collapsed {
+    inline-size: 4rem;
+    align-items: stretch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-sidebar {
+        transition: none;
+    }
+}
+
+.blaze-sidebar__toggle {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin-block-end: 0.25rem;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: transparent;
+    color: var(--blaze-color-muted);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.blaze-sidebar.is-collapsed .blaze-sidebar__toggle {
+    align-self: center;
+}
+
+.blaze-sidebar__toggle:hover {
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-sidebar__toggle:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}

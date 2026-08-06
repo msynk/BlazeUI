@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>BlazeUI Model Context Protocol (MCP) stdio server. Lets AI assistants (Claude, Cursor, Copilot) discover, inspect and install BlazeUI components.</Description>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>BlazeUI.Mcp</RootNamespace>
+    <AssemblyName>blazeui-mcp</AssemblyName>
+    <Nullable>enable</Nullable>
+
+    <!-- A console tool has no XML API surface to document. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- Not a shippable library; distributed as a runnable server. Set PackAsTool
+         true if you want `dotnet tool install`. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- The MCP SDK discovers tools and builds JSON schemas via reflection, so the
+       trim/AOT analyzers (on by default for src/ projects) would flag it. The
+       server is a console app, never trimmed/AOT-published, so opt out here. -->
+  <PropertyGroup Label="TrimAndAot">
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Machine-readable component catalog (pure data). -->
+    <ProjectReference Include="..\BlazeUI.CodeGen\BlazeUI.CodeGen.csproj" />
+    <!-- The vendoring engine: registry sources, dependency resolver, installer
+         and the path-traversal-safe SafePath. The MCP server is a thin layer
+         over these; it duplicates none of the logic. -->
+    <ProjectReference Include="..\BlazeUI.CLI\BlazeUI.CLI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tool handlers are internal; the test project drives them directly. -->
+    <InternalsVisibleTo Include="BlazeUI.Mcp.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -33,6 +33,19 @@ public sealed class ComponentCatalogTests
         Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
+    [Theory]
+    [InlineData("Switch")]
+    [InlineData("RadioGroup")]
+    [InlineData("Progress")]
+    [InlineData("Skeleton")]
+    [InlineData("Avatar")]
+    [InlineData("Kbd")]
+    [InlineData("Separator")]
+    [InlineData("Breadcrumb")]
+    [InlineData("Textarea")]
+    public void Catalog_ContainsNewComponents(string name)
+        => Assert.NotNull(ComponentCatalog.Find(name));
+
     [Fact]
     public void Find_IsCaseInsensitive_AndReturnsNullForUnknown()
     {

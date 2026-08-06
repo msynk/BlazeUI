@@ -1,0 +1,243 @@
+@namespace BlazeUI.Forms
+@typeparam TItem
+
+@* Dynamic repeating fields over a bound IList<TItem>. Each row is given a stable
+   Guid identity (not its index) so reordering or removal never bleeds field
+   state between rows. Two-way bind the list with @bind-Items; render each row via
+   the ChildContent template (row context exposes Item, Index, Id and Remove).
+   Add/Insert/RemoveAt/Move/Swap are also callable via @ref.
+
+   Always mutate through those methods so row identity stays stable. Value items
+   carry no identity of their own, so a direct external mutation of the bound list
+   (e.g. list.RemoveAt(0)) cannot be mapped back to the surviving rows; when the
+   component detects such an out-of-band change it regenerates all row ids (a full
+   re-key that resets row component state but never reuses a WRONG row's state).
+   The list may also be left unbound (Items null), in which case the component
+   keeps its own internal working list and mirrors changes through ItemsChanged. *@
+
+<div class="blaze-field-array @Class">
+    <ol class="blaze-field-array__list">
+        @for (var i = 0; i < Count; i++)
+        {
+            var index = i;
+            var id = _ids[index];
+            var row = new FieldArrayRow<TItem>(
+                id,
+                Working[index],
+                index,
+                CanRemove,
+                EventCallback.Factory.Create(this, () => RemoveAt(index)));
+            <li class="blaze-field-array__row" @key="id">
+                <div class="blaze-field-array__row-content">
+                    @ChildContent?.Invoke(row)
+                </div>
+                @if (ShowRemoveButtons)
+                {
+                    <button type="button"
+                            class="blaze-field-array__remove"
+                            aria-label="@string.Format(System.Globalization.CultureInfo.CurrentCulture, RemoveItemLabelFormat, index + 1)"
+                            disabled="@(!CanRemove)"
+                            @onclick="() => RemoveAt(index)">
+                        @RemoveText
+                    </button>
+                }
+            </li>
+        }
+    </ol>
+
+    @if (Message is not null)
+    {
+        <p class="blaze-field-array__message" role="status">@Message</p>
+    }
+
+    @if (ShowAddButton)
+    {
+        <Button Variant="ButtonVariant.Secondary"
+                Disabled="@(!CanAdd)"
+                aria-label="@(AddItemLabel ?? AddText)"
+                OnClick="Add">
+            @AddText
+        </Button>
+    }
+</div>
+
+@code {
+    /// <summary>The bound list. Use with <c>@bind-Items</c>.</summary>
+    [Parameter] public IList<TItem>? Items { get; set; }
+
+    /// <summary>Raised when the list is mutated (enables <c>@bind-Items</c>).</summary>
+    [Parameter] public EventCallback<IList<TItem>> ItemsChanged { get; set; }
+
+    /// <summary>The per-row template; the context exposes the item, index, id and Remove callback.</summary>
+    [Parameter] public RenderFragment<FieldArrayRow<TItem>>? ChildContent { get; set; }
+
+    /// <summary>Minimum number of rows; removal is blocked at this count.</summary>
+    [Parameter] public int MinItems { get; set; }
+
+    /// <summary>Maximum number of rows; adding is blocked at this count. Null means unlimited.</summary>
+    [Parameter] public int? MaxItems { get; set; }
+
+    /// <summary>
+    /// Factory for new rows when the built-in <see cref="Add"/> is used. Required
+    /// for <see cref="Add"/> (there is no reflective fallback, to stay
+    /// trimming-safe); <see cref="Insert"/> can be given an explicit item instead.
+    /// </summary>
+    [Parameter] public Func<TItem>? ItemFactory { get; set; }
+
+    /// <summary>Shows the built-in add button.</summary>
+    [Parameter] public bool ShowAddButton { get; set; } = true;
+
+    /// <summary>Shows the built-in per-row remove button.</summary>
+    [Parameter] public bool ShowRemoveButtons { get; set; } = true;
+
+    /// <summary>Label of the add button.</summary>
+    [Parameter] public string AddText { get; set; } = "Add item";
+
+    /// <summary>Accessible label of the add button (defaults to <see cref="AddText"/>).</summary>
+    [Parameter] public string? AddItemLabel { get; set; }
+
+    /// <summary>Label of the per-row remove button.</summary>
+    [Parameter] public string RemoveText { get; set; } = "Remove";
+
+    /// <summary>Accessible label format for a remove button; <c>{0}</c> is the 1-based row number.</summary>
+    [Parameter] public string RemoveItemLabelFormat { get; set; } = "Remove item {0}";
+
+    /// <summary>Message format shown at the minimum count; <c>{0}</c> is <see cref="MinItems"/>.</summary>
+    [Parameter] public string MinItemsMessageFormat { get; set; } = "At least {0} item(s) required.";
+
+    /// <summary>Message format shown at the maximum count; <c>{0}</c> is <see cref="MaxItems"/>.</summary>
+    [Parameter] public string MaxItemsMessageFormat { get; set; } = "At most {0} item(s) allowed.";
+
+    /// <summary>Extra CSS classes appended to the root.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    // Stable per-row identity, kept aligned with the working list by position. We
+    // own every mutation below, so ids track items exactly; an external change is
+    // detected by a count mismatch in OnParametersSet and triggers a full re-key.
+    private readonly List<Guid> _ids = [];
+
+    // The internal working list used when the component is uncontrolled (Items
+    // left null). We never assign to the Items parameter; when Items is provided
+    // it is the source of truth and this stays unused.
+    private readonly List<TItem> _items = [];
+
+    // The effective list: the bound Items when provided, else the internal list.
+    private IList<TItem> Working => Items ?? _items;
+
+    private int Count => Working.Count;
+
+    /// <summary>Whether another row can be added (respects <see cref="MaxItems"/>).</summary>
+    public bool CanAdd => MaxItems is null || Count < MaxItems;
+
+    /// <summary>Whether a row can be removed (respects <see cref="MinItems"/>).</summary>
+    public bool CanRemove => Count > MinItems;
+
+    private string? Message =>
+        MaxItems is int max && Count >= max
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, MaxItemsMessageFormat, max)
+            : MinItems > 0 && Count <= MinItems
+                ? string.Format(System.Globalization.CultureInfo.CurrentCulture, MinItemsMessageFormat, MinItems)
+                : null;
+
+    protected override void OnParametersSet()
+    {
+        // Our own mutations keep _ids aligned with the list one-for-one, so a
+        // count mismatch here means the bound list was mutated out of band (e.g.
+        // the consumer called RemoveAt directly). Value items have no identity we
+        // can match to the old ids, so a partial (trim-tail) reconcile would map
+        // surviving items onto the WRONG ids and bleed state between rows. Instead
+        // regenerate every id: row component state is reset, but no row ever
+        // inherits another row's state. Mutate through this component's methods to
+        // keep identity stable.
+        if (_ids.Count != Count)
+        {
+            _ids.Clear();
+            for (var i = 0; i < Count; i++)
+            {
+                _ids.Add(Guid.NewGuid());
+            }
+        }
+    }
+
+    /// <summary>Appends a new row using <see cref="ItemFactory"/>.</summary>
+    public Task Add() => Insert(Count, NewItem());
+
+    /// <summary>Inserts <paramref name="item"/> at <paramref name="index"/>.</summary>
+    public Task Insert(int index, TItem item)
+    {
+        if (!CanAdd)
+        {
+            return Task.CompletedTask;
+        }
+
+        var list = Working;
+        index = Math.Clamp(index, 0, list.Count);
+        list.Insert(index, item);
+        _ids.Insert(index, Guid.NewGuid());
+        return CommitAsync(list);
+    }
+
+    /// <summary>Removes the row at <paramref name="index"/> (respects <see cref="MinItems"/>).</summary>
+    public Task RemoveAt(int index)
+    {
+        var list = Working;
+        if (index < 0 || index >= list.Count || !CanRemove)
+        {
+            return Task.CompletedTask;
+        }
+
+        list.RemoveAt(index);
+        _ids.RemoveAt(index);
+        return CommitAsync(list);
+    }
+
+    /// <summary>Moves the row at <paramref name="from"/> to <paramref name="to"/>, preserving its identity.</summary>
+    public Task Move(int from, int to)
+    {
+        var list = Working;
+        if (from < 0 || from >= list.Count
+            || to < 0 || to >= list.Count
+            || from == to)
+        {
+            return Task.CompletedTask;
+        }
+
+        var item = list[from];
+        list.RemoveAt(from);
+        list.Insert(to, item);
+
+        var id = _ids[from];
+        _ids.RemoveAt(from);
+        _ids.Insert(to, id);
+        return CommitAsync(list);
+    }
+
+    /// <summary>Swaps the rows at <paramref name="a"/> and <paramref name="b"/>, preserving identities.</summary>
+    public Task Swap(int a, int b)
+    {
+        var list = Working;
+        if (a < 0 || a >= list.Count
+            || b < 0 || b >= list.Count
+            || a == b)
+        {
+            return Task.CompletedTask;
+        }
+
+        (list[a], list[b]) = (list[b], list[a]);
+        (_ids[a], _ids[b]) = (_ids[b], _ids[a]);
+        return CommitAsync(list);
+    }
+
+    private TItem NewItem()
+        => ItemFactory is not null
+            ? ItemFactory()
+            : throw new InvalidOperationException(
+                $"{nameof(BlazeFieldArray<TItem>)}.{nameof(Add)} requires an {nameof(ItemFactory)}; "
+                + $"provide one, or call {nameof(Insert)} with an explicit item.");
+
+    private Task CommitAsync(IList<TItem> list)
+    {
+        StateHasChanged();
+        return ItemsChanged.HasDelegate ? ItemsChanged.InvokeAsync(list) : Task.CompletedTask;
+    }
+}

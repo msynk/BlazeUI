@@ -1,0 +1,88 @@
+@namespace BlazeUI.Components
+@typeparam TValue
+
+@* Accessible radio group (WAI-ARIA radiogroup) with two-way binding
+   (@bind-Value). Declare <Radio> children; every radio shares a generated
+   native name so the browser provides arrow-key navigation for free. Inside a
+   FormField it picks up id/aria-describedby/required/invalid from the cascaded
+   FormFieldContext; explicit parameters win. *@
+
+<div role="radiogroup"
+     class="blaze-radio-group @(Disabled ? "is-disabled" : null) @Class"
+     id="@EffectiveId"
+     aria-label="@Label"
+     aria-labelledby="@Field?.LabelId"
+     aria-disabled="@(Disabled ? "true" : null)"
+     aria-required="@(EffectiveRequired ? "true" : null)"
+     aria-invalid="@(EffectiveInvalid ? "true" : null)"
+     aria-describedby="@Field?.DescribedBy"
+     @attributes="AdditionalAttributes">
+    @* Deliberately not IsFixed: radios re-read the group on every group render,
+       so a programmatic Value change re-renders even a label-less Radio whose
+       own (primitive) parameters did not change. *@
+    <CascadingValue Value="this" IsFixed="false">
+        @ChildContent
+    </CascadingValue>
+</div>
+
+@code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
+    /// <summary>The selected value. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Raised when the selection changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+    /// <summary>Accessible group label (rendered as <c>aria-label</c>). Use <c>aria-labelledby</c> via splat instead when a visible heading exists.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>The <c>id</c> of the group element. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Disables every radio in the group.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Marks the group as required (renders <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Applies the invalid state (<c>aria-invalid</c>).</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>Extra CSS classes appended to the group.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The <see cref="Radio{TValue}"/> options.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>aria-labelledby</c>, <c>data-*</c>) are splatted onto the group element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly List<Radio<TValue>> _radios = [];
+
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    /// <summary>The shared native <c>name</c> so the browser groups the radios for keyboard navigation.</summary>
+    internal string GroupName { get; } = "blaze-radio-" + Guid.NewGuid().ToString("N")[..8];
+
+    internal void Register(Radio<TValue> radio)
+    {
+        if (!_radios.Contains(radio))
+        {
+            _radios.Add(radio);
+        }
+    }
+
+    internal void Unregister(Radio<TValue> radio) => _radios.Remove(radio);
+
+    internal bool IsSelected(TValue? value)
+        => EqualityComparer<TValue?>.Default.Equals(Value, value);
+
+    internal Task SelectAsync(TValue? value)
+        => Disabled ? Task.CompletedTask : ValueChanged.InvokeAsync(value);
+}

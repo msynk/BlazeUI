@@ -1,0 +1,48 @@
+@namespace BlazeUI.Components
+
+@* User/entity avatar. With Src it renders a real <img alt="...">; otherwise a
+   colored circle with initials (role="img" + aria-label when Alt is provided,
+   decorative otherwise). *@
+
+@if (Src is not null)
+{
+    <img class="@CssClass" src="@Src" alt="@Alt" @attributes="AdditionalAttributes" />
+}
+else
+{
+    <span class="@CssClass"
+          role="@(Alt is null ? null : "img")"
+          aria-label="@Alt"
+          aria-hidden="@(Alt is null ? "true" : null)"
+          @attributes="AdditionalAttributes">@Initials</span>
+}
+
+@code {
+    /// <summary>The image URL. When set an <c>&lt;img&gt;</c> is rendered; otherwise the <see cref="Initials"/> circle.</summary>
+    [Parameter] public string? Src { get; set; }
+
+    /// <summary>Accessible name: the <c>alt</c> text of the image, or the <c>aria-label</c> of the initials circle.</summary>
+    [Parameter] public string? Alt { get; set; }
+
+    /// <summary>Initials shown when there is no image (e.g. <c>"SY"</c>).</summary>
+    [Parameter] public string? Initials { get; set; }
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Extra CSS classes appended to the avatar.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>title</c>, <c>data-*</c>) are splatted onto the element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass => $"blaze-avatar blaze-avatar--{SizeToken} {Class}".TrimEnd();
+
+    private string SizeToken => Size switch
+    {
+        Size.Small => "sm",
+        Size.Large => "lg",
+        _ => "md",
+    };
+}

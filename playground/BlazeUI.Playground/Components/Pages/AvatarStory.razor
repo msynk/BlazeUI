@@ -1,0 +1,27 @@
+@page "/components/avatar"
+
+<PageTitle>Avatar · BlazeUI Playground</PageTitle>
+
+<h1>Avatar</h1>
+<p class="muted">Image when a source is available, initials in a colored circle otherwise.</p>
+
+<section class="story">
+    <h2>Initials</h2>
+    <div class="row">
+        <Avatar Initials="SY" Alt="Saleh Yusefnejad" Size="Size.Small" />
+        <Avatar Initials="SY" Alt="Saleh Yusefnejad" Size="Size.Medium" />
+        <Avatar Initials="SY" Alt="Saleh Yusefnejad" Size="Size.Large" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>Image</h2>
+    <div class="row">
+        <Avatar Src="https://avatars.githubusercontent.com/u/9414496?v=4" Alt="GitHub avatar" Size="Size.Large" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Avatar" />
+</section>

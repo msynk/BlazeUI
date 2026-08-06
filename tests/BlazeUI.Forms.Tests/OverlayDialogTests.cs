@@ -12,10 +12,13 @@ namespace BlazeUI.Forms.Tests;
 // OverlayHost renders it - the two communicate only through IOverlayService.
 public sealed class OverlayDialogTests
 {
-    private static TestContext CreateContext()
+    private static BunitContext CreateContext()
     {
-        var ctx = new TestContext();
+        var ctx = new BunitContext();
         ctx.Services.AddBlazeUICore();
+        // Dialog activates a JS focus trap after render; loose mode lets the
+        // module import and trap calls no-op under bUnit.
+        ctx.JSInterop.Mode = JSRuntimeMode.Loose;
         return ctx;
     }
 
@@ -23,27 +26,33 @@ public sealed class OverlayDialogTests
     public void OpenDialog_IsRenderedByHost_WithModalSemantics()
     {
         using var ctx = CreateContext();
-        var host = ctx.RenderComponent<OverlayHost>();
+        var host = ctx.Render<OverlayHost>();
 
-        ctx.RenderComponent<Dialog>(ps => ps
+        ctx.Render<Dialog>(ps => ps
             .Add(d => d.Visible, true)
             .Add(d => d.Title, "Confirm")
             .AddChildContent("Body text"));
 
         var panel = host.WaitForElement("[role=dialog]");
         Assert.Equal("true", panel.GetAttribute("aria-modal"));
-        Assert.Equal("Confirm", host.Find(".blaze-dialog__title").TextContent);
+
+        // The title labels the dialog via aria-labelledby.
+        var labelledBy = panel.GetAttribute("aria-labelledby");
+        Assert.False(string.IsNullOrEmpty(labelledBy));
+        var title = host.Find($"#{labelledBy}");
+        Assert.Equal("Confirm", title.TextContent);
+
         Assert.Contains("Body text", host.Find(".blaze-dialog__body").TextContent, StringComparison.Ordinal);
-        Assert.True(host.Find(".blaze-dialog__close").HasAttribute("autofocus"));
+        Assert.Equal("Close", host.Find(".blaze-dialog__close").GetAttribute("aria-label"));
     }
 
     [Fact]
     public void ClosedDialog_RendersNothing()
     {
         using var ctx = CreateContext();
-        var host = ctx.RenderComponent<OverlayHost>();
+        var host = ctx.Render<OverlayHost>();
 
-        ctx.RenderComponent<Dialog>(ps => ps
+        ctx.Render<Dialog>(ps => ps
             .Add(d => d.Visible, false)
             .Add(d => d.Title, "Hidden"));
 
@@ -54,27 +63,46 @@ public sealed class OverlayDialogTests
     public void Escape_RequestsClose()
     {
         using var ctx = CreateContext();
-        var host = ctx.RenderComponent<OverlayHost>();
+        var host = ctx.Render<OverlayHost>();
         var visible = true;
 
-        ctx.RenderComponent<Dialog>(ps => ps
+        ctx.Render<Dialog>(ps => ps
             .Add(d => d.Visible, true)
             .Add(d => d.VisibleChanged, EventCallback.Factory.Create<bool>(this, v => visible = v))
             .Add(d => d.Title, "Confirm"));
 
-        host.WaitForElement(".blaze-dialog__backdrop").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        // Escape is handled on the dialog element itself, where focus lives.
+        host.WaitForElement("[role=dialog]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
 
         Assert.False(visible);
+    }
+
+    [Fact]
+    public void Escape_DoesNotClose_WhenCloseOnEscapeDisabled()
+    {
+        using var ctx = CreateContext();
+        var host = ctx.Render<OverlayHost>();
+        var visible = true;
+
+        ctx.Render<Dialog>(ps => ps
+            .Add(d => d.Visible, true)
+            .Add(d => d.VisibleChanged, EventCallback.Factory.Create<bool>(this, v => visible = v))
+            .Add(d => d.CloseOnEscape, false)
+            .Add(d => d.Title, "Confirm"));
+
+        host.WaitForElement("[role=dialog]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.True(visible);
     }
 
     [Fact]
     public void BackdropClick_RequestsClose_WhenEnabled()
     {
         using var ctx = CreateContext();
-        var host = ctx.RenderComponent<OverlayHost>();
+        var host = ctx.Render<OverlayHost>();
         var visible = true;
 
-        ctx.RenderComponent<Dialog>(ps => ps
+        ctx.Render<Dialog>(ps => ps
             .Add(d => d.Visible, true)
             .Add(d => d.VisibleChanged, EventCallback.Factory.Create<bool>(this, v => visible = v))
             .Add(d => d.CloseOnBackdrop, true)
@@ -83,5 +111,42 @@ public sealed class OverlayDialogTests
         host.WaitForElement(".blaze-dialog__backdrop").Click();
 
         Assert.False(visible);
+    }
+
+    [Fact]
+    public void BackdropClick_DoesNotClose_WhenDisabled()
+    {
+        using var ctx = CreateContext();
+        var host = ctx.Render<OverlayHost>();
+        var visible = true;
+
+        ctx.Render<Dialog>(ps => ps
+            .Add(d => d.Visible, true)
+            .Add(d => d.VisibleChanged, EventCallback.Factory.Create<bool>(this, v => visible = v))
+            .Add(d => d.CloseOnBackdrop, false)
+            .Add(d => d.Title, "Confirm"));
+
+        host.WaitForElement(".blaze-dialog__backdrop").Click();
+
+        Assert.True(visible);
+    }
+
+    [Fact]
+    public void OpeningDialog_ActivatesFocusTrap()
+    {
+        using var ctx = CreateContext();
+        var host = ctx.Render<OverlayHost>();
+
+        ctx.Render<Dialog>(ps => ps
+            .Add(d => d.Visible, true)
+            .Add(d => d.Title, "Confirm"));
+
+        host.WaitForElement("[role=dialog]");
+
+        // The Core interop module is imported and the focus trap activated.
+        var moduleImport = ctx.JSInterop.Invocations
+            .FirstOrDefault(i => i.Identifier == "import");
+        Assert.NotNull(moduleImport.Identifier);
+        Assert.Contains("blazeui-core.js", moduleImport.Arguments[0]?.ToString(), StringComparison.Ordinal);
     }
 }

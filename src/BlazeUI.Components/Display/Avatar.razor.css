@@ -1,0 +1,34 @@
+.blaze-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    vertical-align: middle;
+    object-fit: cover;
+    background: var(--blaze-color-accent);
+    color: var(--blaze-color-accent-contrast);
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-weight: 600;
+    user-select: none;
+}
+
+.blaze-avatar--sm {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.6875rem;
+}
+
+.blaze-avatar--md {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.8125rem;
+}
+
+.blaze-avatar--lg {
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.0625rem;
+}

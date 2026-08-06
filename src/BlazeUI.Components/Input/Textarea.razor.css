@@ -1,0 +1,58 @@
+.blaze-textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    color: var(--blaze-color-fg);
+    background-color: var(--blaze-color-bg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    appearance: none;
+}
+
+.blaze-textarea::placeholder {
+    color: var(--blaze-color-muted);
+}
+
+.blaze-textarea:focus-visible {
+    outline: none;
+    border-color: var(--blaze-focus-ring, #c2410c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-focus-ring, #c2410c) 30%, transparent);
+}
+
+.blaze-textarea:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background-color: var(--blaze-color-surface);
+}
+
+.blaze-textarea[readonly] {
+    background-color: var(--blaze-color-surface);
+}
+
+.blaze-textarea.is-invalid {
+    border-color: var(--blaze-color-danger);
+}
+
+.blaze-textarea.is-invalid:focus-visible {
+    border-color: var(--blaze-color-danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-color-danger) 30%, transparent);
+}
+
+/* ---- Sizes ---- */
+.blaze-textarea--sm {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.8125rem;
+}
+
+.blaze-textarea--md {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9375rem;
+}
+
+.blaze-textarea--lg {
+    padding: 0.625rem 0.875rem;
+    font-size: 1.0625rem;
+}

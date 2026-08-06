@@ -1,8 +1,10 @@
 # BlazeUI.DataGrid
 
-> Enterprise data grid: virtualization, grouping, filtering, sorting, pinning, editing, tree mode, infinite scroll.
+> Strongly-typed `<DataGrid TItem>` with sortable columns, quick filtering, paging, row selection (single and multiple), virtualization and an async `ItemsProvider` for server-style paging/sorting/filtering.
 
 Part of the [BlazeUI](../../README.md) ecosystem.
+
+Roadmap: grouping, column pinning, inline editing, tree mode and infinite scroll.
 
 ## Install
 
@@ -13,5 +15,5 @@ dotnet add package BlazeUI.DataGrid
 ## Register
 
 ```csharp
-builder.Services.AddDataGrid();
+builder.Services.AddBlazeUIDataGrid();
 ```

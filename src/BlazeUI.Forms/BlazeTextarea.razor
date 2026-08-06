@@ -1,0 +1,56 @@
+@namespace BlazeUI.Forms
+@inherits InputBase<string?>
+
+@* Form-aware multi-line text input. Composes the decoupled
+   BlazeUI.Components.Textarea and plugs it into an EditContext: two-way binding
+   via @bind-Value and an invalid visual state driven by the field's validation
+   messages. *@
+
+<Textarea Value="@CurrentValueAsString"
+          ValueChanged="OnValueChangedAsync"
+          Rows="Rows"
+          Size="Size"
+          Placeholder="@Placeholder"
+          Disabled="Disabled"
+          ReadOnly="ReadOnly"
+          Invalid="HasFieldErrors"
+          @attributes="AdditionalAttributes" />
+
+@code {
+    /// <summary>The number of visible text rows. Defaults to 3.</summary>
+    [Parameter] public int Rows { get; set; } = 3;
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Placeholder text shown when empty.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Disables the textarea.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Makes the textarea read-only.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    // EditContext is null when the wrapper is used standalone (outside an
+    // EditForm); there are no validation messages to surface in that case.
+    private bool HasFieldErrors => EditContext?.GetValidationMessages(FieldIdentifier).Any() ?? false;
+
+    private Task OnValueChangedAsync(string? value)
+    {
+        // Assigning CurrentValueAsString parses, updates the bound value and
+        // notifies the EditContext so validation re-runs for this field.
+        CurrentValueAsString = value;
+        return Task.CompletedTask;
+    }
+
+    protected override bool TryParseValueFromString(
+        string? value,
+        out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = value;
+        validationErrorMessage = null;
+        return true;
+    }
+}

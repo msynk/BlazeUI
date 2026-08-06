@@ -1,8 +1,10 @@
 # BlazeUI.CodeGen
 
-> AI-assisted code generation and machine-readable component metadata.
+> Machine-readable component metadata: a curated `ComponentCatalog` that tooling and LLM-driven code generation can consume as JSON.
 
 Part of the [BlazeUI](../../README.md) ecosystem.
+
+This package is a plain library - it exposes no services and requires no DI registration.
 
 ## Install
 
@@ -10,8 +12,10 @@ Part of the [BlazeUI](../../README.md) ecosystem.
 dotnet add package BlazeUI.CodeGen
 ```
 
-## Register
+## Use
 
 ```csharp
-builder.Services.AddCodeGen();
+using BlazeUI.CodeGen;
+
+string json = ComponentCatalog.ToJson();
 ```

@@ -26,7 +26,7 @@ src/                         Shippable packages
   BlazeUI.Icons              Icon infrastructure
   BlazeUI.Motion             Animation framework
   BlazeUI.Components         Production-ready, accessible UI components
-  BlazeUI.Forms              Strongly-typed, validated, multi-step forms
+  BlazeUI.Forms              Strongly-typed, EditContext-validated forms
   BlazeUI.DataGrid           Enterprise data grid
   BlazeUI.Charts             Native Blazor charts
   BlazeUI.Blocks             Copy-paste application sections
@@ -85,22 +85,39 @@ builder.Services.AddBlazeUI(options =>
 
 The ecosystem is well past scaffolding - the core of the vision is real and tested.
 
-**Core** - theming (design tokens, `ThemeProvider`, `IThemeService`) and an overlay/portal system
-(`IOverlayService` + `OverlayHost`) that teleports content to the app root.
+**Core** - theming (design tokens, `ThemeProvider`, `IThemeService`) with persistence
+(localStorage) and OS `prefers-color-scheme` detection, an overlay/portal system
+(`IOverlayService` + `OverlayHost`) that teleports content to the app root, focus
+trap + scroll-lock JS interop (`IFocusManager`) for modal overlays, anchored
+positioning with viewport flip/shift + scroll/resize tracking (`IAnchoredPositioner`),
+and outside-click light dismiss (`IOutsideClickDetector`) for non-modal overlays.
 
 **Components** (WCAG-minded, token-driven, each with scoped CSS) - Button, Spinner, Badge, Card,
-Input, FormField, Checkbox, Select, Dialog, Toast, Tabs, Accordion, Alert.
+Input, Textarea, FormField, Checkbox, Switch, Radio/RadioGroup, Select, Combobox, Slider,
+RangeSlider, Toggle/ToggleGroup, Dialog, Drawer (Sheet), Toast, Tabs, Accordion, Collapsible,
+Alert, Progress, Skeleton, Avatar, Kbd, Separator, Breadcrumb, Pagination, Table, Tooltip,
+Popover, DropdownMenu (with MenuItem/MenuSeparator), CommandPalette (⌘K), Calendar, DatePicker,
+and a Sidebar (with item/group). Overlays reuse the shared focus-trap, anchored-positioning and
+outside-click primitives from Core.
 
-**Forms** - `EditContext`-integrated wrappers (`BlazeInputText`, `BlazeCheckbox`, `BlazeSelect`,
-`BlazeField`) layered on the decoupled Components primitives.
+**Forms** - `EditContext`-integrated wrappers (`BlazeInputText`, `BlazeInputNumber<T>`,
+`BlazeTextarea`, `BlazeCheckbox`, `BlazeSwitch`, `BlazeSelect`, `BlazeRadioGroup<T>`, `BlazeField`),
+a multi-step `BlazeWizard`/`BlazeStep`, debounced async validation (`BlazeAsyncValidator`) with
+per-field pending state, dynamic `BlazeFieldArray<T>`, and a FluentValidation-friendly
+`BlazeModelValidator` adapter (no hard dependency).
 
 **Motion** - declarative `<Motion Animate="…">` CSS enter animations.
-**Icons** - inline SVG icon set that inherits `currentColor` and font size.
-**DataGrid** - strongly-typed `<DataGrid TItem>` with sortable columns, quick filter, and paging.
-**Charts** - native SVG `BarChart` / `LineChart` (no JavaScript) with nice axis ticks.
+**Icons** - a 56-glyph inline SVG icon set that inherits `currentColor` and font size.
+**DataGrid** - strongly-typed `<DataGrid TItem>` with sorting, quick filter and an Excel-style
+column filter menu, paging, async `ItemsProvider`, row selection, virtualization, column
+resize/reorder/pinning, `role="grid"` keyboard cell navigation, and serializable state.
+**Charts** - native SVG multi-series `BarChart` / `LineChart` / `PieChart` (no JavaScript) with
+legends, axis titles, pattern fallbacks and a screen-reader data-table alternative.
 **Blocks** - copy-paste application sections (`StatCard`, `PageHeader`).
 **DevTools** - a floating dev-time inspector (theme, overlays, toasts + theme switcher).
-**CodeGen** - machine-readable component metadata catalog (the "AI-friendly" pillar).
+**CodeGen** - machine-readable component catalog + `llms.txt` (the "AI-friendly" pillar).
+**MCP** - a Model Context Protocol server (`BlazeUI.Mcp`) exposing the catalog, source, install
+(dry-run-by-default, path-safe), theme tokens and accessibility notes to AI assistants.
 **Templates** - a `dotnet new blazeapp` template pack.
 
 **CLI** - every headline verb does real work:
@@ -119,6 +136,41 @@ blaze upgrade --apply  # re-sync vendored components to the registry
 Every runtime library builds **offline** against the installed shared framework, under
 warnings-as-errors, with a broad test suite (pure logic, bUnit render/integration, timing, and
 filesystem-fixture coverage).
+
+## Render modes
+
+BlazeUI works under **static server-side rendering (static SSR)** and prerendering,
+not only interactive Blazor - a deliberate differentiator (some libraries throw or
+render blank markup without an interactive circuit). Every component renders correct,
+accessible HTML from its synchronous render and confines JS interop to
+`OnAfterRenderAsync` (which never runs under static SSR). Native form controls POST
+inside a plain `<form method="post">`, and disclosure/paging offer zero-JS
+progressive-enhancement fallbacks:
+
+- **Accordion / Collapsible** - set `Native="true"` to render as native
+  `<details>/<summary>` (expand/collapse with no JavaScript).
+- **Pagination** - set `HrefBuilder="@(p => $"?page={p}")"` to render page controls
+  as real `<a href>` links (QuickGrid-style URL paging).
+
+See the full per-component matrix in [docs/render-modes.md](docs/render-modes.md),
+the live summary at the Playground's `/render-modes` route, and the conformance
+suite in `tests/BlazeUI.Forms.Tests/StaticSsrTests.cs`.
+
+## Accessibility
+
+BlazeUI targets **WCAG 2.2 Level AA**. Interactive components ship with the roles,
+states and keyboard interactions from the WAI-ARIA APG, verified by three
+automated layers on every CI build: axe-core scans of every story page (failing
+on any critical/serious violation), Playwright keyboard-behavior tests (focus
+traps, Escape, focus restoration), and bUnit ARIA assertions. Visual-regression
+screenshots of the key stories in light and dark themes guard focus/contrast
+styling.
+
+Read the per-component conformance statement in
+[docs/accessibility.md](docs/accessibility.md) (component-by-component keyboard,
+ARIA/roles, known limitations and support status), or browse the live summary at
+the Playground's `/accessibility` route. Screen-reader (NVDA/JAWS/VoiceOver)
+testing is honestly reported as *planned*.
 
 ## License
 

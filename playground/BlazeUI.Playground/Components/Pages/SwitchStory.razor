@@ -1,0 +1,33 @@
+@page "/components/switch"
+
+<PageTitle>Switch · BlazeUI Playground</PageTitle>
+
+<h1>Switch</h1>
+<p class="muted">Accessible toggle switch (role="switch") with two-way binding. Space/Enter toggle natively.</p>
+
+<section class="story">
+    <h2>Binding</h2>
+    <div class="row">
+        <Switch @bind-Value="_notifications">Email notifications</Switch>
+        <span class="count-pill">value: @_notifications</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>States</h2>
+    <div class="row">
+        <Switch Value="true">On</Switch>
+        <Switch Value="false">Off</Switch>
+        <Switch Value="true" Disabled="true">Disabled on</Switch>
+        <Switch Value="false" Disabled="true">Disabled off</Switch>
+    </div>
+</section>
+
+@code {
+    private bool _notifications = true;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Switch" />
+</section>

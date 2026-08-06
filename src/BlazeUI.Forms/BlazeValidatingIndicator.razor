@@ -1,0 +1,61 @@
+@namespace BlazeUI.Forms
+@implements IDisposable
+
+@* Shows a spinner while a field's async validation (BlazeAsyncValidator) is in
+   flight. Discovers the validator via cascade, or takes one explicitly. *@
+
+@if (Resolved is not null && Resolved.IsValidating(_field))
+{
+    <span class="blaze-validating" role="status">
+        <Spinner Size="Size.Small" Decorative="true" />
+        @if (!string.IsNullOrEmpty(ValidatingText))
+        {
+            <span class="blaze-validating__text">@ValidatingText</span>
+        }
+    </span>
+}
+
+@code {
+    [CascadingParameter] private BlazeAsyncValidator? CascadedValidator { get; set; }
+
+    /// <summary>An accessor for the validated field, e.g. <c>() =&gt; model.Username</c>.</summary>
+    [Parameter, EditorRequired] public Expression<Func<object?>> For { get; set; } = default!;
+
+    /// <summary>The validator to observe; defaults to the cascaded <see cref="BlazeAsyncValidator"/>.</summary>
+    [Parameter] public BlazeAsyncValidator? Validator { get; set; }
+
+    /// <summary>Optional text shown next to the spinner while validating.</summary>
+    [Parameter] public string? ValidatingText { get; set; } = "Checking…";
+
+    private BlazeAsyncValidator? Resolved => Validator ?? CascadedValidator;
+
+    private BlazeAsyncValidator? _subscribed;
+    private FieldIdentifier _field;
+
+    protected override void OnParametersSet()
+    {
+        _field = FieldIdentifier.Create(For);
+
+        if (!ReferenceEquals(_subscribed, Resolved))
+        {
+            Unsubscribe();
+            _subscribed = Resolved;
+            if (_subscribed is not null)
+            {
+                _subscribed.ValidatingStateChanged += OnValidatingStateChanged;
+            }
+        }
+    }
+
+    private void OnValidatingStateChanged() => InvokeAsync(StateHasChanged);
+
+    private void Unsubscribe()
+    {
+        if (_subscribed is not null)
+        {
+            _subscribed.ValidatingStateChanged -= OnValidatingStateChanged;
+        }
+    }
+
+    public void Dispose() => Unsubscribe();
+}

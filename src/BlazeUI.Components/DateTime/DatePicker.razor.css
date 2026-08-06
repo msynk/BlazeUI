@@ -1,0 +1,94 @@
+.blaze-datepicker {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.blaze-datepicker__field {
+    position: relative;
+    display: block;
+}
+
+/* Reuses the .blaze-input look; the extra inline-end padding leaves room for the
+   clear and toggle buttons overlaid on the trailing edge (logical so it flips in RTL). */
+.blaze-datepicker__input {
+    padding-inline-end: 4rem;
+}
+
+.blaze-datepicker__clear,
+.blaze-datepicker__toggle {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    color: var(--blaze-color-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--blaze-radius-sm, 6px);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.blaze-datepicker__clear {
+    inset-inline-end: 2.125rem;
+}
+
+.blaze-datepicker__toggle {
+    inset-inline-end: 0.375rem;
+}
+
+.blaze-datepicker__clear:hover,
+.blaze-datepicker__toggle:hover:not(:disabled) {
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-datepicker__clear:focus-visible,
+.blaze-datepicker__toggle:focus-visible {
+    outline: none;
+    color: var(--blaze-color-fg);
+    border-color: var(--blaze-focus-ring, #c2410c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-focus-ring, #c2410c) 30%, transparent);
+}
+
+.blaze-datepicker__toggle:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Anchored under the field by the Core positioner (position: fixed, revealed
+   once placed so it never flashes at (0,0)). */
+.blaze-datepicker__popup {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1100;
+    visibility: hidden;
+    background: var(--blaze-color-popover);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    box-shadow: var(--blaze-shadow-popover);
+    animation: blaze-datepicker-in 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The hosted calendar fills the popup; drop its own border since the popup frames it.
+   ::deep pierces CSS isolation to reach the child Calendar component's element. */
+.blaze-datepicker__popup ::deep .blaze-calendar {
+    border: none;
+}
+
+@keyframes blaze-datepicker-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-datepicker__popup {
+        animation: none;
+    }
+}

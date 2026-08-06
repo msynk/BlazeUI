@@ -1,0 +1,43 @@
+@page "/components/radiogroup"
+
+<PageTitle>RadioGroup · BlazeUI Playground</PageTitle>
+
+<h1>RadioGroup</h1>
+<p class="muted">Accessible radio group with typed two-way binding. Arrow keys move between options natively.</p>
+
+<section class="story">
+    <h2>Binding</h2>
+    <div class="row">
+        <RadioGroup TValue="string" Label="Subscription plan" @bind-Value="_plan">
+            <Radio Value="@("free")">Free</Radio>
+            <Radio Value="@("pro")">Pro</Radio>
+            <Radio Value="@("enterprise")">Enterprise</Radio>
+        </RadioGroup>
+        <span class="count-pill">value: @(_plan ?? "-")</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Disabled</h2>
+    <div class="row">
+        <RadioGroup TValue="string" Label="Disabled option" @bind-Value="_shipping">
+            <Radio Value="@("standard")">Standard</Radio>
+            <Radio Value="@("express")" Disabled="true">Express (sold out)</Radio>
+        </RadioGroup>
+        <RadioGroup TValue="string" Label="Disabled group" Disabled="true" Value="@("a")">
+            <Radio Value="@("a")">Option A</Radio>
+            <Radio Value="@("b")">Option B</Radio>
+        </RadioGroup>
+    </div>
+</section>
+
+@code {
+    private string? _plan = "pro";
+    private string? _shipping = "standard";
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="RadioGroup" />
+    <PropsTable Component="Radio" />
+</section>

@@ -13,9 +13,9 @@ public sealed class BlocksTests
     [InlineData(Trend.Neutral, "blaze-stat__delta--neutral")]
     public void StatCard_Delta_UsesTrendClass(Trend trend, string expectedClass)
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<StatCard>(ps => ps
+        var cut = ctx.Render<StatCard>(ps => ps
             .Add(s => s.Label, "Revenue")
             .Add(s => s.Value, "$42,318")
             .Add(s => s.Delta, "12.5%")
@@ -29,9 +29,9 @@ public sealed class BlocksTests
     [Fact]
     public void StatCard_RendersLabelAndValue()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<StatCard>(ps => ps
+        var cut = ctx.Render<StatCard>(ps => ps
             .Add(s => s.Label, "Active users")
             .Add(s => s.Value, "3,942"));
 
@@ -42,9 +42,9 @@ public sealed class BlocksTests
     [Fact]
     public void StatCard_WithoutDelta_OmitsDeltaRow()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<StatCard>(ps => ps
+        var cut = ctx.Render<StatCard>(ps => ps
             .Add(s => s.Label, "X")
             .Add(s => s.Value, "1"));
 
@@ -54,9 +54,9 @@ public sealed class BlocksTests
     [Fact]
     public void PageHeader_RendersTitle_Description_AndActions()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<PageHeader>(ps => ps
+        var cut = ctx.Render<PageHeader>(ps => ps
             .Add(h => h.Title, "Dashboard")
             .Add(h => h.Description, "Overview")
             .Add(h => h.Actions, (RenderFragment)(builder => builder.AddMarkupContent(0, "<button>New</button>"))));

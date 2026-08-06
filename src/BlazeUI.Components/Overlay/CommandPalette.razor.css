@@ -1,0 +1,132 @@
+.blaze-cmdk__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12vh 1rem 1rem;
+    background: rgba(0, 0, 0, 0.5);
+    animation: blaze-cmdk-fade 0.15s ease both;
+}
+
+.blaze-cmdk {
+    width: 100%;
+    max-width: 560px;
+    max-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--blaze-color-surface);
+    color: var(--blaze-color-fg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    animation: blaze-cmdk-pop 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.blaze-cmdk:focus {
+    outline: none;
+}
+
+.blaze-cmdk__search {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+}
+
+.blaze-cmdk__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.6rem 0.75rem;
+    font-size: 1rem;
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-bg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+}
+
+.blaze-cmdk__input:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 1px;
+}
+
+.blaze-cmdk__listbox {
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem;
+    overflow-y: auto;
+}
+
+.blaze-cmdk__group {
+    list-style: none;
+}
+
+.blaze-cmdk__group-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.blaze-cmdk__group-label {
+    padding: 0.5rem 0.65rem 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--blaze-color-muted);
+}
+
+.blaze-cmdk__option {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: var(--blaze-radius-sm, 6px);
+    cursor: pointer;
+    font-size: 0.925rem;
+}
+
+.blaze-cmdk__option.is-active {
+    background: var(--blaze-color-surface-hover);
+    color: var(--blaze-color-accent);
+}
+
+.blaze-cmdk__option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    font-size: 1.1rem;
+}
+
+.blaze-cmdk__option-label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blaze-cmdk__empty {
+    padding: 1rem 0.65rem;
+    text-align: center;
+    color: var(--blaze-color-muted);
+    font-size: 0.9rem;
+    list-style: none;
+}
+
+@keyframes blaze-cmdk-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes blaze-cmdk-pop {
+    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-cmdk__backdrop,
+    .blaze-cmdk {
+        animation: none;
+    }
+}

@@ -1,0 +1,113 @@
+@namespace BlazeUI.Components
+
+@* A single accessible disclosure: a trigger button (aria-expanded/aria-controls)
+   over a region that is always in the DOM. When collapsed the region animates to
+   zero height and is marked `inert`, so it is removed from the tab order and the
+   accessibility tree while still transitioning smoothly (motion is dropped for
+   users who prefer reduced motion). Two-way bind the state with @bind-Open. This
+   is the reusable primitive under future Sidebar/Tree components. *@
+
+@if (Native)
+{
+    @* Native <details> disclosure: expands/collapses with zero JavaScript, so it
+       works under static SSR. Uncontrolled - the browser owns the open state, so
+       @bind-Open only seeds the initial `open` attribute and is not round-tripped. *@
+    <details class="blaze-collapsible blaze-collapsible--native @(Open ? "is-open" : null) @Class"
+             open="@Open"
+             @attributes="AdditionalAttributes">
+        <summary class="blaze-collapsible__trigger" id="@TriggerId">
+            @if (TriggerContent is not null)
+            {
+                @TriggerContent
+            }
+            else
+            {
+                <span class="blaze-collapsible__title">@Title</span>
+                <span class="blaze-collapsible__chevron" aria-hidden="true">▾</span>
+            }
+        </summary>
+        <div class="blaze-collapsible__region is-open"
+             id="@RegionId"
+             role="region"
+             aria-labelledby="@TriggerId">
+            <div class="blaze-collapsible__content">
+                @ChildContent
+            </div>
+        </div>
+    </details>
+}
+else
+{
+    <div class="blaze-collapsible @(Open ? "is-open" : null) @Class" @attributes="AdditionalAttributes">
+        <button type="button"
+                class="blaze-collapsible__trigger @(Open ? "is-open" : null)"
+                id="@TriggerId"
+                aria-expanded="@(Open ? "true" : "false")"
+                aria-controls="@RegionId"
+                disabled="@Disabled"
+                @onclick="ToggleAsync">
+            @if (TriggerContent is not null)
+            {
+                @TriggerContent
+            }
+            else
+            {
+                <span class="blaze-collapsible__title">@Title</span>
+                <span class="blaze-collapsible__chevron" aria-hidden="true">▾</span>
+            }
+        </button>
+        <div class="blaze-collapsible__region @(Open ? "is-open" : null)"
+             id="@RegionId"
+             role="region"
+             aria-labelledby="@TriggerId"
+             inert="@(!Open)">
+            <div class="blaze-collapsible__content">
+                @ChildContent
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Whether the region is expanded. Use with <c>@bind-Open</c>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Raised when the open state changes (enables <c>@bind-Open</c>).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Disables the trigger.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>
+    /// Renders the disclosure as a native <c>&lt;details&gt;/&lt;summary&gt;</c> so it expands
+    /// and collapses with no JavaScript (the static-SSR / prerendering path). The state is then
+    /// uncontrolled - the browser owns it, so <c>@bind-Open</c> only seeds the initial
+    /// <c>open</c> attribute. Defaults to the interactive button-based version.
+    /// </summary>
+    [Parameter] public bool Native { get; set; }
+
+    /// <summary>The trigger label used when <see cref="TriggerContent"/> is not supplied.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Custom trigger content; replaces the default title-and-chevron button body.</summary>
+    [Parameter] public RenderFragment? TriggerContent { get; set; }
+
+    /// <summary>The collapsible body.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS classes appended to the root element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>) are splatted onto the root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _baseId = "blaze-collapsible-" + Guid.NewGuid().ToString("N")[..8];
+
+    private string TriggerId => $"{_baseId}-trigger";
+
+    private string RegionId => $"{_baseId}-region";
+
+    private Task ToggleAsync()
+        => Disabled ? Task.CompletedTask : OpenChanged.InvokeAsync(!Open);
+}

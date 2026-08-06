@@ -26,18 +26,16 @@ public static class UpgradePlanner
     /// Builds an upgrade plan. An item counts as "installed" if at least one of
     /// its target files exists in <paramref name="projectDirectory"/>.
     /// </summary>
-    public static IReadOnlyList<UpgradeEntry> Plan(
-        ComponentRegistry registry,
-        string sourceRoot,
-        string projectDirectory)
+    public static IReadOnlyList<UpgradeEntry> Plan(IRegistrySource source, string projectDirectory)
     {
-        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(source);
 
         var entries = new List<UpgradeEntry>();
 
-        foreach (var item in registry.Items)
+        foreach (var item in source.Registry.Items)
         {
-            var installed = item.Files.Any(f => File.Exists(Path.Combine(projectDirectory, f.Target)));
+            var installed = item.Files.Any(f =>
+                SafePath.TryResolveWithin(projectDirectory, f.Target, out var probe) && File.Exists(probe));
             if (!installed)
             {
                 continue;
@@ -45,21 +43,21 @@ public static class UpgradePlanner
 
             foreach (var file in item.Files)
             {
-                var destination = Path.Combine(projectDirectory, file.Target);
-                var source = Path.Combine(sourceRoot, file.Source);
+                // Abort the whole plan if an installed item declares an unsafe
+                // target: upgrade --apply would otherwise write outside the project.
+                var destination = SafePath.ResolveWithin(projectDirectory, file.Target, item.Name);
 
                 UpgradeStatus status;
                 if (!File.Exists(destination))
                 {
                     status = UpgradeStatus.Missing;
                 }
-                else if (!File.Exists(source) || File.ReadAllText(destination) == File.ReadAllText(source))
-                {
-                    status = UpgradeStatus.UpToDate;
-                }
                 else
                 {
-                    status = UpgradeStatus.Outdated;
+                    var sourceContent = source.ReadFile(file.Source);
+                    status = sourceContent is null || NormalizeEol(File.ReadAllText(destination)) == NormalizeEol(sourceContent)
+                        ? UpgradeStatus.UpToDate
+                        : UpgradeStatus.Outdated;
                 }
 
                 entries.Add(new UpgradeEntry(item.Name, file.Target, file.Source, status));
@@ -68,4 +66,7 @@ public static class UpgradePlanner
 
         return entries;
     }
+
+    private static string NormalizeEol(string content)
+        => content.Replace("\r\n", "\n", StringComparison.Ordinal);
 }

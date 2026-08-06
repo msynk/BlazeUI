@@ -34,7 +34,7 @@ public sealed class ButtonClassesTests
     [InlineData(ButtonVariant.Secondary, "secondary")]
     [InlineData(ButtonVariant.Outline, "outline")]
     [InlineData(ButtonVariant.Ghost, "ghost")]
-    [InlineData(ButtonVariant.Destructive, "destructive")]
+    [InlineData(ButtonVariant.Danger, "danger")]
     public void VariantToken_MapsEveryVariant(ButtonVariant variant, string expected)
         => Assert.Equal(expected, ButtonClasses.VariantToken(variant));
 

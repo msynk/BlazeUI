@@ -1,0 +1,29 @@
+@page "/components/breadcrumb"
+
+<PageTitle>Breadcrumb · BlazeUI Playground</PageTitle>
+
+<h1>Breadcrumb</h1>
+<p class="muted">Accessible breadcrumb trail: a labelled nav landmark with aria-current on the current page.</p>
+
+<section class="story">
+    <h2>Basic</h2>
+    <Breadcrumb>
+        <BreadcrumbItem Href="/">Home</BreadcrumbItem>
+        <BreadcrumbItem Href="/components">Components</BreadcrumbItem>
+        <BreadcrumbItem Current="true">Breadcrumb</BreadcrumbItem>
+    </Breadcrumb>
+</section>
+
+<section class="story">
+    <h2>Localized label</h2>
+    <Breadcrumb Label="Fil d'Ariane">
+        <BreadcrumbItem Href="/">Accueil</BreadcrumbItem>
+        <BreadcrumbItem Href="/components" Current="true">Composants</BreadcrumbItem>
+    </Breadcrumb>
+</section>
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Breadcrumb" />
+    <PropsTable Component="BreadcrumbItem" />
+</section>

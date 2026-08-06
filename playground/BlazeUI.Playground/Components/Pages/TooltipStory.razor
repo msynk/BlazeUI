@@ -1,0 +1,33 @@
+@page "/components/tooltip"
+
+<PageTitle>Tooltip · BlazeUI Playground</PageTitle>
+
+<h1>Tooltip</h1>
+<p class="muted">
+    APG tooltip pattern - hover a button (500 ms delay) or focus it with the
+    keyboard (opens instantly). Escape closes it, and moving the pointer into
+    the bubble keeps it open. The bubble flips sides when it would leave the
+    viewport.
+</p>
+
+<section class="story">
+    <div class="row">
+        <Tooltip Text="Saves your changes to the server">
+            <Button>Save</Button>
+        </Tooltip>
+        <Tooltip Text="Opens below the trigger" Side="FloatingSide.Bottom">
+            <Button Variant="ButtonVariant.Secondary">Bottom</Button>
+        </Tooltip>
+        <Tooltip Text="Opens to the right" Side="FloatingSide.Right">
+            <Button Variant="ButtonVariant.Outline">Right</Button>
+        </Tooltip>
+        <Tooltip Text="No hover delay on this one" OpenDelayMs="0">
+            <Button Variant="ButtonVariant.Ghost">Instant</Button>
+        </Tooltip>
+    </div>
+</section>
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Tooltip" />
+</section>

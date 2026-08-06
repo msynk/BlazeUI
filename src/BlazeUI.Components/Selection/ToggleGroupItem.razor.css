@@ -1,0 +1,45 @@
+.blaze-toggle-group__item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    box-sizing: border-box;
+    min-inline-size: 2rem;
+    padding: 0.4375rem 0.75rem;
+    border: none;
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: transparent;
+    color: var(--blaze-color-muted);
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.blaze-toggle-group__item:hover:not(:disabled):not(.is-selected) {
+    background: var(--blaze-color-surface-hover);
+    color: var(--blaze-color-fg);
+}
+
+.blaze-toggle-group__item:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+.blaze-toggle-group__item.is-selected {
+    background: var(--blaze-color-accent);
+    color: var(--blaze-color-accent-contrast);
+}
+
+.blaze-toggle-group__item:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-toggle-group__item {
+        transition: none;
+    }
+}

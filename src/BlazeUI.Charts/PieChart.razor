@@ -1,0 +1,277 @@
+@namespace BlazeUI.Charts
+@using System.Globalization
+
+@* Native SVG pie / donut chart - no JavaScript. Each slice is a category; colors
+   come from the token palette. Exposed as an accessible image with a title/desc
+   summary, per-slice tooltips, an optional legend and a visually-hidden table. *@
+
+<div class="blaze-chart-figure @Class">
+    <svg class="blaze-chart" viewBox="0 0 @Width @Height" width="100%" role="img" aria-label="@AriaLabel"
+         preserveAspectRatio="xMidYMid meet" @attributes="AdditionalAttributes">
+        <title>@AriaLabel</title>
+        <desc>@Description</desc>
+
+        @foreach (var slice in _slices)
+        {
+            @if (slice.FullCircle)
+            {
+                <circle class="blaze-chart__slice" cx="@_cx" cy="@_cy" r="@Fmt(_radius)" style="fill: @slice.Color">
+                    <title>@slice.Tooltip</title>
+                </circle>
+            }
+            else
+            {
+                <path class="blaze-chart__slice" d="@slice.Path" style="fill: @slice.Color">
+                    <title>@slice.Tooltip</title>
+                </path>
+            }
+        }
+
+        @if (Donut && _slices.Count == 1 && _innerRadius > 0)
+        {
+            <circle cx="@_cx" cy="@_cy" r="@Fmt(_innerRadius)" fill="var(--blaze-color-bg)" />
+        }
+
+        @if (ShowPercentages)
+        {
+            @foreach (var slice in _slices)
+            {
+                @if (slice.Percent >= 0.05)
+                {
+                    <SvgText X="@((int)Math.Round(slice.LabelX))" Y="@((int)Math.Round(slice.LabelY))"
+                             Anchor="middle" Baseline="central" Weight="600"
+                             Fill="var(--blaze-color-fg)" Text="@FormatPercent(slice.Percent)" />
+                }
+            }
+        }
+    </svg>
+
+    @if (_showLegend)
+    {
+        <ul class="blaze-chart__legend" role="list">
+            @foreach (var slice in _slices)
+            {
+                <li class="blaze-chart__legend-item">
+                    <span class="blaze-chart__swatch" style="background: @slice.Color" aria-hidden="true"></span>
+                    <span>@slice.Name</span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (AccessibleTable && _slices.Count > 0)
+    {
+        <div class="blaze-sr-only">
+            <table>
+                <caption>@AriaLabel</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Category</th>
+                        <th scope="col">Value</th>
+                        <th scope="col">Percentage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var slice in _slices)
+                    {
+                        <tr>
+                            <th scope="row">@slice.Name</th>
+                            <td>@FormatValue(slice.Value)</td>
+                            <td>@FormatPercent(slice.Percent)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The slice values for a single unnamed dataset. Mutually exclusive with <see cref="Series"/>.</summary>
+    [Parameter] public IReadOnlyList<double> Values { get; set; } = [];
+
+    /// <summary>Slices as named series; each series contributes one slice sized by the sum of its values. Mutually exclusive with <see cref="Values"/>.</summary>
+    [Parameter] public IReadOnlyList<ChartSeries>? Series { get; set; }
+
+    /// <summary>Slice labels for the <see cref="Values"/> path (ignored when <see cref="Series"/> is used).</summary>
+    [Parameter] public IReadOnlyList<string>? Labels { get; set; }
+
+    /// <summary>Renders a donut (a hole in the middle) instead of a full pie.</summary>
+    [Parameter] public bool Donut { get; set; }
+
+    /// <summary>The donut hole radius as a fraction (0..1) of the outer radius. Only used when <see cref="Donut"/> is on.</summary>
+    [Parameter] public double InnerRadius { get; set; } = 0.6;
+
+    /// <summary>Draws the percentage inside each slice.</summary>
+    [Parameter] public bool ShowPercentages { get; set; }
+
+    /// <summary>Shows the legend. Defaults to on.</summary>
+    [Parameter] public bool? ShowLegend { get; set; }
+
+    /// <summary>Renders a visually-hidden data table as the text alternative. Defaults to on.</summary>
+    [Parameter] public bool AccessibleTable { get; set; } = true;
+
+    /// <summary>An accessible title/summary for the chart.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The SVG view width. Defaults to 260.</summary>
+    [Parameter] public int Width { get; set; } = 260;
+
+    /// <summary>The SVG view height. Defaults to 260.</summary>
+    [Parameter] public int Height { get; set; } = 260;
+
+    /// <summary>Extra CSS classes appended to the chart wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const int Padding = 8;
+
+    private double _cx;
+    private double _cy;
+    private double _radius;
+    private double _innerRadius;
+    private double _total;
+    private bool _showLegend;
+    private List<Slice> _slices = [];
+
+    private string AriaLabel => Title ?? (Donut ? "Donut chart" : "Pie chart") + $" with {_slices.Count} slices";
+
+    private string Description
+    {
+        get
+        {
+            if (_slices.Count == 0)
+            {
+                return "No data.";
+            }
+
+            var parts = _slices.Select(s => $"{s.Name} {FormatPercent(s.Percent)}");
+            return $"Total {FormatValue(_total)}. " + string.Join(", ", parts) + ".";
+        }
+    }
+
+    private sealed record Slice(
+        string Name, double Value, double Percent, string Color,
+        string Path, bool FullCircle, double LabelX, double LabelY, string Tooltip);
+
+    protected override void OnParametersSet()
+    {
+        _cx = Width / 2.0;
+        _cy = Height / 2.0;
+        _radius = (Math.Min(Width, Height) / 2.0) - Padding;
+        _innerRadius = Donut ? _radius * Math.Clamp(InnerRadius, 0, 0.95) : 0;
+        _showLegend = ShowLegend ?? true;
+
+        var raw = ResolveSlices();
+        _total = raw.Sum(s => Math.Max(0, s.Value));
+
+        _slices = [];
+        if (_total <= 0)
+        {
+            return;
+        }
+
+        var labelRadius = Donut ? (_radius + _innerRadius) / 2 : _radius * 0.62;
+        var startAngle = 0.0;
+
+        for (var i = 0; i < raw.Count; i++)
+        {
+            var value = Math.Max(0, raw[i].Value);
+            if (value <= 0)
+            {
+                continue;
+            }
+
+            var fraction = value / _total;
+            var sweep = fraction * 360;
+            var endAngle = startAngle + sweep;
+            var mid = startAngle + (sweep / 2);
+            var color = raw[i].Color ?? ChartPalette.Color(i);
+            // A single effective slice (one positive value, the rest zero/negative)
+            // fills the whole circle - render a full circle rather than a degenerate
+            // arc whose start and end points coincide.
+            var full = fraction >= 1;
+
+            var (lx, ly) = PointAt(mid, labelRadius);
+            var path = full ? string.Empty : BuildPath(startAngle, endAngle);
+            var tooltip = $"{raw[i].Name}: {FormatValue(value)} ({FormatPercent(fraction)})";
+
+            _slices.Add(new Slice(raw[i].Name, value, fraction, color, path, full, lx, ly, tooltip));
+            startAngle = endAngle;
+        }
+    }
+
+    private List<(string Name, double Value, string? Color)> ResolveSlices()
+    {
+        var hasValues = Values is { Count: > 0 };
+        var hasSeries = Series is { Count: > 0 };
+
+        if (hasValues && hasSeries)
+        {
+            throw new InvalidOperationException(
+                "Set either Values (single dataset) or Series (one slice per series), not both.");
+        }
+
+        var result = new List<(string, double, string?)>();
+
+        if (hasSeries)
+        {
+            foreach (var series in Series!)
+            {
+                result.Add((series.Name, series.Values.Sum(), series.Color));
+            }
+        }
+        else if (hasValues)
+        {
+            for (var i = 0; i < Values.Count; i++)
+            {
+                var name = Labels is not null && i < Labels.Count ? Labels[i] : (i + 1).ToString();
+                result.Add((name, Values[i], null));
+            }
+        }
+
+        return result;
+    }
+
+    private string BuildPath(double startAngle, double endAngle)
+    {
+        var (ox1, oy1) = PointAt(startAngle, _radius);
+        var (ox2, oy2) = PointAt(endAngle, _radius);
+        var largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
+
+        if (_innerRadius <= 0)
+        {
+            return string.Concat(
+                $"M {Fmt(_cx)} {Fmt(_cy)} ",
+                $"L {Fmt(ox1)} {Fmt(oy1)} ",
+                $"A {Fmt(_radius)} {Fmt(_radius)} 0 {largeArc} 1 {Fmt(ox2)} {Fmt(oy2)} Z");
+        }
+
+        var (ix1, iy1) = PointAt(startAngle, _innerRadius);
+        var (ix2, iy2) = PointAt(endAngle, _innerRadius);
+        return string.Concat(
+            $"M {Fmt(ox1)} {Fmt(oy1)} ",
+            $"A {Fmt(_radius)} {Fmt(_radius)} 0 {largeArc} 1 {Fmt(ox2)} {Fmt(oy2)} ",
+            $"L {Fmt(ix2)} {Fmt(iy2)} ",
+            $"A {Fmt(_innerRadius)} {Fmt(_innerRadius)} 0 {largeArc} 0 {Fmt(ix1)} {Fmt(iy1)} Z");
+    }
+
+    // Angle measured in degrees clockwise from the top (12 o'clock).
+    private (double X, double Y) PointAt(double angleDeg, double radius)
+    {
+        var rad = angleDeg * Math.PI / 180;
+        return (_cx + (radius * Math.Sin(rad)), _cy - (radius * Math.Cos(rad)));
+    }
+
+    private static string Fmt(double value) => Math.Round(value, 2).ToString(CultureInfo.InvariantCulture);
+
+    private static string FormatValue(double value)
+        => value == Math.Floor(value)
+            ? ((long)value).ToString(CultureInfo.InvariantCulture)
+            : value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string FormatPercent(double fraction)
+        => (fraction * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+}

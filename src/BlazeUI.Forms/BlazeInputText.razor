@@ -31,7 +31,9 @@
     /// <summary>Makes the input read-only.</summary>
     [Parameter] public bool ReadOnly { get; set; }
 
-    private bool HasFieldErrors => EditContext.GetValidationMessages(FieldIdentifier).Any();
+    // EditContext is null when the wrapper is used standalone (outside an
+    // EditForm); there are no validation messages to surface in that case.
+    private bool HasFieldErrors => EditContext?.GetValidationMessages(FieldIdentifier).Any() ?? false;
 
     private Task OnValueChangedAsync(string? value)
     {

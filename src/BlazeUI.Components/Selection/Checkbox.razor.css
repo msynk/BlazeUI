@@ -60,3 +60,27 @@
     outline: 2px solid var(--blaze-focus-ring, #c2410c);
     outline-offset: 2px;
 }
+
+.blaze-checkbox.is-invalid .blaze-checkbox__box {
+    border-color: var(--blaze-color-danger);
+}
+
+/* Indeterminate: filled box with a dash instead of the check mark. Driven by
+   the native :indeterminate pseudo-class (the component sets the IDL property
+   via JS interop), so the visual always matches what assistive tech reports. */
+.blaze-checkbox__input:indeterminate ~ .blaze-checkbox__box {
+    background: var(--blaze-color-accent);
+    border-color: var(--blaze-color-accent);
+}
+
+.blaze-checkbox__input:indeterminate ~ .blaze-checkbox__box svg {
+    opacity: 0;
+}
+
+.blaze-checkbox__input:indeterminate ~ .blaze-checkbox__box::after {
+    content: "";
+    width: 60%;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--blaze-color-accent-contrast);
+}

@@ -20,4 +20,5 @@ public enum ToastVariant
 /// <param name="Id">A unique, monotonically increasing identifier.</param>
 /// <param name="Message">The text to display.</param>
 /// <param name="Variant">The semantic style.</param>
-public sealed record Toast(int Id, string Message, ToastVariant Variant);
+/// <param name="DurationMs">Auto-dismiss delay in ms; <c>0</c> keeps the toast until dismissed.</param>
+public sealed record Toast(int Id, string Message, ToastVariant Variant, int DurationMs);

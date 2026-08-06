@@ -35,6 +35,9 @@ public static class ProjectInspector
                     || f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             : 0;
 
+        var vendoredHasImports = File.Exists(Path.Combine(vendorDir, "_Imports.razor"));
+        var referencesCore = projectFiles.Any(c => ReferencesPackageOrProject(c, "BlazeUI.Core"));
+
         return new ProjectSnapshot
         {
             HasGlobalJson = hasGlobalJson,
@@ -43,8 +46,23 @@ public static class ProjectInspector
             ProgramContents = programContents,
             HasThemeTokens = hasThemeTokens,
             VendoredComponentCount = vendoredCount,
+            VendoredHasImports = vendoredHasImports,
             ReferencesBlazeUIPackages = referencesBlazeUI,
+            ReferencesBlazeUICore = referencesCore,
         };
+    }
+
+    /// <summary>
+    /// Whether a project file references <paramref name="packageId"/> - as a
+    /// NuGet <c>PackageReference</c> or (inside this repo) a <c>ProjectReference</c>.
+    /// </summary>
+    public static bool ReferencesPackageOrProject(string projectFileContent, string packageId)
+    {
+        ArgumentNullException.ThrowIfNull(projectFileContent);
+
+        return projectFileContent.Contains($"PackageReference Include=\"{packageId}\"", StringComparison.Ordinal)
+            || (projectFileContent.Contains("<ProjectReference", StringComparison.Ordinal)
+                && projectFileContent.Contains($"{packageId}.csproj", StringComparison.Ordinal));
     }
 
     // JsonDocument is a reflection-free DOM parser, so this stays trim/AOT clean.

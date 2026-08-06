@@ -62,6 +62,7 @@
         { "source": "src/BlazeUI.Components/Input/Input.razor.css", "target": "Components/BlazeUI/Input.razor.css" },
         { "source": "src/BlazeUI.Components/Input/InputClasses.cs", "target": "Components/BlazeUI/InputClasses.cs" },
         { "source": "src/BlazeUI.Components/Input/InputType.cs", "target": "Components/BlazeUI/InputType.cs" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" },
         { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
       ]
     },
@@ -73,22 +74,28 @@
       "registryDependencies": [],
       "files": [
         { "source": "src/BlazeUI.Components/Input/FormField.razor", "target": "Components/BlazeUI/FormField.razor" },
-        { "source": "src/BlazeUI.Components/Input/FormField.razor.css", "target": "Components/BlazeUI/FormField.razor.css" }
+        { "source": "src/BlazeUI.Components/Input/FormField.razor.css", "target": "Components/BlazeUI/FormField.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
       ]
     },
     {
       "name": "charts",
       "title": "Charts",
-      "description": "Native SVG bar and line charts (no JavaScript) with nice axis ticks.",
+      "description": "Native SVG bar, line and pie/donut charts (no JavaScript) with multi-series support, legends, axis titles and accessible data tables.",
       "type": "component",
       "registryDependencies": [],
       "files": [
         { "source": "src/BlazeUI.Charts/ChartScale.cs", "target": "Components/BlazeUI/ChartScale.cs" },
+        { "source": "src/BlazeUI.Charts/ChartSeries.cs", "target": "Components/BlazeUI/ChartSeries.cs" },
+        { "source": "src/BlazeUI.Charts/ChartPalette.cs", "target": "Components/BlazeUI/ChartPalette.cs" },
+        { "source": "src/BlazeUI.Charts/ChartData.cs", "target": "Components/BlazeUI/ChartData.cs" },
         { "source": "src/BlazeUI.Charts/SvgText.cs", "target": "Components/BlazeUI/SvgText.cs" },
         { "source": "src/BlazeUI.Charts/BarChart.razor", "target": "Components/BlazeUI/BarChart.razor" },
         { "source": "src/BlazeUI.Charts/BarChart.razor.css", "target": "Components/BlazeUI/BarChart.razor.css" },
         { "source": "src/BlazeUI.Charts/LineChart.razor", "target": "Components/BlazeUI/LineChart.razor" },
-        { "source": "src/BlazeUI.Charts/LineChart.razor.css", "target": "Components/BlazeUI/LineChart.razor.css" }
+        { "source": "src/BlazeUI.Charts/LineChart.razor.css", "target": "Components/BlazeUI/LineChart.razor.css" },
+        { "source": "src/BlazeUI.Charts/PieChart.razor", "target": "Components/BlazeUI/PieChart.razor" },
+        { "source": "src/BlazeUI.Charts/PieChart.razor.css", "target": "Components/BlazeUI/PieChart.razor.css" }
       ]
     },
     {
@@ -140,7 +147,7 @@
     {
       "name": "icon",
       "title": "Icon",
-      "description": "Inline SVG icons (Lucide-style) that inherit currentColor and font size.",
+      "description": "Inline SVG icons (Lucide-style, 50+ built-in) that inherit currentColor and font size.",
       "type": "component",
       "registryDependencies": [],
       "files": [
@@ -170,7 +177,8 @@
       "registryDependencies": [],
       "files": [
         { "source": "src/BlazeUI.Components/Selection/Checkbox.razor", "target": "Components/BlazeUI/Checkbox.razor" },
-        { "source": "src/BlazeUI.Components/Selection/Checkbox.razor.css", "target": "Components/BlazeUI/Checkbox.razor.css" }
+        { "source": "src/BlazeUI.Components/Selection/Checkbox.razor.css", "target": "Components/BlazeUI/Checkbox.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
       ]
     },
     {
@@ -183,6 +191,7 @@
         { "source": "src/BlazeUI.Components/Selection/Select.razor", "target": "Components/BlazeUI/Select.razor" },
         { "source": "src/BlazeUI.Components/Selection/Select.razor.css", "target": "Components/BlazeUI/Select.razor.css" },
         { "source": "src/BlazeUI.Components/Selection/SelectClasses.cs", "target": "Components/BlazeUI/SelectClasses.cs" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" },
         { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
       ]
     },
@@ -213,14 +222,396 @@
     {
       "name": "datagrid",
       "title": "DataGrid",
-      "description": "Strongly-typed, composable data grid with click-to-sort columns.",
+      "description": "Strongly-typed, composable data grid with click-to-sort columns, async loading, row selection and virtualization.",
       "type": "component",
-      "registryDependencies": [],
+      "registryDependencies": [ "button", "input" ],
       "files": [
         { "source": "src/BlazeUI.DataGrid/DataGrid.razor", "target": "Components/BlazeUI/DataGrid.razor" },
         { "source": "src/BlazeUI.DataGrid/DataGrid.razor.css", "target": "Components/BlazeUI/DataGrid.razor.css" },
         { "source": "src/BlazeUI.DataGrid/DataGridColumn.razor", "target": "Components/BlazeUI/DataGridColumn.razor" },
-        { "source": "src/BlazeUI.DataGrid/IDataGridColumn.cs", "target": "Components/BlazeUI/IDataGridColumn.cs" }
+        { "source": "src/BlazeUI.DataGrid/IDataGridColumn.cs", "target": "Components/BlazeUI/IDataGridColumn.cs" },
+        { "source": "src/BlazeUI.DataGrid/DataGridItemsProvider.cs", "target": "Components/BlazeUI/DataGridItemsProvider.cs" },
+        { "source": "src/BlazeUI.DataGrid/DataGridSelectionMode.cs", "target": "Components/BlazeUI/DataGridSelectionMode.cs" },
+        { "source": "src/BlazeUI.DataGrid/DataGridColumnLayout.cs", "target": "Components/BlazeUI/DataGridColumnLayout.cs" },
+        { "source": "src/BlazeUI.DataGrid/DataGridPinPosition.cs", "target": "Components/BlazeUI/DataGridPinPosition.cs" },
+        { "source": "src/BlazeUI.DataGrid/DataGridColumnReordered.cs", "target": "Components/BlazeUI/DataGridColumnReordered.cs" },
+        { "source": "src/BlazeUI.DataGrid/DataGridState.cs", "target": "Components/BlazeUI/DataGridState.cs" }
+      ]
+    },
+    {
+      "name": "switch",
+      "title": "Switch",
+      "description": "Accessible toggle switch with two-way binding.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/Switch.razor", "target": "Components/BlazeUI/Switch.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Switch.razor.css", "target": "Components/BlazeUI/Switch.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
+      ]
+    },
+    {
+      "name": "radiogroup",
+      "title": "RadioGroup",
+      "description": "Accessible radio group with typed two-way binding and native keyboard navigation.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/RadioGroup.razor", "target": "Components/BlazeUI/RadioGroup.razor" },
+        { "source": "src/BlazeUI.Components/Selection/RadioGroup.razor.css", "target": "Components/BlazeUI/RadioGroup.razor.css" },
+        { "source": "src/BlazeUI.Components/Selection/Radio.razor", "target": "Components/BlazeUI/Radio.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Radio.razor.css", "target": "Components/BlazeUI/Radio.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
+      ]
+    },
+    {
+      "name": "progress",
+      "title": "Progress",
+      "description": "Accessible progress bar with determinate and indeterminate states.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Feedback/Progress.razor", "target": "Components/BlazeUI/Progress.razor" },
+        { "source": "src/BlazeUI.Components/Feedback/Progress.razor.css", "target": "Components/BlazeUI/Progress.razor.css" }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "title": "Skeleton",
+      "description": "Shimmering loading placeholder, hidden from assistive tech.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Feedback/Skeleton.razor", "target": "Components/BlazeUI/Skeleton.razor" },
+        { "source": "src/BlazeUI.Components/Feedback/Skeleton.razor.css", "target": "Components/BlazeUI/Skeleton.razor.css" }
+      ]
+    },
+    {
+      "name": "avatar",
+      "title": "Avatar",
+      "description": "User avatar: image when available, initials circle otherwise.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Display/Avatar.razor", "target": "Components/BlazeUI/Avatar.razor" },
+        { "source": "src/BlazeUI.Components/Display/Avatar.razor.css", "target": "Components/BlazeUI/Avatar.razor.css" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "kbd",
+      "title": "Kbd",
+      "description": "Semantic keyboard key hint styled as a keycap.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Display/Kbd.razor", "target": "Components/BlazeUI/Kbd.razor" },
+        { "source": "src/BlazeUI.Components/Display/Kbd.razor.css", "target": "Components/BlazeUI/Kbd.razor.css" }
+      ]
+    },
+    {
+      "name": "separator",
+      "title": "Separator",
+      "description": "Horizontal or vertical divider, decorative or semantic.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Layout/Separator.razor", "target": "Components/BlazeUI/Separator.razor" },
+        { "source": "src/BlazeUI.Components/Layout/Separator.razor.css", "target": "Components/BlazeUI/Separator.razor.css" },
+        { "source": "src/BlazeUI.Components/Orientation.cs", "target": "Components/BlazeUI/Orientation.cs" }
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "title": "Breadcrumb",
+      "description": "Accessible breadcrumb trail with aria-current on the current page.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Navigation/Breadcrumb.razor", "target": "Components/BlazeUI/Breadcrumb.razor" },
+        { "source": "src/BlazeUI.Components/Navigation/Breadcrumb.razor.css", "target": "Components/BlazeUI/Breadcrumb.razor.css" },
+        { "source": "src/BlazeUI.Components/Navigation/BreadcrumbItem.razor", "target": "Components/BlazeUI/BreadcrumbItem.razor" },
+        { "source": "src/BlazeUI.Components/Navigation/BreadcrumbItem.razor.css", "target": "Components/BlazeUI/BreadcrumbItem.razor.css" }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "title": "Tooltip",
+      "description": "APG tooltip: opens on hover (with delay) or focus, anchored to its trigger.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Overlay/Tooltip.razor", "target": "Components/BlazeUI/Tooltip.razor" },
+        { "source": "src/BlazeUI.Components/Overlay/Tooltip.razor.css", "target": "Components/BlazeUI/Tooltip.razor.css" },
+        { "source": "src/BlazeUI.Components/Overlay/FloatingSide.cs", "target": "Components/BlazeUI/FloatingSide.cs" }
+      ]
+    },
+    {
+      "name": "popover",
+      "title": "Popover",
+      "description": "Non-modal anchored popover dismissed by Escape or clicking outside.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Overlay/Popover.razor", "target": "Components/BlazeUI/Popover.razor" },
+        { "source": "src/BlazeUI.Components/Overlay/Popover.razor.css", "target": "Components/BlazeUI/Popover.razor.css" },
+        { "source": "src/BlazeUI.Components/Overlay/FloatingSide.cs", "target": "Components/BlazeUI/FloatingSide.cs" },
+        { "source": "src/BlazeUI.Components/Overlay/FloatingAlign.cs", "target": "Components/BlazeUI/FloatingAlign.cs" }
+      ]
+    },
+    {
+      "name": "dropdownmenu",
+      "title": "DropdownMenu",
+      "description": "APG menu button: anchored command menu with full keyboard navigation.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Menu/DropdownMenu.razor", "target": "Components/BlazeUI/DropdownMenu.razor" },
+        { "source": "src/BlazeUI.Components/Menu/DropdownMenu.razor.css", "target": "Components/BlazeUI/DropdownMenu.razor.css" },
+        { "source": "src/BlazeUI.Components/Menu/MenuItem.razor", "target": "Components/BlazeUI/MenuItem.razor" },
+        { "source": "src/BlazeUI.Components/Menu/MenuItem.razor.css", "target": "Components/BlazeUI/MenuItem.razor.css" },
+        { "source": "src/BlazeUI.Components/Menu/MenuSeparator.razor", "target": "Components/BlazeUI/MenuSeparator.razor" },
+        { "source": "src/BlazeUI.Components/Menu/MenuSeparator.razor.css", "target": "Components/BlazeUI/MenuSeparator.razor.css" },
+        { "source": "src/BlazeUI.Components/Overlay/FloatingSide.cs", "target": "Components/BlazeUI/FloatingSide.cs" },
+        { "source": "src/BlazeUI.Components/Overlay/FloatingAlign.cs", "target": "Components/BlazeUI/FloatingAlign.cs" }
+      ]
+    },
+    {
+      "name": "textarea",
+      "title": "Textarea",
+      "description": "Two-way bound multi-line text input with sizes and an invalid state.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Input/Textarea.razor", "target": "Components/BlazeUI/Textarea.razor" },
+        { "source": "src/BlazeUI.Components/Input/Textarea.razor.css", "target": "Components/BlazeUI/Textarea.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/TextareaClasses.cs", "target": "Components/BlazeUI/TextareaClasses.cs" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "combobox",
+      "title": "Combobox",
+      "description": "WAI-ARIA autocomplete: an editable input filtering an anchored listbox, with optional async items.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/Combobox.razor", "target": "Components/BlazeUI/Combobox.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Combobox.razor.css", "target": "Components/BlazeUI/Combobox.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
+      ]
+    },
+    {
+      "name": "calendar",
+      "title": "Calendar",
+      "description": "WAI-ARIA APG date grid with roving-tabindex keyboard navigation, min/max, disabled dates and culture-aware names.",
+      "type": "component",
+      "registryDependencies": [ "icon" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/DateTime/Calendar.razor", "target": "Components/BlazeUI/Calendar.razor" },
+        { "source": "src/BlazeUI.Components/DateTime/Calendar.razor.css", "target": "Components/BlazeUI/Calendar.razor.css" },
+        { "source": "src/BlazeUI.Components/DateTime/CalendarMath.cs", "target": "Components/BlazeUI/CalendarMath.cs" }
+      ]
+    },
+    {
+      "name": "datepicker",
+      "title": "DatePicker",
+      "description": "A text input with a popup calendar: typed entry parsed against the culture's short-date pattern plus an accessible role=dialog calendar with light dismiss.",
+      "type": "component",
+      "registryDependencies": [ "calendar", "icon" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/DateTime/DatePicker.razor", "target": "Components/BlazeUI/DatePicker.razor" },
+        { "source": "src/BlazeUI.Components/DateTime/DatePicker.razor.css", "target": "Components/BlazeUI/DatePicker.razor.css" },
+        { "source": "src/BlazeUI.Components/Input/InputClasses.cs", "target": "Components/BlazeUI/InputClasses.cs" },
+        { "source": "src/BlazeUI.Components/Input/InputType.cs", "target": "Components/BlazeUI/InputType.cs" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "slider",
+      "title": "Slider",
+      "description": "Accessible single-thumb slider with keyboard, click and drag; two-way binding.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/Slider.razor", "target": "Components/BlazeUI/Slider.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Slider.razor.css", "target": "Components/BlazeUI/Slider.razor.css" },
+        { "source": "src/BlazeUI.Components/Selection/SliderMath.cs", "target": "Components/BlazeUI/SliderMath.cs" },
+        { "source": "src/BlazeUI.Components/Orientation.cs", "target": "Components/BlazeUI/Orientation.cs" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
+      ]
+    },
+    {
+      "name": "rangeslider",
+      "title": "RangeSlider",
+      "description": "Accessible two-thumb range slider whose thumbs cannot cross; two-way binding.",
+      "type": "component",
+      "registryDependencies": [ "slider" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/RangeSlider.razor", "target": "Components/BlazeUI/RangeSlider.razor" },
+        { "source": "src/BlazeUI.Components/Selection/RangeSlider.razor.css", "target": "Components/BlazeUI/RangeSlider.razor.css" },
+        { "source": "src/BlazeUI.Components/Selection/SliderMath.cs", "target": "Components/BlazeUI/SliderMath.cs" },
+        { "source": "src/BlazeUI.Components/Orientation.cs", "target": "Components/BlazeUI/Orientation.cs" },
+        { "source": "src/BlazeUI.Components/Input/FormFieldContext.cs", "target": "Components/BlazeUI/FormFieldContext.cs" }
+      ]
+    },
+    {
+      "name": "toggle",
+      "title": "Toggle",
+      "description": "A single two-state toggle button (aria-pressed) with two-way binding.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/Toggle.razor", "target": "Components/BlazeUI/Toggle.razor" },
+        { "source": "src/BlazeUI.Components/Selection/Toggle.razor.css", "target": "Components/BlazeUI/Toggle.razor.css" }
+      ]
+    },
+    {
+      "name": "togglegroup",
+      "title": "ToggleGroup",
+      "description": "Segmented control / toggle group: single-select radiogroup or multi-select group.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Selection/ToggleGroup.razor", "target": "Components/BlazeUI/ToggleGroup.razor" },
+        { "source": "src/BlazeUI.Components/Selection/ToggleGroup.razor.css", "target": "Components/BlazeUI/ToggleGroup.razor.css" },
+        { "source": "src/BlazeUI.Components/Selection/ToggleGroupItem.razor", "target": "Components/BlazeUI/ToggleGroupItem.razor" },
+        { "source": "src/BlazeUI.Components/Selection/ToggleGroupItem.razor.css", "target": "Components/BlazeUI/ToggleGroupItem.razor.css" },
+        { "source": "src/BlazeUI.Components/Orientation.cs", "target": "Components/BlazeUI/Orientation.cs" }
+      ]
+    },
+    {
+      "name": "collapsible",
+      "title": "Collapsible",
+      "description": "A single accessible disclosure with an animated region; two-way binding.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Layout/Collapsible.razor", "target": "Components/BlazeUI/Collapsible.razor" },
+        { "source": "src/BlazeUI.Components/Layout/Collapsible.razor.css", "target": "Components/BlazeUI/Collapsible.razor.css" }
+      ]
+    },
+    {
+      "name": "pagination",
+      "title": "Pagination",
+      "description": "Standalone accessible pager with ellipsis and first/prev/next/last; two-way binding.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Navigation/Pagination.razor", "target": "Components/BlazeUI/Pagination.razor" },
+        { "source": "src/BlazeUI.Components/Navigation/Pagination.razor.css", "target": "Components/BlazeUI/Pagination.razor.css" }
+      ]
+    },
+    {
+      "name": "table",
+      "title": "Table",
+      "description": "Styled semantic table primitive with striped/hoverable variants and a sticky header.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Display/Table.razor", "target": "Components/BlazeUI/Table.razor" },
+        { "source": "src/BlazeUI.Components/Display/Table.razor.css", "target": "Components/BlazeUI/Table.razor.css" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "drawer",
+      "title": "Drawer",
+      "description": "Edge-anchored modal panel (Sheet) that slides in from a logical side, with an optional non-modal slide-over mode; Escape/backdrop to close.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Components/Overlay/Drawer.razor", "target": "Components/BlazeUI/Drawer.razor" },
+        { "source": "src/BlazeUI.Components/Overlay/Drawer.razor.css", "target": "Components/BlazeUI/Drawer.razor.css" },
+        { "source": "src/BlazeUI.Components/Overlay/DrawerSide.cs", "target": "Components/BlazeUI/DrawerSide.cs" },
+        { "source": "src/BlazeUI.Components/Size.cs", "target": "Components/BlazeUI/Size.cs" }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "title": "Sidebar",
+      "description": "Collapsible application navigation region with a mini icon-rail mode; includes SidebarItem and SidebarGroup.",
+      "type": "component",
+      "registryDependencies": [ "icon" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/Navigation/Sidebar.razor", "target": "Components/BlazeUI/Sidebar.razor" },
+        { "source": "src/BlazeUI.Components/Navigation/Sidebar.razor.css", "target": "Components/BlazeUI/Sidebar.razor.css" },
+        { "source": "src/BlazeUI.Components/Navigation/SidebarItem.razor", "target": "Components/BlazeUI/SidebarItem.razor" },
+        { "source": "src/BlazeUI.Components/Navigation/SidebarItem.razor.css", "target": "Components/BlazeUI/SidebarItem.razor.css" },
+        { "source": "src/BlazeUI.Components/Navigation/SidebarGroup.razor", "target": "Components/BlazeUI/SidebarGroup.razor" },
+        { "source": "src/BlazeUI.Components/Navigation/SidebarGroup.razor.css", "target": "Components/BlazeUI/SidebarGroup.razor.css" },
+        { "source": "src/BlazeUI.Components/Navigation/SidebarSide.cs", "target": "Components/BlazeUI/SidebarSide.cs" }
+      ]
+    },
+    {
+      "name": "commandpalette",
+      "title": "CommandPalette",
+      "description": "Modal command menu (⌘K): a search combobox filtering a grouped listbox with a configurable global Ctrl/Cmd hotkey.",
+      "type": "component",
+      "registryDependencies": [ "icon" ],
+      "files": [
+        { "source": "src/BlazeUI.Components/Overlay/CommandPalette.razor", "target": "Components/BlazeUI/CommandPalette.razor" },
+        { "source": "src/BlazeUI.Components/Overlay/CommandPalette.razor.css", "target": "Components/BlazeUI/CommandPalette.razor.css" },
+        { "source": "src/BlazeUI.Components/Overlay/CommandItem.cs", "target": "Components/BlazeUI/CommandItem.cs" }
+      ]
+    },
+    {
+      "name": "blaze-wizard",
+      "title": "BlazeWizard",
+      "description": "Multi-step form wizard: an accessible step indicator, the active step's content and Back/Next/Finish navigation with an awaited cancellable step-change guard.",
+      "type": "component",
+      "registryDependencies": [ "button" ],
+      "files": [
+        { "source": "src/BlazeUI.Forms/BlazeWizard.razor", "target": "Forms/BlazeUI/BlazeWizard.razor" },
+        { "source": "src/BlazeUI.Forms/BlazeWizard.razor.css", "target": "Forms/BlazeUI/BlazeWizard.razor.css" },
+        { "source": "src/BlazeUI.Forms/BlazeStep.razor", "target": "Forms/BlazeUI/BlazeStep.razor" },
+        { "source": "src/BlazeUI.Forms/WizardStepState.cs", "target": "Forms/BlazeUI/WizardStepState.cs" },
+        { "source": "src/BlazeUI.Forms/WizardStepChangingArgs.cs", "target": "Forms/BlazeUI/WizardStepChangingArgs.cs" }
+      ]
+    },
+    {
+      "name": "blaze-async-validator",
+      "title": "BlazeAsyncValidator",
+      "description": "Additive, debounced async validation for an EditContext: per-field validating state, cancellation of superseded runs and messages pushed into the ValidationMessageStore.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Forms/BlazeAsyncValidator.razor", "target": "Forms/BlazeUI/BlazeAsyncValidator.razor" }
+      ]
+    },
+    {
+      "name": "blaze-validating-indicator",
+      "title": "BlazeValidatingIndicator",
+      "description": "Shows a spinner while a field's BlazeAsyncValidator validation is in flight.",
+      "type": "component",
+      "registryDependencies": [ "spinner", "blaze-async-validator" ],
+      "files": [
+        { "source": "src/BlazeUI.Forms/BlazeValidatingIndicator.razor", "target": "Forms/BlazeUI/BlazeValidatingIndicator.razor" },
+        { "source": "src/BlazeUI.Forms/BlazeValidatingIndicator.razor.css", "target": "Forms/BlazeUI/BlazeValidatingIndicator.razor.css" }
+      ]
+    },
+    {
+      "name": "blaze-field-array",
+      "title": "BlazeFieldArray",
+      "description": "Dynamic repeating fields over a bound list with stable per-row identity, min/max gating and Add/Insert/RemoveAt/Move/Swap.",
+      "type": "component",
+      "registryDependencies": [ "button" ],
+      "files": [
+        { "source": "src/BlazeUI.Forms/BlazeFieldArray.razor", "target": "Forms/BlazeUI/BlazeFieldArray.razor" },
+        { "source": "src/BlazeUI.Forms/BlazeFieldArray.razor.css", "target": "Forms/BlazeUI/BlazeFieldArray.razor.css" },
+        { "source": "src/BlazeUI.Forms/FieldArrayRow.cs", "target": "Forms/BlazeUI/FieldArrayRow.cs" }
+      ]
+    },
+    {
+      "name": "blaze-model-validator",
+      "title": "BlazeModelValidator",
+      "description": "Adapts any external validation engine (e.g. FluentValidation) to an EditContext via a delegate, with per-step rule sets; no dependency on the engine itself.",
+      "type": "component",
+      "registryDependencies": [],
+      "files": [
+        { "source": "src/BlazeUI.Forms/BlazeModelValidator.cs", "target": "Forms/BlazeUI/BlazeModelValidator.cs" }
       ]
     }
   ]

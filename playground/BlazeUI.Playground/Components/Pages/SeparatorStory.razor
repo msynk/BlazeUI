@@ -1,0 +1,38 @@
+@page "/components/separator"
+
+<PageTitle>Separator · BlazeUI Playground</PageTitle>
+
+<h1>Separator</h1>
+<p class="muted">Horizontal or vertical divider. Decorative by default; semantic role="separator" on request.</p>
+
+<section class="story">
+    <h2>Horizontal</h2>
+    <div style="max-width: 360px;">
+        <p>Above the line.</p>
+        <Separator />
+        <p>Below the line.</p>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Vertical</h2>
+    <div class="row" style="align-items: center;">
+        <span>Docs</span>
+        <Separator Orientation="Orientation.Vertical" />
+        <span>Blog</span>
+        <Separator Orientation="Orientation.Vertical" />
+        <span>About</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Semantic</h2>
+    <div style="max-width: 360px;">
+        <Separator Decorative="false" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Separator" />
+</section>

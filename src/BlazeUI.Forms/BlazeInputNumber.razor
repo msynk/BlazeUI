@@ -1,0 +1,97 @@
+@namespace BlazeUI.Forms
+@using System.Globalization
+@typeparam TValue
+@inherits InputBase<TValue>
+
+@* Form-aware numeric input. Composes BlazeUI.Components.Input with
+   Type="InputType.Number" and plugs it into an EditContext: two-way binding via
+   @bind-Value and an invalid visual state driven by the field's validation
+   messages. TValue must be int, long, short, float, double or decimal (or a
+   nullable of one of those); anything else throws at type-initialization time,
+   mirroring Blazor's built-in InputNumber. Values are parsed and formatted with
+   the invariant culture, matching the HTML number input's wire format. *@
+
+<Input Value="@CurrentValueAsString"
+       ValueChanged="OnValueChangedAsync"
+       Type="InputType.Number"
+       Size="Size"
+       Placeholder="@Placeholder"
+       Disabled="Disabled"
+       ReadOnly="ReadOnly"
+       Invalid="HasFieldErrors"
+       @attributes="AdditionalAttributes" />
+
+@code {
+    // Fail fast for unsupported TValue, exactly like Blazor's InputNumber.
+    static BlazeInputNumber()
+    {
+        var targetType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+        if (targetType != typeof(int)
+            && targetType != typeof(long)
+            && targetType != typeof(short)
+            && targetType != typeof(float)
+            && targetType != typeof(double)
+            && targetType != typeof(decimal))
+        {
+            throw new InvalidOperationException($"The type '{targetType}' is not a supported numeric type.");
+        }
+    }
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Placeholder text shown when empty.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Disables the input.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Makes the input read-only.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    // EditContext is null when the wrapper is used standalone (outside an
+    // EditForm); there are no validation messages to surface in that case.
+    private bool HasFieldErrors => EditContext?.GetValidationMessages(FieldIdentifier).Any() ?? false;
+
+    private Task OnValueChangedAsync(string? value)
+    {
+        // Assigning CurrentValueAsString parses, updates the bound value and
+        // notifies the EditContext so validation re-runs for this field.
+        CurrentValueAsString = value;
+        return Task.CompletedTask;
+    }
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2091",
+        Justification = "Same pattern as Blazor's built-in InputNumber: TValue is constrained to primitive numeric types, which BindConverter converts without reflection.")]
+    protected override bool TryParseValueFromString(
+        string? value,
+        [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out TValue result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        if (BindConverter.TryConvertTo(value, CultureInfo.InvariantCulture, out result))
+        {
+            validationErrorMessage = null;
+            return true;
+        }
+
+        validationErrorMessage = $"The {DisplayName ?? FieldIdentifier.FieldName} field must be a number.";
+        return false;
+    }
+
+    /// <summary>
+    /// Formats the value with the invariant culture, matching Blazor's built-in
+    /// InputNumber (the HTML number input expects invariant formatting).
+    /// </summary>
+    protected override string? FormatValueAsString(TValue? value) => value switch
+    {
+        null => null,
+        int v => BindConverter.FormatValue(v, CultureInfo.InvariantCulture),
+        long v => BindConverter.FormatValue(v, CultureInfo.InvariantCulture),
+        short v => BindConverter.FormatValue(v, CultureInfo.InvariantCulture),
+        float v => BindConverter.FormatValue(v, CultureInfo.InvariantCulture),
+        double v => BindConverter.FormatValue(v, CultureInfo.InvariantCulture),
+        decimal v => BindConverter.FormatValue(v, CultureInfo.InvariantCulture),
+        // Unreachable: the static constructor rejects unsupported types.
+        _ => throw new InvalidOperationException($"Unsupported type {value.GetType()}"),
+    };
+}

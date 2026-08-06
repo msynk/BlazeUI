@@ -1,6 +1,6 @@
 # BlazeUI.DevTools
 
-> Development-time diagnostics and inspectors for BlazeUI applications.
+> A floating development-time inspector (`<BlazeDevTools />`) for BlazeUI apps: live theme/overlay/toast stats plus a theme switcher.
 
 Part of the [BlazeUI](../../README.md) ecosystem.
 
@@ -13,5 +13,5 @@ dotnet add package BlazeUI.DevTools
 ## Register
 
 ```csharp
-builder.Services.AddDevTools();
+builder.Services.AddBlazeUIDevTools();
 ```

@@ -9,9 +9,9 @@ namespace BlazeUI.DevTools.Tests;
 
 public sealed class BlazeDevToolsTests
 {
-    private static TestContext CreateContext()
+    private static BunitContext CreateContext()
     {
-        var ctx = new TestContext();
+        var ctx = new BunitContext();
         ctx.Services.AddBlazeUIComponents(); // registers theme, overlay and toast services
         return ctx;
     }
@@ -20,7 +20,7 @@ public sealed class BlazeDevToolsTests
     public void Panel_IsHidden_UntilToggled()
     {
         using var ctx = CreateContext();
-        var cut = ctx.RenderComponent<BlazeDevTools>();
+        var cut = ctx.Render<BlazeDevTools>();
 
         Assert.Empty(cut.FindAll(".blaze-devtools__panel"));
 
@@ -36,7 +36,7 @@ public sealed class BlazeDevToolsTests
         var theme = ctx.Services.GetRequiredService<IThemeService>();
         theme.SetTheme(ThemeMode.Dark);
 
-        var cut = ctx.RenderComponent<BlazeDevTools>();
+        var cut = ctx.Render<BlazeDevTools>();
         cut.Find(".blaze-devtools__toggle").Click();
 
         Assert.Equal("Dark", cut.Find("[data-testid=theme]").TextContent.Trim());
@@ -48,7 +48,7 @@ public sealed class BlazeDevToolsTests
         using var ctx = CreateContext();
         var toasts = ctx.Services.GetRequiredService<IToastService>();
 
-        var cut = ctx.RenderComponent<BlazeDevTools>();
+        var cut = ctx.Render<BlazeDevTools>();
         cut.Find(".blaze-devtools__toggle").Click();
         Assert.Equal("0", cut.Find("[data-testid=toasts]").TextContent.Trim());
 
@@ -63,7 +63,7 @@ public sealed class BlazeDevToolsTests
         using var ctx = CreateContext();
         var theme = ctx.Services.GetRequiredService<IThemeService>();
 
-        var cut = ctx.RenderComponent<BlazeDevTools>();
+        var cut = ctx.Render<BlazeDevTools>();
         cut.Find(".blaze-devtools__toggle").Click();
 
         var darkButton = cut.FindAll(".blaze-devtools__themes button")

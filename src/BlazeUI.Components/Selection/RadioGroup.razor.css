@@ -1,0 +1,11 @@
+.blaze-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    color: var(--blaze-color-fg);
+}
+
+.blaze-radio-group.is-disabled {
+    opacity: 0.55;
+}

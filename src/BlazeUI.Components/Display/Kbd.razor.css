@@ -1,0 +1,14 @@
+.blaze-kbd {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--blaze-color-border);
+    border-bottom-width: 2px;
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: var(--blaze-color-surface);
+    color: var(--blaze-color-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    vertical-align: middle;
+}

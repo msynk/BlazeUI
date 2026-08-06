@@ -1,0 +1,47 @@
+.blaze-popover {
+    position: relative;
+    display: inline-block;
+}
+
+.blaze-popover__trigger {
+    display: inline-block;
+}
+
+/* The wrapper is a programmatic-only focus target (tabindex="-1") used to
+   restore focus on Escape; it must not paint its own ring. */
+.blaze-popover__trigger:focus {
+    outline: none;
+}
+
+.blaze-popover__panel {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1100;
+    /* Hidden until the Core positioner places it, so it never flashes at (0,0). */
+    visibility: hidden;
+    min-width: 220px;
+    max-width: min(360px, calc(100vw - 16px));
+    padding: 1rem;
+    background: var(--blaze-color-popover);
+    color: var(--blaze-color-fg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    box-shadow: var(--blaze-shadow-popover);
+    animation: blaze-popover-in 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.blaze-popover__panel:focus {
+    outline: none;
+}
+
+@keyframes blaze-popover-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-popover__panel {
+        animation: none;
+    }
+}

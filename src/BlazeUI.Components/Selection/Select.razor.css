@@ -15,7 +15,13 @@
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
-    padding-right: 2rem !important;
+    padding-inline-end: 2rem !important;
+}
+
+/* The padding reserved for the caret is logical (inline-end), so in RTL the
+   physical background position must flip to the left edge to match. */
+.blaze-select:dir(rtl) {
+    background-position: left 0.6rem center;
 }
 
 .blaze-select::-ms-expand {

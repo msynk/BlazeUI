@@ -1,8 +1,10 @@
 # BlazeUI.Blocks
 
-> Copy-paste application sections: hero, pricing, authentication, settings, dashboards and more.
+> Copy-paste application sections. Today: `PageHeader` and `StatCard`.
 
 Part of the [BlazeUI](../../README.md) ecosystem.
+
+Roadmap: hero, pricing, authentication, settings and dashboard blocks.
 
 ## Install
 
@@ -13,5 +15,5 @@ dotnet add package BlazeUI.Blocks
 ## Register
 
 ```csharp
-builder.Services.AddBlocks();
+builder.Services.AddBlazeUIBlocks();
 ```

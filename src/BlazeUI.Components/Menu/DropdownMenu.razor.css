@@ -1,0 +1,57 @@
+.blaze-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.blaze-menu__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    font: inherit;
+    font-family: var(--blaze-font-sans);
+    font-weight: 500;
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-surface);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    cursor: pointer;
+}
+
+.blaze-menu__trigger:hover {
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-menu__trigger:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-menu__popup {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1100;
+    /* Hidden until the Core positioner places it, so it never flashes at (0,0). */
+    visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: 0.3rem;
+    background: var(--blaze-color-popover);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    box-shadow: var(--blaze-shadow-popover);
+    animation: blaze-menu-in 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes blaze-menu-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-menu__popup {
+        animation: none;
+    }
+}

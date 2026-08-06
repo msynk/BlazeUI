@@ -1,0 +1,43 @@
+@namespace BlazeUI.Components
+
+@* Loading placeholder. Purely decorative - hidden from assistive tech with
+   aria-hidden; announce loading state elsewhere (e.g. aria-busy on the region). *@
+
+<div class="blaze-skeleton @(Rounded ? "blaze-skeleton--circle" : null) @Class"
+     aria-hidden="true"
+     style="@StyleValue"
+     @attributes="AdditionalAttributes">
+</div>
+
+@code {
+    /// <summary>CSS width (e.g. <c>"120px"</c>, <c>"100%"</c>).</summary>
+    [Parameter] public string? Width { get; set; }
+
+    /// <summary>CSS height (e.g. <c>"1rem"</c>, <c>"48px"</c>).</summary>
+    [Parameter] public string? Height { get; set; }
+
+    /// <summary>Renders a circle (e.g. an avatar placeholder) instead of a rounded bar.</summary>
+    [Parameter] public bool Rounded { get; set; }
+
+    /// <summary>Extra CSS classes appended to the placeholder.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>) are splatted onto the element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? StyleValue
+    {
+        get
+        {
+            if (Width is null && Height is null)
+            {
+                return null;
+            }
+
+            var width = Width is null ? null : $"width: {Width};";
+            var height = Height is null ? null : $"height: {Height};";
+            return width is null ? height : height is null ? width : $"{width} {height}";
+        }
+    }
+}

@@ -1,0 +1,39 @@
+@page "/components/dropdownmenu"
+
+<PageTitle>DropdownMenu · BlazeUI Playground</PageTitle>
+
+<h1>DropdownMenu</h1>
+<p class="muted">
+    APG menu-button pattern. Open with click, Enter, Space or ↓ / ↑ (which
+    focus the first/last item), then navigate with ↓ ↑ Home End. Escape closes
+    and refocuses the trigger; activating an item runs its action and closes
+    the menu. One item is disabled but still focusable (inert).
+</p>
+
+<section class="story">
+    <div class="row">
+        <DropdownMenu TriggerText="Project options">
+            <MenuItem OnClick="@(() => _last = "Rename")">Rename</MenuItem>
+            <MenuItem OnClick="@(() => _last = "Duplicate")">Duplicate</MenuItem>
+            <MenuItem Disabled="true">Archive (coming soon)</MenuItem>
+            <MenuSeparator />
+            <MenuItem Destructive="true" OnClick="@(() => _last = "Delete")">Delete project</MenuItem>
+        </DropdownMenu>
+
+        @if (_last is not null)
+        {
+            <Badge Variant="BadgeVariant.Neutral">Last action: @_last</Badge>
+        }
+    </div>
+</section>
+
+@code {
+    private string? _last;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="DropdownMenu" />
+    <PropsTable Component="MenuItem" />
+    <PropsTable Component="MenuSeparator" />
+</section>

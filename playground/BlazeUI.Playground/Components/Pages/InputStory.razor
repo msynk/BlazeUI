@@ -28,8 +28,8 @@
     <h2>States</h2>
     <div class="row">
         <Input Placeholder="Disabled" Disabled="true" />
-        <Input Value="read-only value" ReadOnly="true" />
-        <Input Value="invalid-email" Invalid="true" Type="InputType.Email" />
+        <Input Value="read-only value" ReadOnly="true" aria-label="Read-only example" />
+        <Input Value="invalid-email" Invalid="true" Type="InputType.Email" aria-label="Invalid email example" />
     </div>
 </section>
 
@@ -56,3 +56,8 @@
     private void Validate()
         => _showError = string.IsNullOrWhiteSpace(_email) || !_email.Contains('@', StringComparison.Ordinal);
 }
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Input" />
+</section>

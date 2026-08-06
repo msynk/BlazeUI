@@ -1,0 +1,58 @@
+@namespace BlazeUI.Forms
+@implements IDisposable
+
+@* A single wizard step. Definition-only: it registers with the enclosing
+   BlazeWizard, which renders the step indicator entry and this step's content
+   (shown only while the step is active). *@
+
+@code {
+    [CascadingParameter] internal BlazeWizard Parent { get; set; } = default!;
+
+    /// <summary>The step title shown in the indicator.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Marks the step as optional (annotated in the indicator).</summary>
+    [Parameter] public bool Optional { get; set; }
+
+    /// <summary>Disables the step; it is skipped by navigation and cannot be activated.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The step body, shown only while this step is active.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// Optional per-step async validation run before leaving the step in the
+    /// forward direction (Linear wizards). Return <see langword="false"/> to
+    /// block the move and mark the step as errored. When omitted, the step is
+    /// treated as always valid unless <see cref="BlazeWizard.OnStepChanging"/>
+    /// cancels the navigation.
+    /// </summary>
+    [Parameter] public Func<Task<bool>>? ValidateAsync { get; set; }
+
+    // Captured by the parent's indicator render loop (@ref on the step button).
+    // Living on the Step instance, it survives list mutations, unlike an
+    // index-based array that would leave stale default refs for elements Blazor
+    // did not re-create (same pattern as Tabs/Tab).
+    internal ElementReference IndicatorRef { get; set; }
+
+    // Set by the wizard when forward validation fails, cleared when it passes.
+    internal bool HasError { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Parent is null)
+        {
+            throw new InvalidOperationException($"{nameof(BlazeStep)} must be used inside a {nameof(BlazeWizard)}.");
+        }
+
+        Parent.AddStep(this);
+    }
+
+    // No OnParametersSet notification to the parent: the wizard renders the
+    // indicator from the step's own parameters, so a consumer re-render (which
+    // re-renders the wizard) already refreshes Title/Disabled/Optional. Calling
+    // back into the parent here would re-render it and re-enter this method,
+    // looping (the Tabs/Tab pattern avoids this the same way).
+
+    public void Dispose() => Parent?.RemoveStep(this);
+}

@@ -14,6 +14,8 @@
     <ProjectReference Include="..\..\src\BlazeUI.Charts\BlazeUI.Charts.csproj" />
     <ProjectReference Include="..\..\src\BlazeUI.Blocks\BlazeUI.Blocks.csproj" />
     <ProjectReference Include="..\..\src\BlazeUI.DevTools\BlazeUI.DevTools.csproj" />
+    <!-- The machine-readable component catalog powers the PropsTable and docs pages. -->
+    <ProjectReference Include="..\..\src\BlazeUI.CodeGen\BlazeUI.CodeGen.csproj" />
   </ItemGroup>
 
 </Project>

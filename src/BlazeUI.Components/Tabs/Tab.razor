@@ -1,7 +1,8 @@
 @namespace BlazeUI.Components
+@implements IDisposable
 
 @* A single tab. Definition-only: it registers with the enclosing Tabs, which
-   renders the tab button and (when active) this tab's panel content. *@
+   renders the tab button and this tab's panel content (hidden when inactive). *@
 
 @code {
     [CascadingParameter] internal Tabs Parent { get; set; } = default!;
@@ -15,6 +16,12 @@
     /// <summary>The panel content shown when this tab is active.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    // Captured by the parent Tabs' render loop (@ref on the tab button). Living
+    // on the Tab instance, it survives list mutations, unlike an index-based
+    // array that would leave stale default refs for elements Blazor did not
+    // re-create.
+    internal ElementReference ButtonRef { get; set; }
+
     protected override void OnInitialized()
     {
         if (Parent is null)
@@ -24,4 +31,6 @@
 
         Parent.AddTab(this);
     }
+
+    public void Dispose() => Parent?.RemoveTab(this);
 }

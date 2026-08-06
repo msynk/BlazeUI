@@ -4,7 +4,7 @@
     gap: 0.625rem;
     padding: 0.75rem 0.875rem;
     border: 1px solid var(--blaze-color-border);
-    border-left-width: 4px;
+    border-inline-start-width: 4px;
     border-radius: var(--blaze-radius, 10px);
     background: var(--blaze-color-surface);
     color: var(--blaze-color-fg);
@@ -53,15 +53,15 @@
     outline-offset: 2px;
 }
 
-/* Variant accents (left border + icon color). */
-.blaze-alert--info { border-left-color: var(--blaze-color-accent); }
+/* Variant accents (inline-start border + icon color). */
+.blaze-alert--info { border-inline-start-color: var(--blaze-color-accent); }
 .blaze-alert--info .blaze-alert__icon { color: var(--blaze-color-accent); }
 
-.blaze-alert--success { border-left-color: var(--blaze-color-success); }
+.blaze-alert--success { border-inline-start-color: var(--blaze-color-success); }
 .blaze-alert--success .blaze-alert__icon { color: var(--blaze-color-success); }
 
-.blaze-alert--warning { border-left-color: var(--blaze-color-warning); }
+.blaze-alert--warning { border-inline-start-color: var(--blaze-color-warning); }
 .blaze-alert--warning .blaze-alert__icon { color: var(--blaze-color-warning); }
 
-.blaze-alert--danger { border-left-color: var(--blaze-color-danger); }
+.blaze-alert--danger { border-inline-start-color: var(--blaze-color-danger); }
 .blaze-alert--danger .blaze-alert__icon { color: var(--blaze-color-danger); }

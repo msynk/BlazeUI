@@ -20,6 +20,11 @@
     <ProjectReference Include="..\BlazeUI.CodeGen\BlazeUI.CodeGen.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The command router is internal; the test project drives it directly. -->
+    <InternalsVisibleTo Include="BlazeUI.CLI.Tests" />
+  </ItemGroup>
+
   <!-- Starter project templates are embedded so the published tool is self-contained.
        LogicalName preserves the relative path (under "starter/") for reconstruction. -->
   <ItemGroup>
@@ -34,6 +39,57 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Templates/starter/ProgramCs.tmpl">
       <LogicalName>starter/Program.cs.tmpl</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- Embedded registry fallback: the registry index plus every component source
+       file it can reference, so a globally installed `blaze` works outside this
+       repository (resolution order: explicit -\-registry / BLAZE_REGISTRY, then
+       walk-up discovery, then this embedded copy).
+       WithCulture="false" stops MSBuild treating dotted names (e.g. *.cs) as
+       satellite-culture resources and dropping them from the main assembly.
+       A drift-guard test asserts every registry source path stays embedded. -->
+  <ItemGroup Label="EmbeddedRegistry">
+    <EmbeddedResource Include="../../registry/registry.json" Link="EmbeddedRegistry/registry.json" WithCulture="false">
+      <LogicalName>vendor/registry.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Components/**/*.razor;../BlazeUI.Components/**/*.cs;../BlazeUI.Components/**/*.css"
+                      Exclude="../BlazeUI.Components/bin/**;../BlazeUI.Components/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Components/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Forms/**/*.razor;../BlazeUI.Forms/**/*.cs;../BlazeUI.Forms/**/*.css"
+                      Exclude="../BlazeUI.Forms/bin/**;../BlazeUI.Forms/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Forms/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.DataGrid/**/*.razor;../BlazeUI.DataGrid/**/*.cs;../BlazeUI.DataGrid/**/*.css"
+                      Exclude="../BlazeUI.DataGrid/bin/**;../BlazeUI.DataGrid/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.DataGrid/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Charts/**/*.razor;../BlazeUI.Charts/**/*.cs;../BlazeUI.Charts/**/*.css"
+                      Exclude="../BlazeUI.Charts/bin/**;../BlazeUI.Charts/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Charts/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Icons/**/*.razor;../BlazeUI.Icons/**/*.cs;../BlazeUI.Icons/**/*.css"
+                      Exclude="../BlazeUI.Icons/bin/**;../BlazeUI.Icons/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Icons/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Blocks/**/*.razor;../BlazeUI.Blocks/**/*.cs;../BlazeUI.Blocks/**/*.css"
+                      Exclude="../BlazeUI.Blocks/bin/**;../BlazeUI.Blocks/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Blocks/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Motion/**/*.razor;../BlazeUI.Motion/**/*.cs;../BlazeUI.Motion/**/*.css"
+                      Exclude="../BlazeUI.Motion/bin/**;../BlazeUI.Motion/obj/**"
+                      WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Motion/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../BlazeUI.Themes/wwwroot/**" WithCulture="false">
+      <LogicalName>vendor/src/BlazeUI.Themes/wwwroot/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

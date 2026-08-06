@@ -1,0 +1,92 @@
+.blaze-slider {
+    display: inline-block;
+    box-sizing: border-box;
+}
+
+.blaze-slider--horizontal {
+    inline-size: 100%;
+    min-inline-size: 10rem;
+    padding-block: 0.5rem;
+}
+
+.blaze-slider--vertical {
+    block-size: 12rem;
+    padding-inline: 0.5rem;
+}
+
+.blaze-slider__track {
+    position: relative;
+    background: var(--blaze-color-surface);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: 999px;
+    touch-action: none;
+    user-select: none;
+}
+
+.blaze-slider--horizontal .blaze-slider__track {
+    inline-size: 100%;
+    block-size: 0.375rem;
+}
+
+.blaze-slider--vertical .blaze-slider__track {
+    inline-size: 0.375rem;
+    block-size: 100%;
+    margin-inline: auto;
+}
+
+.blaze-slider__range {
+    position: absolute;
+    background: var(--blaze-color-accent);
+    border-radius: 999px;
+}
+
+.blaze-slider--horizontal .blaze-slider__range {
+    inset-block: 0;
+    inset-inline-start: 0;
+}
+
+.blaze-slider--vertical .blaze-slider__range {
+    inset-inline: 0;
+    inset-block-end: 0;
+}
+
+.blaze-slider__thumb {
+    position: absolute;
+    box-sizing: border-box;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: 50%;
+    background: var(--blaze-color-accent);
+    border: 2px solid var(--blaze-color-accent-contrast);
+    box-shadow: 0 0 0 1px var(--blaze-color-border);
+    cursor: grab;
+}
+
+.blaze-slider--horizontal .blaze-slider__thumb {
+    inset-block-start: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.blaze-slider--vertical .blaze-slider__thumb {
+    inset-inline-start: 50%;
+    transform: translate(-50%, 50%);
+}
+
+.blaze-slider__thumb:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-slider.is-invalid .blaze-slider__range,
+.blaze-slider.is-invalid .blaze-slider__thumb {
+    background: var(--blaze-color-danger);
+}
+
+.blaze-slider.is-disabled {
+    opacity: 0.5;
+}
+
+.blaze-slider.is-disabled .blaze-slider__track,
+.blaze-slider.is-disabled .blaze-slider__thumb {
+    cursor: not-allowed;
+}

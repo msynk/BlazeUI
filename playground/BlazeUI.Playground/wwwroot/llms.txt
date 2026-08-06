@@ -1,0 +1,81 @@
+# BlazeUI
+
+> BlazeUI is a cohesive, opinionated UI platform for Blazor (.NET). It ships accessible, WAI-ARIA components, forms, a data grid, native SVG charts, motion and tooling - all sharing one API style, one design-token theming system and a machine-readable component catalog.
+
+Every component is keyboard-accessible and themed through `--blaze-*` CSS custom properties (light, dark, AMOLED and high-contrast themes ship in the box). The list below is generated from the component catalog; each entry gives a one-line description and its key parameters. See llms-full.txt for the complete parameter tables.
+
+Catalog version: 0.1.0-dev
+Component count: 52
+
+## Actions
+- **Button**: Accessible button with variants, sizes and a loading state. Key params: Variant, Size, Type, Disabled, Loading, OnClick.
+
+## Data display
+- **Badge**: Semantic inline status label. Key params: Variant, ChildContent.
+- **Avatar**: User avatar: image when Src is set, initials circle otherwise. Key params: Src, Alt, Initials, Size.
+- **Kbd**: Semantic keyboard key hint styled as a keycap. Key params: ChildContent.
+- **DataGrid**: Strongly-typed data grid with click-to-sort headers, an optional quick filter, paging or virtualization, row selection and an async items provider; declare <DataGridColumn> children. Key params: Items, ItemsProvider, ChildContent, Filterable, FilterDebounceMs, PageSize.
+- **DataGridColumn**: A column definition; must be used inside a DataGrid. TItem/TValue are inferred from the Value selector. Key params: Value, Title, Key, Format, Sortable, Resizable.
+- **Table**: Styled semantic table primitive (not the DataGrid); wrap native thead/tbody markup as ChildContent. Key params: Striped, Hoverable, StickyHeader, Caption, MaxHeight, Size.
+
+## Layout
+- **Card**: Composable surface with optional header and footer slots. Key params: Header, Footer, ChildContent.
+- **Separator**: Horizontal or vertical divider, decorative or semantic. Key params: Orientation, Decorative.
+
+## Forms
+- **Input**: Two-way bound text input with sizes, types and an invalid state. Key params: Value, Type, Size, Id, Placeholder, Disabled.
+- **Checkbox**: Accessible checkbox with two-way binding. Key params: Value, Id, Disabled, Required, Invalid, Indeterminate.
+- **Select**: Typed dropdown with two-way binding and a placeholder. Key params: Items, Value, TextSelector, Placeholder, Size, Id.
+- **Combobox**: WAI-ARIA autocomplete: an editable input that filters an anchored listbox; supports custom values and an async items provider. Key params: Items, Value, TextSelector, Filter, ItemsProvider, DebounceMs.
+- **Calendar**: WAI-ARIA APG date grid with roving-tabindex keyboard navigation, min/max and disabled dates, and culture-aware month/weekday names. Key params: Value, OnSelected, Min, Max, DisabledDates, Culture.
+- **DatePicker**: A text input with a popup calendar: typed entry parsed against the culture's short-date pattern plus an accessible role="dialog" calendar, dismissed by Escape or clicking outside. Key params: Value, Min, Max, DisabledDates, Culture, FirstDayOfWeek.
+- **Switch**: Accessible toggle switch (role="switch") with two-way binding. Key params: Value, Id, Disabled, Required, Invalid, ChildContent.
+- **RadioGroup**: Accessible radio group with typed two-way binding; declare <Radio> children. Key params: Value, Label, Id, Disabled, Required, Invalid.
+- **Textarea**: Two-way bound multi-line text input with sizes and an invalid state. Key params: Value, Rows, Size, Id, Placeholder, Disabled.
+- **FormField**: Accessible field wrapper: label, hint and error message around a control. Key params: Label, For, Hint, Error, Required, ChildContent.
+- **Radio**: A single radio option; must be used inside a RadioGroup. Key params: Value, Disabled, ChildContent.
+- **Slider**: Accessible single-thumb slider (role="slider") with keyboard, click and drag; two-way bound. Key params: Value, Min, Max, Step, LargeStep, Disabled.
+- **RangeSlider**: Accessible two-thumb range slider (role="slider" per thumb); the thumbs cannot cross. Key params: LowValue, HighValue, Min, Max, Step, LargeStep.
+- **Toggle**: A single two-state toggle button (aria-pressed), distinct from Switch; two-way bound. Key params: Pressed, Disabled, ChildContent.
+- **ToggleGroup**: Segmented control / toggle group; a radiogroup single-select (@bind-Value) or a multi-select group (@bind-Values). Declare <ToggleGroupItem> children. Key params: Value, Values, Multiple, Disabled, Orientation, Label.
+- **ToggleGroupItem**: One item in a ToggleGroup (a radio or an aria-pressed button); must be used inside a ToggleGroup. Key params: Value, Disabled, ChildContent.
+
+## Overlay
+- **Dialog**: Modal dialog rendered through the overlay portal; Escape/backdrop to close. Key params: Visible, Title, CloseOnBackdrop, CloseOnEscape, CloseLabel, ChildContent.
+- **Tooltip**: APG tooltip: opens on hover (with delay) or focus, anchored to its trigger. Plain text only - never interactive content. Key params: Text, Side, OpenDelayMs, ChildContent.
+- **Popover**: Non-modal anchored popover (role="dialog", no focus trap) dismissed by Escape or clicking outside. Key params: Open, Side, Align, TriggerContent, ChildContent.
+- **Drawer**: Edge-anchored modal panel (Sheet) rendered through the overlay portal; slides in from a logical side, with an optional non-modal slide-over mode. Escape/backdrop to close. Key params: Open, Side, Size, Title, Modal, CloseOnBackdrop.
+- **CommandPalette**: Modal command menu (⌘K) rendered through the overlay portal: a search combobox filtering a grouped listbox, driven by aria-activedescendant, with a configurable global Ctrl/Cmd hotkey. Pass a list of CommandItem. Key params: Open, Items, Placeholder, EmptyText, Label, HotKey.
+
+## Navigation
+- **Tabs**: Accessible tabs (WAI-ARIA) with keyboard navigation; declare <Tab> children. Key params: ChildContent.
+- **Breadcrumb**: Accessible breadcrumb trail; declare <BreadcrumbItem> children. Key params: Label, ChildContent.
+- **Tab**: A single tab definition; must be used inside Tabs. Key params: Title, Disabled, ChildContent.
+- **BreadcrumbItem**: One breadcrumb entry; a link with Href, plain text otherwise. Key params: Href, Current, ChildContent.
+- **Pagination**: Standalone accessible pager: a nav landmark of page buttons with ellipsis and first/prev/next/last; two-way bound with @bind-Page. Key params: Page, TotalPages, TotalItems, PageSize, SiblingCount, ShowFirstLast.
+- **Sidebar**: Collapsible application navigation landmark (a <nav>) with a mini icon-rail mode; declare <SidebarItem> and <SidebarGroup> children. For a mobile off-canvas pattern, place it inside a Drawer. Key params: Collapsed, Collapsible, Side, Label, ToggleLabel, ChildContent.
+- **SidebarItem**: A navigation entry inside a Sidebar: an <a href> (aria-current when Active) or an inert span when Disabled. The label stays accessible when the sidebar is collapsed. Key params: Href, Icon, Label, Active, Disabled, ChildContent.
+- **SidebarGroup**: A collapsible section within a Sidebar (the Collapsible disclosure pattern); its items always show when the sidebar is collapsed to icons. Key params: Open, Label, Icon, ChildContent.
+
+## Disclosure
+- **Accordion**: Accessible disclosure sections; declare <AccordionItem> children. Key params: Multiple, Native, ChildContent.
+- **AccordionItem**: A single accordion section; must be used inside an Accordion. Key params: Title, Disabled, InitiallyOpen, ChildContent.
+- **Collapsible**: A single accessible disclosure: a trigger button over an animated region; two-way bound with @bind-Open. Key params: Open, Disabled, Native, Title, TriggerContent, ChildContent.
+
+## Feedback
+- **Progress**: Accessible progress bar; indeterminate when Value is null. Key params: Value, Max, Label, Indeterminate.
+- **Skeleton**: Shimmering loading placeholder, hidden from assistive tech. Key params: Width, Height, Rounded.
+- **Alert**: Inline callout with semantic variants, icon and optional dismiss. Key params: Variant, Title, Dismissible, Visible, OnDismiss, ChildContent.
+- **Spinner**: Accessible, CSS-only loading indicator. Key params: Size, Label, Decorative.
+- **ToastHost**: Renders toasts from IToastService; place once at the app root. Key params: MaxVisible.
+
+## Menus
+- **DropdownMenu**: APG menu button: anchored command menu with full keyboard navigation; declare <MenuItem> children. Key params: Open, TriggerText, TriggerContent, Side, Align, ChildContent.
+- **MenuItem**: One command in a DropdownMenu (role="menuitem"). Key params: OnClick, Disabled, Destructive, ChildContent.
+- **MenuSeparator**: Decorative divider between groups of menu items. Key params: Class.
+
+## Charts
+- **BarChart**: Native SVG bar chart (no JavaScript) with single- or multi-series data (grouped or stacked), a legend, axis titles and an accessible data table. Key params: Values, Series, Labels, Stacked, ShowLegend, AccessibleTable.
+- **LineChart**: Native SVG line chart (no JavaScript) with single- or multi-series polylines, an optional legend, axis titles, dash-pattern differentiation and an accessible data table. Key params: Values, Series, Labels, ShowLegend, UsePatterns, AccessibleTable.
+- **PieChart**: Native SVG pie / donut chart (no JavaScript) with per-slice tooltips, an optional legend, percentage labels and an accessible data table. Key params: Values, Series, Labels, Donut, InnerRadius, ShowPercentages.
+

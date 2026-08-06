@@ -55,4 +55,56 @@ public sealed class ThemeServiceTests
 
         Assert.False(raised);
     }
+
+    [Fact]
+    public void EffectiveTheme_FallsBackToLight_BeforeSystemDetection()
+    {
+        var service = CreateService(); // default = System
+
+        Assert.Equal(ThemeMode.System, service.Current);
+        Assert.Equal(ThemeMode.Light, service.EffectiveTheme);
+    }
+
+    [Fact]
+    public void EffectiveTheme_ResolvesSystem_AfterNotifySystemTheme()
+    {
+        var service = CreateService();
+
+        service.NotifySystemTheme(ThemeMode.Dark);
+
+        Assert.Equal(ThemeMode.System, service.Current);
+        Assert.Equal(ThemeMode.Dark, service.EffectiveTheme);
+    }
+
+    [Fact]
+    public void EffectiveTheme_IgnoresSystemDetection_WhenExplicitThemeActive()
+    {
+        var service = CreateService(o => o.DefaultTheme = ThemeMode.Amoled);
+
+        service.NotifySystemTheme(ThemeMode.Dark);
+
+        Assert.Equal(ThemeMode.Amoled, service.EffectiveTheme);
+    }
+
+    [Fact]
+    public void NotifySystemTheme_RaisesThemeChanged_OnlyWhenSystemActiveAndValueChanges()
+    {
+        var service = CreateService(); // System
+        var raisedCount = 0;
+        service.ThemeChanged += (_, _) => raisedCount++;
+
+        service.NotifySystemTheme(ThemeMode.Dark);
+        service.NotifySystemTheme(ThemeMode.Dark); // no change - no event
+
+        Assert.Equal(1, raisedCount);
+    }
+
+    [Fact]
+    public void NotifySystemTheme_RejectsNonLightDarkValues()
+    {
+        var service = CreateService();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.NotifySystemTheme(ThemeMode.System));
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.NotifySystemTheme(ThemeMode.Amoled));
+    }
 }

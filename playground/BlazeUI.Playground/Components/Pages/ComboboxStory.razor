@@ -1,0 +1,93 @@
+@page "/components/combobox"
+
+<PageTitle>Combobox · BlazeUI Playground</PageTitle>
+
+<h1>Combobox</h1>
+<p class="muted">
+    WAI-ARIA autocomplete. Type to filter; ↓ / ↑ move the active option
+    (focus stays in the input), Enter selects, Escape closes the list then
+    clears the input, and clicking outside dismisses it. The async example
+    queries a debounced items provider.
+</p>
+
+<section class="story">
+    <h2>Filtering a static list</h2>
+    <div class="row">
+        <div style="width: 18rem;">
+            <Combobox TValue="string" Items="_cities" @bind-Value="_city" Placeholder="Search a city" />
+        </div>
+        @if (_city is not null)
+        {
+            <Badge Variant="BadgeVariant.Neutral">Selected: @_city</Badge>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Allowing a custom value</h2>
+    <div class="row">
+        <div style="width: 18rem;">
+            <Combobox TValue="string"
+                      Items="_cities"
+                      @bind-Value="_tag"
+                      AllowCustomValue="true"
+                      CustomValueConverter="@(text => text)"
+                      Placeholder="Pick or type your own" />
+        </div>
+        @if (!string.IsNullOrEmpty(_tag))
+        {
+            <Badge Variant="BadgeVariant.Neutral">Value: @_tag</Badge>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Async items provider (debounced)</h2>
+    <div class="row">
+        <div style="width: 18rem;">
+            <Combobox TValue="string" ItemsProvider="SearchAsync" @bind-Value="_async" Placeholder="Search fruit" />
+        </div>
+        @if (_async is not null)
+        {
+            <Badge Variant="BadgeVariant.Neutral">Selected: @_async</Badge>
+        }
+    </div>
+</section>
+
+@code {
+    private readonly string[] _cities =
+    [
+        "Amsterdam", "Berlin", "Cairo", "Dubai", "Istanbul",
+        "London", "Madrid", "New York", "Paris", "Tokyo",
+    ];
+
+    private readonly string[] _fruit =
+    [
+        "Apple", "Apricot", "Banana", "Blueberry", "Cherry",
+        "Grape", "Mango", "Orange", "Peach", "Pear", "Pineapple",
+    ];
+
+    private string? _city;
+    private string? _tag;
+    private string? _async;
+
+    private async ValueTask<IReadOnlyList<string>> SearchAsync(string text)
+    {
+        // Simulate a network round-trip.
+        await Task.Delay(150);
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return _fruit;
+        }
+
+        return _fruit
+            .Where(f => f.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+    }
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Combobox" />
+</section>

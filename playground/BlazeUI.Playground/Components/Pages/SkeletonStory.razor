@@ -1,0 +1,23 @@
+@page "/components/skeleton"
+
+<PageTitle>Skeleton · BlazeUI Playground</PageTitle>
+
+<h1>Skeleton</h1>
+<p class="muted">Shimmering loading placeholders, hidden from assistive tech. Static when the user prefers reduced motion.</p>
+
+<section class="story">
+    <h2>Shapes</h2>
+    <div class="row" style="align-items: flex-start;">
+        <Skeleton Rounded="true" Width="3rem" Height="3rem" />
+        <div style="flex: 1; max-width: 320px; display: flex; flex-direction: column; gap: .5rem;">
+            <Skeleton Height="1rem" Width="60%" />
+            <Skeleton Height="0.75rem" />
+            <Skeleton Height="0.75rem" Width="80%" />
+        </div>
+    </div>
+</section>
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Skeleton" />
+</section>

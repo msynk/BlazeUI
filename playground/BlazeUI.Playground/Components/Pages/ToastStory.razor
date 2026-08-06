@@ -15,7 +15,7 @@
         <Button OnClick="@(() => Toasts.Info("Heads up - something happened."))">Info</Button>
         <Button Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Success("Saved successfully!"))">Success</Button>
         <Button Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Warning("Careful with that."))">Warning</Button>
-        <Button Variant="ButtonVariant.Destructive" OnClick="@(() => Toasts.Danger("Something went wrong."))">Danger</Button>
+        <Button Variant="ButtonVariant.Danger" OnClick="@(() => Toasts.Danger("Something went wrong."))">Danger</Button>
     </div>
 </section>
 
@@ -25,4 +25,9 @@
             Persistent toast
         </Button>
     </div>
+</section>
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="ToastHost" />
 </section>

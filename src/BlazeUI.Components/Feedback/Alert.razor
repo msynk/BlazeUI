@@ -3,7 +3,7 @@
 @* Inline message / callout. Urgent variants (Warning, Danger) use role="alert"
    so screen readers announce them assertively; others use role="status". *@
 
-@if (_visible)
+@if (IsVisible)
 {
     <div class="blaze-alert blaze-alert--@Token @Class" role="@Role">
         <span class="blaze-alert__icon" aria-hidden="true"><Icon Name="@IconName" /></span>
@@ -34,13 +34,35 @@
     /// <summary>Whether the alert can be dismissed with a close button.</summary>
     [Parameter] public bool Dismissible { get; set; }
 
+    /// <summary>Controls visibility. Use with <c>@bind-Visible</c> to re-show a dismissed alert.</summary>
+    [Parameter] public bool Visible { get; set; } = true;
+
+    /// <summary>Raised when visibility changes (enables <c>@bind-Visible</c>).</summary>
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+
     /// <summary>Raised when the alert is dismissed.</summary>
     [Parameter] public EventCallback OnDismiss { get; set; }
 
     /// <summary>Extra CSS classes appended to the alert.</summary>
     [Parameter] public string? Class { get; set; }
 
-    private bool _visible = true;
+    // Uncontrolled dismissal state, used only when VisibleChanged is not bound.
+    private bool _dismissed;
+    private bool _previousVisible;
+
+    private bool IsVisible => Visible && !_dismissed;
+
+    protected override void OnParametersSet()
+    {
+        // Re-showing via the Visible parameter (false -> true) clears a prior
+        // uncontrolled dismissal, so the alert is not hidden forever.
+        if (Visible && !_previousVisible)
+        {
+            _dismissed = false;
+        }
+
+        _previousVisible = Visible;
+    }
 
     private string Token => Variant switch
     {
@@ -63,7 +85,17 @@
 
     private async Task DismissAsync()
     {
-        _visible = false;
+        if (VisibleChanged.HasDelegate)
+        {
+            // Controlled: the owner decides visibility via @bind-Visible.
+            await VisibleChanged.InvokeAsync(false);
+        }
+        else
+        {
+            // Uncontrolled: hide locally, matching the classic dismiss behavior.
+            _dismissed = true;
+        }
+
         if (OnDismiss.HasDelegate)
         {
             await OnDismiss.InvokeAsync();

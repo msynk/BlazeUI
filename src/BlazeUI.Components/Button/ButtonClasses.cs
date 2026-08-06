@@ -41,7 +41,7 @@ public static class ButtonClasses
         ButtonVariant.Secondary => "secondary",
         ButtonVariant.Outline => "outline",
         ButtonVariant.Ghost => "ghost",
-        ButtonVariant.Destructive => "destructive",
+        ButtonVariant.Danger => "danger",
         _ => throw new ArgumentOutOfRangeException(nameof(variant), variant, null),
     };
 

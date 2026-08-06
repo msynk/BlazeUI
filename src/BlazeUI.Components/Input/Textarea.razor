@@ -1,0 +1,73 @@
+@namespace BlazeUI.Components
+
+@* Standalone multi-line text input with two-way binding (@bind-Value).
+   Decoupled from EditContext so it works anywhere; BlazeUI.Forms layers
+   validation on top. Inside a FormField it picks up
+   id/aria-describedby/required/invalid from the cascaded FormFieldContext;
+   explicit parameters win. *@
+
+<textarea class="@CssClass"
+          id="@EffectiveId"
+          rows="@Rows"
+          value="@Value"
+          placeholder="@Placeholder"
+          disabled="@Disabled"
+          readonly="@ReadOnly"
+          required="@EffectiveRequired"
+          aria-required="@(EffectiveRequired ? "true" : null)"
+          aria-invalid="@(EffectiveInvalid ? "true" : null)"
+          aria-describedby="@Field?.DescribedBy"
+          @oninput="OnInputAsync"
+          @attributes="AdditionalAttributes"></textarea>
+
+@code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
+    /// <summary>The current value. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>Raised when the value changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The number of visible text rows. Defaults to 3.</summary>
+    [Parameter] public int Rows { get; set; } = 3;
+
+    /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>The element <c>id</c>. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Placeholder text shown when empty.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Disables the textarea.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Makes the textarea read-only.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Marks the textarea as required (renders <c>required</c> and <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Applies the invalid/error visual state and sets <c>aria-invalid</c>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>Extra CSS classes appended to the textarea.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>maxlength</c>, <c>data-*</c>, ARIA) are splatted onto the element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    private string CssClass => TextareaClasses.Build(Size, EffectiveInvalid, Class);
+
+    private Task OnInputAsync(ChangeEventArgs args)
+        => ValueChanged.InvokeAsync(args.Value?.ToString());
+}

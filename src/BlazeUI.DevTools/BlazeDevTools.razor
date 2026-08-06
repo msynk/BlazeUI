@@ -1,4 +1,5 @@
 @namespace BlazeUI.DevTools
+@using System.Reflection
 @implements IDisposable
 @inject IThemeService Theme
 @inject IOverlayService Overlays
@@ -52,7 +53,25 @@
 </div>
 
 @code {
-    private const string Version = "0.1.0-dev";
+    // Used only when the assembly carries no informational version attribute.
+    private const string FallbackVersion = "0.1.0-dev";
+
+    // The version stamped by the build (InformationalVersion in
+    // Directory.Build.props), without any "+<git-hash>" metadata suffix.
+    private static readonly string Version = GetVersion();
+
+    private static string GetVersion()
+    {
+        var informational = Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (string.IsNullOrWhiteSpace(informational))
+        {
+            return FallbackVersion;
+        }
+
+        var metadataStart = informational.IndexOf('+', StringComparison.Ordinal);
+        return metadataStart >= 0 ? informational[..metadataStart] : informational;
+    }
 
     private bool _open;
 

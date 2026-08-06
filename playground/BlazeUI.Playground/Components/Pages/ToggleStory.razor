@@ -1,0 +1,56 @@
+@page "/components/toggle"
+
+<PageTitle>Toggle · BlazeUI Playground</PageTitle>
+
+<h1>Toggle &amp; ToggleGroup</h1>
+<p class="muted">A single aria-pressed toggle button, and a segmented control. Single-select groups are radiogroups: arrow keys move the selection with roving focus.</p>
+
+<section class="story">
+    <h2>Single toggle</h2>
+    <div class="row" style="align-items: center;">
+        <Toggle @bind-Pressed="_bold" aria-label="Bold">B</Toggle>
+        <Toggle @bind-Pressed="_starred" aria-label="Star">★</Toggle>
+        <Toggle Pressed="true" Disabled="true">Disabled</Toggle>
+        <span class="count-pill">bold: @_bold</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Segmented control (single-select)</h2>
+    <div class="row" style="align-items: center;">
+        <ToggleGroup TValue="string" @bind-Value="_view" Label="View">
+            <ToggleGroupItem Value="@("list")">List</ToggleGroupItem>
+            <ToggleGroupItem Value="@("board")">Board</ToggleGroupItem>
+            <ToggleGroupItem Value="@("calendar")">Calendar</ToggleGroupItem>
+        </ToggleGroup>
+        <span class="count-pill">@_view</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Multi-select group</h2>
+    <div class="row" style="align-items: center;">
+        <ToggleGroup TValue="string" Multiple="true" Values="_format" ValuesChanged="OnFormatChanged" Label="Text format">
+            <ToggleGroupItem Value="@("bold")">Bold</ToggleGroupItem>
+            <ToggleGroupItem Value="@("italic")">Italic</ToggleGroupItem>
+            <ToggleGroupItem Value="@("underline")">Underline</ToggleGroupItem>
+        </ToggleGroup>
+        <span class="count-pill">@string.Join(", ", _format)</span>
+    </div>
+</section>
+
+@code {
+    private bool _bold = true;
+    private bool _starred;
+    private string _view = "board";
+    private IReadOnlyCollection<string> _format = ["bold"];
+
+    private void OnFormatChanged(IReadOnlyCollection<string>? values) => _format = values ?? [];
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Toggle" />
+    <PropsTable Component="ToggleGroup" />
+    <PropsTable Component="ToggleGroupItem" />
+</section>

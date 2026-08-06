@@ -1,0 +1,2781 @@
+{
+  "version": "0.1.0-dev",
+  "components": [
+    {
+      "name": "Button",
+      "category": "Actions",
+      "description": "Accessible button with variants, sizes and a loading state.",
+      "parameters": [
+        {
+          "name": "Variant",
+          "type": "ButtonVariant",
+          "default": "ButtonVariant.Primary",
+          "description": "Visual emphasis.",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Control size.",
+          "required": false
+        },
+        {
+          "name": "Type",
+          "type": "ButtonType",
+          "default": "ButtonType.Button",
+          "description": "Native button type.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the button.",
+          "required": false
+        },
+        {
+          "name": "Loading",
+          "type": "bool",
+          "default": "false",
+          "description": "Shows a spinner and blocks interaction.",
+          "required": false
+        },
+        {
+          "name": "OnClick",
+          "type": "EventCallback\u003CMouseEventArgs\u003E",
+          "description": "Activation handler.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Button content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CButton Variant=\u0022ButtonVariant.Primary\u0022 OnClick=\u0022Save\u0022\u003ESave\u003C/Button\u003E"
+    },
+    {
+      "name": "Badge",
+      "category": "Data display",
+      "description": "Semantic inline status label.",
+      "parameters": [
+        {
+          "name": "Variant",
+          "type": "BadgeVariant",
+          "default": "BadgeVariant.Neutral",
+          "description": "Semantic color.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Badge content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CBadge Variant=\u0022BadgeVariant.Success\u0022\u003EActive\u003C/Badge\u003E"
+    },
+    {
+      "name": "Card",
+      "category": "Layout",
+      "description": "Composable surface with optional header and footer slots.",
+      "parameters": [
+        {
+          "name": "Header",
+          "type": "RenderFragment",
+          "description": "Optional header slot.",
+          "required": false
+        },
+        {
+          "name": "Footer",
+          "type": "RenderFragment",
+          "description": "Optional footer slot.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Card body.",
+          "required": false
+        }
+      ],
+      "example": "\u003CCard\u003E\u003CHeader\u003ETitle\u003C/Header\u003E\u003CChildContent\u003EBody\u003C/ChildContent\u003E\u003C/Card\u003E"
+    },
+    {
+      "name": "Input",
+      "category": "Forms",
+      "description": "Two-way bound text input with sizes, types and an invalid state.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "string?",
+          "description": "Bound value (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Type",
+          "type": "InputType",
+          "default": "InputType.Text",
+          "description": "Input kind.",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Control size.",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string?",
+          "description": "Placeholder text.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the input.",
+          "required": false
+        },
+        {
+          "name": "ReadOnly",
+          "type": "bool",
+          "default": "false",
+          "description": "Makes the input read-only.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders required/aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        }
+      ],
+      "example": "\u003CInput @bind-Value=\u0022name\u0022 Placeholder=\u0022Name\u0022 /\u003E"
+    },
+    {
+      "name": "Checkbox",
+      "category": "Forms",
+      "description": "Accessible checkbox with two-way binding.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "bool",
+          "description": "Checked state (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the checkbox.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders required/aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        },
+        {
+          "name": "Indeterminate",
+          "type": "bool",
+          "default": "false",
+          "description": "Shows the visually mixed state.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Label content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CCheckbox @bind-Value=\u0022agree\u0022\u003EI agree\u003C/Checkbox\u003E"
+    },
+    {
+      "name": "Select",
+      "category": "Forms",
+      "description": "Typed dropdown with two-way binding and a placeholder.",
+      "parameters": [
+        {
+          "name": "Items",
+          "type": "IReadOnlyList\u003CTValue\u003E",
+          "description": "Available options.",
+          "required": false
+        },
+        {
+          "name": "Value",
+          "type": "TValue?",
+          "description": "Selected value (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "TextSelector",
+          "type": "Func\u003CTValue, string\u003E?",
+          "description": "Projects an option to its display text.",
+          "required": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string?",
+          "description": "Empty-selection placeholder.",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Control size.",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the select.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders required/aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSelect Items=\u0022roles\u0022 @bind-Value=\u0022role\u0022 Placeholder=\u0022Choose\u0022 /\u003E"
+    },
+    {
+      "name": "Combobox",
+      "category": "Forms",
+      "description": "WAI-ARIA autocomplete: an editable input that filters an anchored listbox; supports custom values and an async items provider.",
+      "parameters": [
+        {
+          "name": "Items",
+          "type": "IReadOnlyList\u003CTValue\u003E",
+          "description": "Options filtered as the user types; ignored when ItemsProvider is set.",
+          "required": false
+        },
+        {
+          "name": "Value",
+          "type": "TValue?",
+          "description": "Selected value (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "TextSelector",
+          "type": "Func\u003CTValue, string\u003E?",
+          "description": "Projects an option to its display text (used for the input text and default filter).",
+          "required": false
+        },
+        {
+          "name": "Filter",
+          "type": "Func\u003CTValue, string, bool\u003E?",
+          "description": "Match predicate; defaults to a case-insensitive Contains on the display text.",
+          "required": false
+        },
+        {
+          "name": "ItemsProvider",
+          "type": "Func\u003Cstring, ValueTask\u003CIReadOnlyList\u003CTValue\u003E\u003E\u003E?",
+          "description": "Async, debounced source of options; when set Items and Filter are ignored.",
+          "required": false
+        },
+        {
+          "name": "DebounceMs",
+          "type": "int",
+          "default": "250",
+          "description": "Debounce before an ItemsProvider query runs.",
+          "required": false
+        },
+        {
+          "name": "AllowCustomValue",
+          "type": "bool",
+          "default": "false",
+          "description": "Keeps unmatched typed text on Enter/blur instead of reverting.",
+          "required": false
+        },
+        {
+          "name": "CustomValueConverter",
+          "type": "Func\u003Cstring, TValue?\u003E?",
+          "description": "Turns unmatched typed text into a value when AllowCustomValue is on.",
+          "required": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string?",
+          "description": "Placeholder shown when empty.",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the combobox.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders required/aria-required.",
+          "required": false
+        },
+        {
+          "name": "NoResultsText",
+          "type": "string",
+          "default": "\u0022No results\u0022",
+          "description": "Text shown when no option matches.",
+          "required": false
+        },
+        {
+          "name": "LoadingText",
+          "type": "string",
+          "default": "\u0022Loading\u2026\u0022",
+          "description": "Text shown while an ItemsProvider query is in flight.",
+          "required": false
+        }
+      ],
+      "example": "\u003CCombobox Items=\u0022cities\u0022 @bind-Value=\u0022city\u0022 Placeholder=\u0022Search a city\u0022 /\u003E"
+    },
+    {
+      "name": "Calendar",
+      "category": "Forms",
+      "description": "WAI-ARIA APG date grid with roving-tabindex keyboard navigation, min/max and disabled dates, and culture-aware month/weekday names.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "DateOnly?",
+          "description": "Selected date (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "OnSelected",
+          "type": "EventCallback\u003CDateOnly\u003E",
+          "description": "Raised whenever a day is activated (Enter/Space/click), even when it re-selects the current value.",
+          "required": false
+        },
+        {
+          "name": "Min",
+          "type": "DateOnly?",
+          "description": "Earliest selectable date (inclusive).",
+          "required": false
+        },
+        {
+          "name": "Max",
+          "type": "DateOnly?",
+          "description": "Latest selectable date (inclusive).",
+          "required": false
+        },
+        {
+          "name": "DisabledDates",
+          "type": "Func\u003CDateOnly, bool\u003E?",
+          "description": "Predicate marking individual dates non-selectable.",
+          "required": false
+        },
+        {
+          "name": "Culture",
+          "type": "CultureInfo?",
+          "default": "CultureInfo.CurrentCulture",
+          "description": "Culture for month/weekday names and first day of week.",
+          "required": false
+        },
+        {
+          "name": "FirstDayOfWeek",
+          "type": "DayOfWeek?",
+          "description": "Overrides the first day of week; defaults to the culture\u0027s.",
+          "required": false
+        },
+        {
+          "name": "ShowAdjacentMonths",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows dimmed, non-selectable days from the adjacent months.",
+          "required": false
+        },
+        {
+          "name": "DisplayMonth",
+          "type": "DateOnly?",
+          "description": "The month shown in the grid (use @bind-DisplayMonth for controlled navigation).",
+          "required": false
+        },
+        {
+          "name": "PreviousLabel",
+          "type": "string",
+          "default": "\u0022Previous month\u0022",
+          "description": "Accessible label of the previous-month button.",
+          "required": false
+        },
+        {
+          "name": "NextLabel",
+          "type": "string",
+          "default": "\u0022Next month\u0022",
+          "description": "Accessible label of the next-month button.",
+          "required": false
+        }
+      ],
+      "example": "\u003CCalendar @bind-Value=\u0022date\u0022 Min=\u0022@DateOnly.FromDateTime(DateTime.Today)\u0022 /\u003E"
+    },
+    {
+      "name": "DatePicker",
+      "category": "Forms",
+      "description": "A text input with a popup calendar: typed entry parsed against the culture\u0027s short-date pattern plus an accessible role=\u0022dialog\u0022 calendar, dismissed by Escape or clicking outside.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "DateOnly?",
+          "description": "Selected date (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Min",
+          "type": "DateOnly?",
+          "description": "Earliest selectable date (inclusive).",
+          "required": false
+        },
+        {
+          "name": "Max",
+          "type": "DateOnly?",
+          "description": "Latest selectable date (inclusive).",
+          "required": false
+        },
+        {
+          "name": "DisabledDates",
+          "type": "Func\u003CDateOnly, bool\u003E?",
+          "description": "Predicate marking individual dates non-selectable in the calendar.",
+          "required": false
+        },
+        {
+          "name": "Culture",
+          "type": "CultureInfo?",
+          "default": "CultureInfo.CurrentCulture",
+          "description": "Culture for parsing, formatting and calendar names.",
+          "required": false
+        },
+        {
+          "name": "FirstDayOfWeek",
+          "type": "DayOfWeek?",
+          "description": "Overrides the calendar\u0027s first day of week; defaults to the culture\u0027s.",
+          "required": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string?",
+          "description": "Placeholder; defaults to the culture\u0027s short-date pattern (e.g. MM/dd/yyyy).",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the input and toggle.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders required/aria-required.",
+          "required": false
+        },
+        {
+          "name": "Clearable",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows a clear button that resets the value.",
+          "required": false
+        },
+        {
+          "name": "CloseOnSelect",
+          "type": "bool",
+          "default": "true",
+          "description": "Closes the popup when a day is selected.",
+          "required": false
+        },
+        {
+          "name": "ToggleLabel",
+          "type": "string",
+          "default": "\u0022Choose date\u0022",
+          "description": "Accessible label of the calendar toggle button.",
+          "required": false
+        },
+        {
+          "name": "ClearLabel",
+          "type": "string",
+          "default": "\u0022Clear date\u0022",
+          "description": "Accessible label of the clear button.",
+          "required": false
+        },
+        {
+          "name": "DialogLabel",
+          "type": "string",
+          "default": "\u0022Choose date\u0022",
+          "description": "Accessible label of the calendar dialog.",
+          "required": false
+        }
+      ],
+      "example": "\u003CDatePicker @bind-Value=\u0022date\u0022 Placeholder=\u0022MM/dd/yyyy\u0022 /\u003E"
+    },
+    {
+      "name": "Dialog",
+      "category": "Overlay",
+      "description": "Modal dialog rendered through the overlay portal; Escape/backdrop to close.",
+      "parameters": [
+        {
+          "name": "Visible",
+          "type": "bool",
+          "description": "Open state (use @bind-Visible).",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Heading and accessible label.",
+          "required": false
+        },
+        {
+          "name": "CloseOnBackdrop",
+          "type": "bool",
+          "default": "true",
+          "description": "Close when the backdrop is clicked.",
+          "required": false
+        },
+        {
+          "name": "CloseOnEscape",
+          "type": "bool",
+          "default": "true",
+          "description": "Close when Escape is pressed.",
+          "required": false
+        },
+        {
+          "name": "CloseLabel",
+          "type": "string",
+          "default": "\u0022Close\u0022",
+          "description": "Accessible label of the close button.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Dialog body.",
+          "required": false
+        },
+        {
+          "name": "Footer",
+          "type": "RenderFragment",
+          "description": "Footer actions.",
+          "required": false
+        }
+      ],
+      "example": "\u003CDialog @bind-Visible=\u0022open\u0022 Title=\u0022Confirm\u0022\u003E...\u003C/Dialog\u003E"
+    },
+    {
+      "name": "Tabs",
+      "category": "Navigation",
+      "description": "Accessible tabs (WAI-ARIA) with keyboard navigation; declare \u003CTab\u003E children.",
+      "parameters": [
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CTab\u003E definitions.",
+          "required": false
+        }
+      ],
+      "example": "\u003CTabs\u003E\u003CTab Title=\u0022One\u0022\u003E...\u003C/Tab\u003E\u003C/Tabs\u003E"
+    },
+    {
+      "name": "Accordion",
+      "category": "Disclosure",
+      "description": "Accessible disclosure sections; declare \u003CAccordionItem\u003E children.",
+      "parameters": [
+        {
+          "name": "Multiple",
+          "type": "bool",
+          "default": "false",
+          "description": "Allow multiple sections open.",
+          "required": false
+        },
+        {
+          "name": "Native",
+          "type": "bool",
+          "default": "false",
+          "description": "Render sections as native \u003Cdetails\u003E/\u003Csummary\u003E (zero-JS, works under static SSR); single-open mode uses an HTML exclusive accordion.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CAccordionItem\u003E sections.",
+          "required": false
+        }
+      ],
+      "example": "\u003CAccordion\u003E\u003CAccordionItem Title=\u0022Q\u0022\u003EA\u003C/AccordionItem\u003E\u003C/Accordion\u003E"
+    },
+    {
+      "name": "Switch",
+      "category": "Forms",
+      "description": "Accessible toggle switch (role=\u0022switch\u0022) with two-way binding.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "bool",
+          "description": "On/off state (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the switch.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Label content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSwitch @bind-Value=\u0022notifications\u0022\u003EEmail notifications\u003C/Switch\u003E"
+    },
+    {
+      "name": "RadioGroup",
+      "category": "Forms",
+      "description": "Accessible radio group with typed two-way binding; declare \u003CRadio\u003E children.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "TValue?",
+          "description": "Selected value (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string?",
+          "description": "Accessible group label (aria-label).",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute of the group element.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables every radio in the group.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CRadio\u003E options.",
+          "required": false
+        }
+      ],
+      "example": "\u003CRadioGroup TValue=\u0022string\u0022 Label=\u0022Plan\u0022 @bind-Value=\u0022plan\u0022\u003E\u003CRadio Value=\u0022@(\u0022pro\u0022)\u0022\u003EPro\u003C/Radio\u003E\u003C/RadioGroup\u003E"
+    },
+    {
+      "name": "Progress",
+      "category": "Feedback",
+      "description": "Accessible progress bar; indeterminate when Value is null.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "double?",
+          "description": "Current value; null renders the indeterminate state.",
+          "required": false
+        },
+        {
+          "name": "Max",
+          "type": "double",
+          "default": "100",
+          "description": "Maximum value.",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string?",
+          "description": "Accessible label (aria-label).",
+          "required": false
+        },
+        {
+          "name": "Indeterminate",
+          "type": "bool",
+          "default": "false",
+          "description": "Forces the indeterminate animation.",
+          "required": false
+        }
+      ],
+      "example": "\u003CProgress Value=\u002260\u0022 Label=\u0022Uploading\u0022 /\u003E"
+    },
+    {
+      "name": "Skeleton",
+      "category": "Feedback",
+      "description": "Shimmering loading placeholder, hidden from assistive tech.",
+      "parameters": [
+        {
+          "name": "Width",
+          "type": "string?",
+          "description": "CSS width (e.g. \u0022120px\u0022).",
+          "required": false
+        },
+        {
+          "name": "Height",
+          "type": "string?",
+          "description": "CSS height (e.g. \u00221rem\u0022).",
+          "required": false
+        },
+        {
+          "name": "Rounded",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders a circle instead of a bar.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSkeleton Width=\u0022200px\u0022 Height=\u00221rem\u0022 /\u003E"
+    },
+    {
+      "name": "Avatar",
+      "category": "Data display",
+      "description": "User avatar: image when Src is set, initials circle otherwise.",
+      "parameters": [
+        {
+          "name": "Src",
+          "type": "string?",
+          "description": "Image URL.",
+          "required": false
+        },
+        {
+          "name": "Alt",
+          "type": "string?",
+          "description": "Accessible name (alt or aria-label).",
+          "required": false
+        },
+        {
+          "name": "Initials",
+          "type": "string?",
+          "description": "Initials shown without an image.",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Avatar size.",
+          "required": false
+        }
+      ],
+      "example": "\u003CAvatar Initials=\u0022SY\u0022 Alt=\u0022Saleh\u0022 Size=\u0022Size.Large\u0022 /\u003E"
+    },
+    {
+      "name": "Kbd",
+      "category": "Data display",
+      "description": "Semantic keyboard key hint styled as a keycap.",
+      "parameters": [
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The key text.",
+          "required": false
+        }
+      ],
+      "example": "\u003CKbd\u003ECtrl\u003C/Kbd\u003E \u002B \u003CKbd\u003EK\u003C/Kbd\u003E"
+    },
+    {
+      "name": "Separator",
+      "category": "Layout",
+      "description": "Horizontal or vertical divider, decorative or semantic.",
+      "parameters": [
+        {
+          "name": "Orientation",
+          "type": "Orientation",
+          "default": "Orientation.Horizontal",
+          "description": "The axis.",
+          "required": false
+        },
+        {
+          "name": "Decorative",
+          "type": "bool",
+          "default": "true",
+          "description": "role=\u0022none\u0022 when true; semantic separator otherwise.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSeparator /\u003E"
+    },
+    {
+      "name": "Breadcrumb",
+      "category": "Navigation",
+      "description": "Accessible breadcrumb trail; declare \u003CBreadcrumbItem\u003E children.",
+      "parameters": [
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\u0022Breadcrumb\u0022",
+          "description": "Accessible landmark label.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CBreadcrumbItem\u003E entries.",
+          "required": false
+        }
+      ],
+      "example": "\u003CBreadcrumb\u003E\u003CBreadcrumbItem Href=\u0022/\u0022\u003EHome\u003C/BreadcrumbItem\u003E\u003CBreadcrumbItem\u003ESettings\u003C/BreadcrumbItem\u003E\u003C/Breadcrumb\u003E"
+    },
+    {
+      "name": "Textarea",
+      "category": "Forms",
+      "description": "Two-way bound multi-line text input with sizes and an invalid state.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "string?",
+          "description": "Bound value (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Rows",
+          "type": "int",
+          "default": "3",
+          "description": "Visible text rows.",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Control size.",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id attribute (e.g. to pair with FormField\u0027s For).",
+          "required": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string?",
+          "description": "Placeholder text.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the textarea.",
+          "required": false
+        },
+        {
+          "name": "ReadOnly",
+          "type": "bool",
+          "default": "false",
+          "description": "Makes the textarea read-only.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders required/aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        }
+      ],
+      "example": "\u003CTextarea @bind-Value=\u0022bio\u0022 Rows=\u00224\u0022 Placeholder=\u0022Tell us about you\u0022 /\u003E"
+    },
+    {
+      "name": "Tooltip",
+      "category": "Overlay",
+      "description": "APG tooltip: opens on hover (with delay) or focus, anchored to its trigger. Plain text only - never interactive content.",
+      "parameters": [
+        {
+          "name": "Text",
+          "type": "string",
+          "description": "The tooltip text (plain, non-interactive).",
+          "required": true
+        },
+        {
+          "name": "Side",
+          "type": "FloatingSide",
+          "default": "FloatingSide.Top",
+          "description": "Preferred side of the trigger.",
+          "required": false
+        },
+        {
+          "name": "OpenDelayMs",
+          "type": "int",
+          "default": "500",
+          "description": "Hover open delay in milliseconds; focus opens instantly.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The trigger content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CTooltip Text=\u0022Save your changes\u0022\u003E\u003CButton\u003ESave\u003C/Button\u003E\u003C/Tooltip\u003E"
+    },
+    {
+      "name": "Popover",
+      "category": "Overlay",
+      "description": "Non-modal anchored popover (role=\u0022dialog\u0022, no focus trap) dismissed by Escape or clicking outside.",
+      "parameters": [
+        {
+          "name": "Open",
+          "type": "bool",
+          "description": "Open state (use @bind-Open).",
+          "required": false
+        },
+        {
+          "name": "Side",
+          "type": "FloatingSide",
+          "default": "FloatingSide.Bottom",
+          "description": "Preferred side of the trigger.",
+          "required": false
+        },
+        {
+          "name": "Align",
+          "type": "FloatingAlign",
+          "default": "FloatingAlign.Center",
+          "description": "Alignment along the trigger edge.",
+          "required": false
+        },
+        {
+          "name": "TriggerContent",
+          "type": "RenderFragment",
+          "description": "The trigger (should contain a button).",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The panel content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CPopover @bind-Open=\u0022open\u0022\u003E\u003CTriggerContent\u003E\u003CButton\u003EDetails\u003C/Button\u003E\u003C/TriggerContent\u003E\u003CChildContent\u003E...\u003C/ChildContent\u003E\u003C/Popover\u003E"
+    },
+    {
+      "name": "DropdownMenu",
+      "category": "Menus",
+      "description": "APG menu button: anchored command menu with full keyboard navigation; declare \u003CMenuItem\u003E children.",
+      "parameters": [
+        {
+          "name": "Open",
+          "type": "bool",
+          "description": "Open state (use @bind-Open).",
+          "required": false
+        },
+        {
+          "name": "TriggerText",
+          "type": "string?",
+          "description": "Trigger button label.",
+          "required": false
+        },
+        {
+          "name": "TriggerContent",
+          "type": "RenderFragment",
+          "description": "Custom trigger content (wins over TriggerText).",
+          "required": false
+        },
+        {
+          "name": "Side",
+          "type": "FloatingSide",
+          "default": "FloatingSide.Bottom",
+          "description": "Preferred side of the trigger.",
+          "required": false
+        },
+        {
+          "name": "Align",
+          "type": "FloatingAlign",
+          "default": "FloatingAlign.Start",
+          "description": "Alignment along the trigger edge.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CMenuItem\u003E/\u003CMenuSeparator\u003E children.",
+          "required": false
+        }
+      ],
+      "example": "\u003CDropdownMenu TriggerText=\u0022Options\u0022\u003E\u003CMenuItem OnClick=\u0022Rename\u0022\u003ERename\u003C/MenuItem\u003E\u003CMenuSeparator /\u003E\u003CMenuItem Destructive=\u0022true\u0022 OnClick=\u0022Delete\u0022\u003EDelete\u003C/MenuItem\u003E\u003C/DropdownMenu\u003E"
+    },
+    {
+      "name": "BarChart",
+      "category": "Charts",
+      "description": "Native SVG bar chart (no JavaScript) with single- or multi-series data (grouped or stacked), a legend, axis titles and an accessible data table.",
+      "parameters": [
+        {
+          "name": "Values",
+          "type": "IReadOnlyList\u003Cdouble\u003E",
+          "description": "Bar values for a single unnamed series (mutually exclusive with Series).",
+          "required": false
+        },
+        {
+          "name": "Series",
+          "type": "IReadOnlyList\u003CChartSeries\u003E?",
+          "description": "Named series for grouped/stacked bars (mutually exclusive with Values).",
+          "required": false
+        },
+        {
+          "name": "Labels",
+          "type": "IReadOnlyList\u003Cstring\u003E?",
+          "description": "X-axis category labels.",
+          "required": false
+        },
+        {
+          "name": "Stacked",
+          "type": "bool",
+          "default": "false",
+          "description": "Stacks series per category instead of grouping them side-by-side.",
+          "required": false
+        },
+        {
+          "name": "ShowLegend",
+          "type": "bool?",
+          "description": "Shows the legend; defaults to on when there is more than one series.",
+          "required": false
+        },
+        {
+          "name": "AccessibleTable",
+          "type": "bool",
+          "default": "true",
+          "description": "Renders a visually-hidden data table as the text alternative.",
+          "required": false
+        },
+        {
+          "name": "XAxisTitle",
+          "type": "string?",
+          "description": "X axis title.",
+          "required": false
+        },
+        {
+          "name": "YAxisTitle",
+          "type": "string?",
+          "description": "Y axis title.",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Accessible title.",
+          "required": false
+        },
+        {
+          "name": "Width",
+          "type": "int",
+          "default": "640",
+          "description": "SVG view width.",
+          "required": false
+        },
+        {
+          "name": "Height",
+          "type": "int",
+          "default": "240",
+          "description": "SVG view height.",
+          "required": false
+        }
+      ],
+      "example": "\u003CBarChart Series=\u0022series\u0022 Labels=\u0022months\u0022 Stacked=\u0022true\u0022 Title=\u0022Revenue\u0022 /\u003E"
+    },
+    {
+      "name": "LineChart",
+      "category": "Charts",
+      "description": "Native SVG line chart (no JavaScript) with single- or multi-series polylines, an optional legend, axis titles, dash-pattern differentiation and an accessible data table.",
+      "parameters": [
+        {
+          "name": "Values",
+          "type": "IReadOnlyList\u003Cdouble\u003E",
+          "description": "Values for a single unnamed series (mutually exclusive with Series).",
+          "required": false
+        },
+        {
+          "name": "Series",
+          "type": "IReadOnlyList\u003CChartSeries\u003E?",
+          "description": "Named series, each drawn as its own polyline (mutually exclusive with Values).",
+          "required": false
+        },
+        {
+          "name": "Labels",
+          "type": "IReadOnlyList\u003Cstring\u003E?",
+          "description": "X-axis category labels.",
+          "required": false
+        },
+        {
+          "name": "ShowLegend",
+          "type": "bool?",
+          "description": "Shows the legend; defaults to on when there is more than one series.",
+          "required": false
+        },
+        {
+          "name": "UsePatterns",
+          "type": "bool",
+          "default": "false",
+          "description": "Varies the stroke-dash pattern per series so lines differ without color.",
+          "required": false
+        },
+        {
+          "name": "AccessibleTable",
+          "type": "bool",
+          "default": "true",
+          "description": "Renders a visually-hidden data table as the text alternative.",
+          "required": false
+        },
+        {
+          "name": "XAxisTitle",
+          "type": "string?",
+          "description": "X axis title.",
+          "required": false
+        },
+        {
+          "name": "YAxisTitle",
+          "type": "string?",
+          "description": "Y axis title.",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Accessible title/summary.",
+          "required": false
+        },
+        {
+          "name": "Width",
+          "type": "int",
+          "default": "640",
+          "description": "SVG view width.",
+          "required": false
+        },
+        {
+          "name": "Height",
+          "type": "int",
+          "default": "240",
+          "description": "SVG view height.",
+          "required": false
+        }
+      ],
+      "example": "\u003CLineChart Series=\u0022series\u0022 Labels=\u0022months\u0022 UsePatterns=\u0022true\u0022 Title=\u0022Active users\u0022 /\u003E"
+    },
+    {
+      "name": "PieChart",
+      "category": "Charts",
+      "description": "Native SVG pie / donut chart (no JavaScript) with per-slice tooltips, an optional legend, percentage labels and an accessible data table.",
+      "parameters": [
+        {
+          "name": "Values",
+          "type": "IReadOnlyList\u003Cdouble\u003E",
+          "description": "Slice values for a single dataset (mutually exclusive with Series).",
+          "required": false
+        },
+        {
+          "name": "Series",
+          "type": "IReadOnlyList\u003CChartSeries\u003E?",
+          "description": "Named series; each contributes one slice sized by the sum of its values (mutually exclusive with Values).",
+          "required": false
+        },
+        {
+          "name": "Labels",
+          "type": "IReadOnlyList\u003Cstring\u003E?",
+          "description": "Slice labels for the Values path.",
+          "required": false
+        },
+        {
+          "name": "Donut",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders a donut (a hole in the middle) instead of a full pie.",
+          "required": false
+        },
+        {
+          "name": "InnerRadius",
+          "type": "double",
+          "default": "0.6",
+          "description": "Donut hole radius as a fraction (0..1) of the outer radius.",
+          "required": false
+        },
+        {
+          "name": "ShowPercentages",
+          "type": "bool",
+          "default": "false",
+          "description": "Draws the percentage inside each slice.",
+          "required": false
+        },
+        {
+          "name": "ShowLegend",
+          "type": "bool?",
+          "default": "true",
+          "description": "Shows the legend.",
+          "required": false
+        },
+        {
+          "name": "AccessibleTable",
+          "type": "bool",
+          "default": "true",
+          "description": "Renders a visually-hidden data table as the text alternative.",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Accessible title/summary.",
+          "required": false
+        },
+        {
+          "name": "Width",
+          "type": "int",
+          "default": "260",
+          "description": "SVG view width.",
+          "required": false
+        },
+        {
+          "name": "Height",
+          "type": "int",
+          "default": "260",
+          "description": "SVG view height.",
+          "required": false
+        }
+      ],
+      "example": "\u003CPieChart Values=\u0022data\u0022 Labels=\u0022regions\u0022 Donut=\u0022true\u0022 ShowPercentages=\u0022true\u0022 Title=\u0022Traffic by region\u0022 /\u003E"
+    },
+    {
+      "name": "DataGrid",
+      "category": "Data display",
+      "description": "Strongly-typed data grid with click-to-sort headers, an optional quick filter, paging or virtualization, row selection and an async items provider; declare \u003CDataGridColumn\u003E children.",
+      "parameters": [
+        {
+          "name": "Items",
+          "type": "IReadOnlyList\u003CTItem\u003E?",
+          "description": "The in-memory rows; exactly one of Items/ItemsProvider must be set.",
+          "required": false
+        },
+        {
+          "name": "ItemsProvider",
+          "type": "DataGridItemsProvider\u003CTItem\u003E?",
+          "description": "Async row loader (server-style paging/sorting/filtering); exactly one of Items/ItemsProvider must be set.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CDataGridColumn\u003E definitions.",
+          "required": false
+        },
+        {
+          "name": "Filterable",
+          "type": "bool",
+          "default": "false",
+          "description": "Shows a quick-filter search box.",
+          "required": false
+        },
+        {
+          "name": "FilterDebounceMs",
+          "type": "int",
+          "default": "300",
+          "description": "Debounce (ms) before the quick filter reloads an ItemsProvider; in-memory filtering stays immediate.",
+          "required": false
+        },
+        {
+          "name": "PageSize",
+          "type": "int?",
+          "description": "Rows per page; unset renders all rows. Ignored while Virtualize is on.",
+          "required": false
+        },
+        {
+          "name": "SelectionMode",
+          "type": "DataGridSelectionMode",
+          "default": "DataGridSelectionMode.None",
+          "description": "Row selection: None, Single (row click) or Multiple (checkbox column).",
+          "required": false
+        },
+        {
+          "name": "SelectedItems",
+          "type": "IReadOnlyCollection\u003CTItem\u003E?",
+          "description": "Selected rows (use @bind-SelectedItems).",
+          "required": false
+        },
+        {
+          "name": "SelectedItem",
+          "type": "TItem?",
+          "description": "Selected row in Single mode (use @bind-SelectedItem).",
+          "required": false
+        },
+        {
+          "name": "SelectionComparer",
+          "type": "IEqualityComparer\u003CTItem\u003E?",
+          "description": "Equality comparer for the selection set; supply one so selection survives an ItemsProvider reload of non-record rows.",
+          "required": false
+        },
+        {
+          "name": "Virtualize",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders rows through Blazor\u0027s \u003CVirtualize\u003E in a scroll viewport instead of paging.",
+          "required": false
+        },
+        {
+          "name": "ItemSize",
+          "type": "float",
+          "default": "40",
+          "description": "Expected row height in pixels used by virtualization.",
+          "required": false
+        },
+        {
+          "name": "MaxHeight",
+          "type": "string?",
+          "description": "CSS max-height of the scroll viewport; defaults to 24rem while virtualizing.",
+          "required": false
+        },
+        {
+          "name": "ResizableColumns",
+          "type": "bool",
+          "default": "false",
+          "description": "Enables user column resizing for every column (per-column Resizable also opts one in).",
+          "required": false
+        },
+        {
+          "name": "ReorderableColumns",
+          "type": "bool",
+          "default": "false",
+          "description": "Enables user column reordering for every column (Ctrl\u002BArrow on a focused header).",
+          "required": false
+        },
+        {
+          "name": "FilterableColumns",
+          "type": "bool",
+          "default": "false",
+          "description": "Enables the Excel-like value filter menu for every column (in-memory Items grids only).",
+          "required": false
+        },
+        {
+          "name": "OnColumnReordered",
+          "type": "EventCallback\u003CDataGridColumnReordered\u003E",
+          "description": "Raised after a column is moved, with its old and new display index.",
+          "required": false
+        },
+        {
+          "name": "OnStateChanged",
+          "type": "EventCallback\u003CDataGridState\u003E",
+          "description": "Raised when the persisted view changes (sort, filter, paging, or a column\u0027s order/width/pin/visibility).",
+          "required": false
+        },
+        {
+          "name": "EmptyText",
+          "type": "string",
+          "default": "\u0022No data\u0022",
+          "description": "Text shown when there are no rows.",
+          "required": false
+        },
+        {
+          "name": "LoadingText",
+          "type": "string",
+          "default": "\u0022Loading\u2026\u0022",
+          "description": "Text announced/shown while an ItemsProvider request is in flight.",
+          "required": false
+        },
+        {
+          "name": "ErrorText",
+          "type": "string",
+          "default": "\u0022Failed to load data.\u0022",
+          "description": "Text shown when an ItemsProvider request fails.",
+          "required": false
+        },
+        {
+          "name": "RetryText",
+          "type": "string",
+          "default": "\u0022Retry\u0022",
+          "description": "Label of the retry button in the error state.",
+          "required": false
+        },
+        {
+          "name": "SelectRowLabel",
+          "type": "string",
+          "default": "\u0022Select row\u0022",
+          "description": "Accessible label of each row checkbox in Multiple mode.",
+          "required": false
+        },
+        {
+          "name": "SelectAllLabel",
+          "type": "string",
+          "default": "\u0022Select all rows on this page\u0022",
+          "description": "Accessible label of the header select-all checkbox.",
+          "required": false
+        },
+        {
+          "name": "SearchPlaceholder",
+          "type": "string",
+          "default": "\u0022Search\u2026\u0022",
+          "description": "Placeholder of the quick-filter box.",
+          "required": false
+        },
+        {
+          "name": "SearchLabel",
+          "type": "string",
+          "default": "\u0022Search\u0022",
+          "description": "Accessible label of the quick-filter box.",
+          "required": false
+        },
+        {
+          "name": "PrevText",
+          "type": "string",
+          "default": "\u0022Prev\u0022",
+          "description": "Label of the previous-page button.",
+          "required": false
+        },
+        {
+          "name": "NextText",
+          "type": "string",
+          "default": "\u0022Next\u0022",
+          "description": "Label of the next-page button.",
+          "required": false
+        },
+        {
+          "name": "PaginationLabel",
+          "type": "string",
+          "default": "\u0022Pagination\u0022",
+          "description": "Accessible label of the pager landmark.",
+          "required": false
+        },
+        {
+          "name": "PageStatusFormat",
+          "type": "string",
+          "default": "\u0022Page {0} of {1}\u0022",
+          "description": "Pager status format; {0} page, {1} page count.",
+          "required": false
+        },
+        {
+          "name": "ItemCountSingularFormat",
+          "type": "string",
+          "default": "\u0022{0} item\u0022",
+          "description": "Row-count format for exactly one row; {0} count.",
+          "required": false
+        },
+        {
+          "name": "ItemCountPluralFormat",
+          "type": "string",
+          "default": "\u0022{0} items\u0022",
+          "description": "Row-count format for zero or several rows; {0} count.",
+          "required": false
+        },
+        {
+          "name": "ResizeColumnLabelFormat",
+          "type": "string",
+          "default": "\u0022Resize {0}\u0022",
+          "description": "Accessible label format of a resize handle; {0} is the column title.",
+          "required": false
+        },
+        {
+          "name": "FilterColumnLabelFormat",
+          "type": "string",
+          "default": "\u0022Filter {0}\u0022",
+          "description": "Accessible label format of a filter trigger; {0} is the column title.",
+          "required": false
+        },
+        {
+          "name": "FilterSelectAllLabel",
+          "type": "string",
+          "default": "\u0022(Select all)\u0022",
+          "description": "Label of the select-all checkbox in a column filter menu.",
+          "required": false
+        },
+        {
+          "name": "FilterSearchPlaceholder",
+          "type": "string",
+          "default": "\u0022Search values\u2026\u0022",
+          "description": "Placeholder of the search box in a column filter menu.",
+          "required": false
+        },
+        {
+          "name": "FilterApplyText",
+          "type": "string",
+          "default": "\u0022Apply\u0022",
+          "description": "Label of the apply button in a column filter menu.",
+          "required": false
+        },
+        {
+          "name": "FilterClearText",
+          "type": "string",
+          "default": "\u0022Clear\u0022",
+          "description": "Label of the clear button in a column filter menu.",
+          "required": false
+        },
+        {
+          "name": "FilterBlanksText",
+          "type": "string",
+          "default": "\u0022(Blanks)\u0022",
+          "description": "Text shown for blank cell values in a column filter menu.",
+          "required": false
+        },
+        {
+          "name": "MaxFilterValues",
+          "type": "int",
+          "default": "500",
+          "description": "Maximum distinct values rendered in a column filter menu; the search narrows the full cached list.",
+          "required": false
+        },
+        {
+          "name": "FilterTruncatedFormat",
+          "type": "string",
+          "default": "\u0022Showing first {0} values\u0022",
+          "description": "Truncation note format in a column filter menu; {0} is the number of values shown.",
+          "required": false
+        }
+      ],
+      "example": "\u003CDataGrid Items=\u0022people\u0022 Filterable=\u0022true\u0022 PageSize=\u002210\u0022\u003E\u003CDataGridColumn Title=\u0022Name\u0022 Value=\u0022@(p =\u003E p.Name)\u0022 /\u003E\u003C/DataGrid\u003E"
+    },
+    {
+      "name": "DataGridColumn",
+      "category": "Data display",
+      "description": "A column definition; must be used inside a DataGrid. TItem/TValue are inferred from the Value selector.",
+      "parameters": [
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "The column header text.",
+          "required": false
+        },
+        {
+          "name": "Key",
+          "type": "string?",
+          "description": "Stable sort key sent to an ItemsProvider; defaults to Title.",
+          "required": false
+        },
+        {
+          "name": "Value",
+          "type": "Func\u003CTItem, TValue\u003E",
+          "description": "Selects the cell value; drives display and sorting.",
+          "required": true
+        },
+        {
+          "name": "Format",
+          "type": "string?",
+          "description": "Format string applied to IFormattable values.",
+          "required": false
+        },
+        {
+          "name": "Sortable",
+          "type": "bool",
+          "default": "true",
+          "description": "Whether the column is sortable.",
+          "required": false
+        },
+        {
+          "name": "Resizable",
+          "type": "bool",
+          "default": "false",
+          "description": "Whether the user can resize this column (grid ResizableColumns enables all).",
+          "required": false
+        },
+        {
+          "name": "Reorderable",
+          "type": "bool",
+          "default": "false",
+          "description": "Whether the user can reorder this column (grid ReorderableColumns enables all).",
+          "required": false
+        },
+        {
+          "name": "Filterable",
+          "type": "bool",
+          "default": "false",
+          "description": "Whether this column shows an Excel-like value filter menu (in-memory grids only).",
+          "required": false
+        },
+        {
+          "name": "Pinned",
+          "type": "DataGridPinPosition",
+          "default": "DataGridPinPosition.None",
+          "description": "Where the column is initially frozen: None, Left or Right.",
+          "required": false
+        },
+        {
+          "name": "MinWidth",
+          "type": "double?",
+          "description": "Minimum pixel width the column may be resized to; defaults to the grid minimum (48).",
+          "required": false
+        },
+        {
+          "name": "Width",
+          "type": "double?",
+          "description": "Initial explicit pixel width, or null for auto width.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment\u003CTItem\u003E",
+          "description": "Custom cell template replacing the value text.",
+          "required": false
+        }
+      ],
+      "example": "\u003CDataGridColumn Title=\u0022Name\u0022 Value=\u0022@(p =\u003E p.Name)\u0022 /\u003E"
+    },
+    {
+      "name": "Alert",
+      "category": "Feedback",
+      "description": "Inline callout with semantic variants, icon and optional dismiss.",
+      "parameters": [
+        {
+          "name": "Variant",
+          "type": "AlertVariant",
+          "default": "AlertVariant.Info",
+          "description": "Semantic style.",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Optional bold title above the body.",
+          "required": false
+        },
+        {
+          "name": "Dismissible",
+          "type": "bool",
+          "default": "false",
+          "description": "Shows a close button.",
+          "required": false
+        },
+        {
+          "name": "Visible",
+          "type": "bool",
+          "default": "true",
+          "description": "Visibility (use @bind-Visible).",
+          "required": false
+        },
+        {
+          "name": "OnDismiss",
+          "type": "EventCallback",
+          "description": "Raised when the close button dismisses the alert.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Alert body.",
+          "required": false
+        }
+      ],
+      "example": "\u003CAlert Variant=\u0022AlertVariant.Success\u0022 Title=\u0022Saved\u0022\u003EYour changes are safe.\u003C/Alert\u003E"
+    },
+    {
+      "name": "Spinner",
+      "category": "Feedback",
+      "description": "Accessible, CSS-only loading indicator.",
+      "parameters": [
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Spinner size.",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\u0022Loading\u0022",
+          "description": "Accessible label.",
+          "required": false
+        },
+        {
+          "name": "Decorative",
+          "type": "bool",
+          "default": "false",
+          "description": "Hides the spinner from assistive tech.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSpinner Label=\u0022Loading users\u0022 /\u003E"
+    },
+    {
+      "name": "ToastHost",
+      "category": "Feedback",
+      "description": "Renders toasts from IToastService; place once at the app root.",
+      "parameters": [
+        {
+          "name": "MaxVisible",
+          "type": "int",
+          "default": "5",
+          "description": "Maximum toasts shown at once; extras queue.",
+          "required": false
+        }
+      ],
+      "example": "\u003CToastHost MaxVisible=\u00223\u0022 /\u003E"
+    },
+    {
+      "name": "FormField",
+      "category": "Forms",
+      "description": "Accessible field wrapper: label, hint and error message around a control.",
+      "parameters": [
+        {
+          "name": "Label",
+          "type": "string?",
+          "description": "The field label text.",
+          "required": false
+        },
+        {
+          "name": "For",
+          "type": "string?",
+          "description": "The id of the labelled control.",
+          "required": false
+        },
+        {
+          "name": "Hint",
+          "type": "string?",
+          "description": "Helper text shown when there is no error.",
+          "required": false
+        },
+        {
+          "name": "Error",
+          "type": "string?",
+          "description": "Error message; replaces the hint.",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders a required asterisk.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The wrapped control.",
+          "required": false
+        }
+      ],
+      "example": "\u003CFormField Label=\u0022Email\u0022 For=\u0022email\u0022\u003E\u003CInput Id=\u0022email\u0022 /\u003E\u003C/FormField\u003E"
+    },
+    {
+      "name": "Radio",
+      "category": "Forms",
+      "description": "A single radio option; must be used inside a RadioGroup.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "TValue?",
+          "description": "The value this radio represents.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables this radio.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Label content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CRadio Value=\u0022@(\u0022pro\u0022)\u0022\u003EPro\u003C/Radio\u003E"
+    },
+    {
+      "name": "Tab",
+      "category": "Navigation",
+      "description": "A single tab definition; must be used inside Tabs.",
+      "parameters": [
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "The tab label shown in the tab strip.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the tab.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The panel content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CTab Title=\u0022One\u0022\u003EPanel content\u003C/Tab\u003E"
+    },
+    {
+      "name": "AccordionItem",
+      "category": "Disclosure",
+      "description": "A single accordion section; must be used inside an Accordion.",
+      "parameters": [
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "The header text.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the section.",
+          "required": false
+        },
+        {
+          "name": "InitiallyOpen",
+          "type": "bool",
+          "default": "false",
+          "description": "Starts expanded.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The section body.",
+          "required": false
+        }
+      ],
+      "example": "\u003CAccordionItem Title=\u0022Question\u0022\u003EAnswer\u003C/AccordionItem\u003E"
+    },
+    {
+      "name": "BreadcrumbItem",
+      "category": "Navigation",
+      "description": "One breadcrumb entry; a link with Href, plain text otherwise.",
+      "parameters": [
+        {
+          "name": "Href",
+          "type": "string?",
+          "description": "The link target.",
+          "required": false
+        },
+        {
+          "name": "Current",
+          "type": "bool",
+          "default": "false",
+          "description": "Marks the current page (aria-current).",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The item content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CBreadcrumbItem Href=\u0022/\u0022\u003EHome\u003C/BreadcrumbItem\u003E"
+    },
+    {
+      "name": "MenuItem",
+      "category": "Menus",
+      "description": "One command in a DropdownMenu (role=\u0022menuitem\u0022).",
+      "parameters": [
+        {
+          "name": "OnClick",
+          "type": "EventCallback",
+          "description": "Activation handler; the menu closes afterwards.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Makes the item inert but still focusable.",
+          "required": false
+        },
+        {
+          "name": "Destructive",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies danger styling.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The item content.",
+          "required": false
+        }
+      ],
+      "example": "\u003CMenuItem OnClick=\u0022Rename\u0022\u003ERename\u003C/MenuItem\u003E"
+    },
+    {
+      "name": "MenuSeparator",
+      "category": "Menus",
+      "description": "Decorative divider between groups of menu items.",
+      "parameters": [
+        {
+          "name": "Class",
+          "type": "string?",
+          "description": "Extra CSS classes.",
+          "required": false
+        }
+      ],
+      "example": "\u003CMenuSeparator /\u003E"
+    },
+    {
+      "name": "Slider",
+      "category": "Forms",
+      "description": "Accessible single-thumb slider (role=\u0022slider\u0022) with keyboard, click and drag; two-way bound.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "double",
+          "description": "Current value (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Min",
+          "type": "double",
+          "default": "0",
+          "description": "Minimum value.",
+          "required": false
+        },
+        {
+          "name": "Max",
+          "type": "double",
+          "default": "100",
+          "description": "Maximum value.",
+          "required": false
+        },
+        {
+          "name": "Step",
+          "type": "double",
+          "default": "1",
+          "description": "Step the value snaps to.",
+          "required": false
+        },
+        {
+          "name": "LargeStep",
+          "type": "double",
+          "default": "0",
+          "description": "PageUp/PageDown increment; 0 means ten steps.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the slider.",
+          "required": false
+        },
+        {
+          "name": "Orientation",
+          "type": "Orientation",
+          "default": "Orientation.Horizontal",
+          "description": "The axis.",
+          "required": false
+        },
+        {
+          "name": "ValueFormat",
+          "type": "Func\u003Cdouble, string\u003E?",
+          "description": "Formats the value for aria-valuetext/tooltip.",
+          "required": false
+        },
+        {
+          "name": "AriaLabel",
+          "type": "string?",
+          "description": "Accessible label for the thumb.",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id of the thumb (defaults to FormField\u0027s control id).",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders aria-required.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSlider @bind-Value=\u0022volume\u0022 Min=\u00220\u0022 Max=\u0022100\u0022 Step=\u00225\u0022 AriaLabel=\u0022Volume\u0022 /\u003E"
+    },
+    {
+      "name": "RangeSlider",
+      "category": "Forms",
+      "description": "Accessible two-thumb range slider (role=\u0022slider\u0022 per thumb); the thumbs cannot cross.",
+      "parameters": [
+        {
+          "name": "LowValue",
+          "type": "double",
+          "description": "Lower bound (use @bind-LowValue).",
+          "required": false
+        },
+        {
+          "name": "HighValue",
+          "type": "double",
+          "default": "100",
+          "description": "Upper bound (use @bind-HighValue).",
+          "required": false
+        },
+        {
+          "name": "Min",
+          "type": "double",
+          "default": "0",
+          "description": "Minimum value.",
+          "required": false
+        },
+        {
+          "name": "Max",
+          "type": "double",
+          "default": "100",
+          "description": "Maximum value.",
+          "required": false
+        },
+        {
+          "name": "Step",
+          "type": "double",
+          "default": "1",
+          "description": "Step each thumb snaps to.",
+          "required": false
+        },
+        {
+          "name": "LargeStep",
+          "type": "double",
+          "default": "0",
+          "description": "PageUp/PageDown increment; 0 means ten steps.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the slider.",
+          "required": false
+        },
+        {
+          "name": "Orientation",
+          "type": "Orientation",
+          "default": "Orientation.Horizontal",
+          "description": "The axis.",
+          "required": false
+        },
+        {
+          "name": "ValueFormat",
+          "type": "Func\u003Cdouble, string\u003E?",
+          "description": "Formats each value for aria-valuetext/tooltip.",
+          "required": false
+        },
+        {
+          "name": "AriaLabel",
+          "type": "string?",
+          "description": "Accessible base label; thumbs announce \u0022{label} minimum/maximum\u0022.",
+          "required": false
+        },
+        {
+          "name": "Id",
+          "type": "string?",
+          "description": "The id of the lower thumb (defaults to FormField\u0027s control id).",
+          "required": false
+        },
+        {
+          "name": "Required",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders aria-required on the lower thumb.",
+          "required": false
+        },
+        {
+          "name": "Invalid",
+          "type": "bool",
+          "default": "false",
+          "description": "Applies the error state.",
+          "required": false
+        }
+      ],
+      "example": "\u003CRangeSlider @bind-LowValue=\u0022min\u0022 @bind-HighValue=\u0022max\u0022 Min=\u00220\u0022 Max=\u00221000\u0022 Step=\u002250\u0022 AriaLabel=\u0022Price\u0022 /\u003E"
+    },
+    {
+      "name": "Toggle",
+      "category": "Forms",
+      "description": "A single two-state toggle button (aria-pressed), distinct from Switch; two-way bound.",
+      "parameters": [
+        {
+          "name": "Pressed",
+          "type": "bool",
+          "description": "Pressed state (use @bind-Pressed).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the toggle.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Button content (text or icon).",
+          "required": false
+        }
+      ],
+      "example": "\u003CToggle @bind-Pressed=\u0022bold\u0022 aria-label=\u0022Bold\u0022\u003E\u003CIcon Name=\u0022@IconNames.Bold\u0022 /\u003E\u003C/Toggle\u003E"
+    },
+    {
+      "name": "ToggleGroup",
+      "category": "Forms",
+      "description": "Segmented control / toggle group; a radiogroup single-select (@bind-Value) or a multi-select group (@bind-Values). Declare \u003CToggleGroupItem\u003E children.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "TValue?",
+          "description": "Selected value in single-select mode (use @bind-Value).",
+          "required": false
+        },
+        {
+          "name": "Values",
+          "type": "IReadOnlyCollection\u003CTValue\u003E?",
+          "description": "Selected values in multi-select mode (use @bind-Values).",
+          "required": false
+        },
+        {
+          "name": "Multiple",
+          "type": "bool",
+          "default": "false",
+          "description": "Allows several items pressed at once (role=\u0022group\u0022).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables every item.",
+          "required": false
+        },
+        {
+          "name": "Orientation",
+          "type": "Orientation",
+          "default": "Orientation.Horizontal",
+          "description": "The axis.",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string?",
+          "description": "Accessible group label (aria-label).",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CToggleGroupItem\u003E children.",
+          "required": false
+        }
+      ],
+      "example": "\u003CToggleGroup TValue=\u0022string\u0022 @bind-Value=\u0022view\u0022 Label=\u0022View\u0022\u003E\u003CToggleGroupItem Value=\u0022@(\u0022list\u0022)\u0022\u003EList\u003C/ToggleGroupItem\u003E\u003CToggleGroupItem Value=\u0022@(\u0022grid\u0022)\u0022\u003EGrid\u003C/ToggleGroupItem\u003E\u003C/ToggleGroup\u003E"
+    },
+    {
+      "name": "ToggleGroupItem",
+      "category": "Forms",
+      "description": "One item in a ToggleGroup (a radio or an aria-pressed button); must be used inside a ToggleGroup.",
+      "parameters": [
+        {
+          "name": "Value",
+          "type": "TValue?",
+          "description": "The value this item represents.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables this item.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Item content (text or icon).",
+          "required": false
+        }
+      ],
+      "example": "\u003CToggleGroupItem Value=\u0022@(\u0022grid\u0022)\u0022\u003EGrid\u003C/ToggleGroupItem\u003E"
+    },
+    {
+      "name": "Collapsible",
+      "category": "Disclosure",
+      "description": "A single accessible disclosure: a trigger button over an animated region; two-way bound with @bind-Open.",
+      "parameters": [
+        {
+          "name": "Open",
+          "type": "bool",
+          "description": "Whether the region is expanded (use @bind-Open).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the trigger.",
+          "required": false
+        },
+        {
+          "name": "Native",
+          "type": "bool",
+          "default": "false",
+          "description": "Render as a native \u003Cdetails\u003E/\u003Csummary\u003E disclosure (zero-JS, works under static SSR); the open state is then uncontrolled.",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Trigger label used when TriggerContent is not set.",
+          "required": false
+        },
+        {
+          "name": "TriggerContent",
+          "type": "RenderFragment",
+          "description": "Custom trigger content (wins over Title).",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The collapsible body.",
+          "required": false
+        }
+      ],
+      "example": "\u003CCollapsible Title=\u0022Details\u0022 @bind-Open=\u0022open\u0022\u003EHidden content\u003C/Collapsible\u003E"
+    },
+    {
+      "name": "Pagination",
+      "category": "Navigation",
+      "description": "Standalone accessible pager: a nav landmark of page buttons with ellipsis and first/prev/next/last; two-way bound with @bind-Page.",
+      "parameters": [
+        {
+          "name": "Page",
+          "type": "int",
+          "default": "1",
+          "description": "Current 1-based page (use @bind-Page).",
+          "required": false
+        },
+        {
+          "name": "TotalPages",
+          "type": "int",
+          "default": "1",
+          "description": "Total pages; ignored when TotalItems is set.",
+          "required": false
+        },
+        {
+          "name": "TotalItems",
+          "type": "int?",
+          "description": "Total items; the page count is ceil(TotalItems / PageSize).",
+          "required": false
+        },
+        {
+          "name": "PageSize",
+          "type": "int",
+          "default": "10",
+          "description": "Items per page, used with TotalItems.",
+          "required": false
+        },
+        {
+          "name": "SiblingCount",
+          "type": "int",
+          "default": "1",
+          "description": "Page numbers shown on each side of the current page.",
+          "required": false
+        },
+        {
+          "name": "ShowFirstLast",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows the jump-to-first/last buttons.",
+          "required": false
+        },
+        {
+          "name": "HrefBuilder",
+          "type": "Func\u003Cint, string\u003E?",
+          "description": "When set, renders page controls as real \u003Ca href\u003E links (zero-JS, works under static SSR) instead of buttons; PageChanged is not raised in this mode.",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\u0022Pagination\u0022",
+          "description": "Accessible label of the nav landmark.",
+          "required": false
+        },
+        {
+          "name": "PrevLabel",
+          "type": "string",
+          "default": "\u0022Previous page\u0022",
+          "description": "Accessible label of the previous-page button.",
+          "required": false
+        },
+        {
+          "name": "NextLabel",
+          "type": "string",
+          "default": "\u0022Next page\u0022",
+          "description": "Accessible label of the next-page button.",
+          "required": false
+        },
+        {
+          "name": "FirstLabel",
+          "type": "string",
+          "default": "\u0022First page\u0022",
+          "description": "Accessible label of the first-page button.",
+          "required": false
+        },
+        {
+          "name": "LastLabel",
+          "type": "string",
+          "default": "\u0022Last page\u0022",
+          "description": "Accessible label of the last-page button.",
+          "required": false
+        },
+        {
+          "name": "PageLabelFormat",
+          "type": "string",
+          "default": "\u0022Page {0}\u0022",
+          "description": "Accessible label format per page; {0} is the page number.",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Disables the whole pager.",
+          "required": false
+        }
+      ],
+      "example": "\u003CPagination @bind-Page=\u0022page\u0022 TotalItems=\u0022240\u0022 PageSize=\u002210\u0022 /\u003E"
+    },
+    {
+      "name": "Drawer",
+      "category": "Overlay",
+      "description": "Edge-anchored modal panel (Sheet) rendered through the overlay portal; slides in from a logical side, with an optional non-modal slide-over mode. Escape/backdrop to close.",
+      "parameters": [
+        {
+          "name": "Open",
+          "type": "bool",
+          "description": "Open state (use @bind-Open).",
+          "required": false
+        },
+        {
+          "name": "Side",
+          "type": "DrawerSide",
+          "default": "DrawerSide.End",
+          "description": "The edge the drawer is anchored to (Start/End are RTL-aware).",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Panel width (Start/End) or height (Top/Bottom).",
+          "required": false
+        },
+        {
+          "name": "Title",
+          "type": "string?",
+          "description": "Heading and accessible label.",
+          "required": false
+        },
+        {
+          "name": "Modal",
+          "type": "bool",
+          "default": "true",
+          "description": "Renders a backdrop, traps focus and locks scroll; false is a non-modal slide-over.",
+          "required": false
+        },
+        {
+          "name": "CloseOnBackdrop",
+          "type": "bool",
+          "default": "true",
+          "description": "Close when the backdrop is clicked (modal only).",
+          "required": false
+        },
+        {
+          "name": "CloseOnEscape",
+          "type": "bool",
+          "default": "true",
+          "description": "Close when Escape is pressed.",
+          "required": false
+        },
+        {
+          "name": "CloseLabel",
+          "type": "string",
+          "default": "\u0022Close\u0022",
+          "description": "Accessible label of the close button.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Drawer body.",
+          "required": false
+        },
+        {
+          "name": "Footer",
+          "type": "RenderFragment",
+          "description": "Footer actions.",
+          "required": false
+        }
+      ],
+      "example": "\u003CDrawer @bind-Open=\u0022open\u0022 Side=\u0022DrawerSide.End\u0022 Title=\u0022Filters\u0022\u003E...\u003C/Drawer\u003E"
+    },
+    {
+      "name": "Sidebar",
+      "category": "Navigation",
+      "description": "Collapsible application navigation landmark (a \u003Cnav\u003E) with a mini icon-rail mode; declare \u003CSidebarItem\u003E and \u003CSidebarGroup\u003E children. For a mobile off-canvas pattern, place it inside a Drawer.",
+      "parameters": [
+        {
+          "name": "Collapsed",
+          "type": "bool",
+          "description": "Whether the sidebar is collapsed to its icon rail (use @bind-Collapsed).",
+          "required": false
+        },
+        {
+          "name": "Collapsible",
+          "type": "bool",
+          "default": "true",
+          "description": "Shows the built-in collapse toggle button.",
+          "required": false
+        },
+        {
+          "name": "Side",
+          "type": "SidebarSide",
+          "default": "SidebarSide.Start",
+          "description": "Which edge the sidebar sits on (RTL-aware).",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\u0022Main\u0022",
+          "description": "Accessible label for the nav landmark.",
+          "required": false
+        },
+        {
+          "name": "ToggleLabel",
+          "type": "string",
+          "default": "\u0022Toggle sidebar\u0022",
+          "description": "Accessible label of the collapse toggle button.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The \u003CSidebarItem\u003E and \u003CSidebarGroup\u003E children.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSidebar @bind-Collapsed=\u0022collapsed\u0022 Label=\u0022Main\u0022\u003E\u003CSidebarItem Href=\u0022/\u0022 Icon=\u0022@IconNames.Home\u0022 Label=\u0022Home\u0022 Active=\u0022true\u0022 /\u003E\u003C/Sidebar\u003E"
+    },
+    {
+      "name": "SidebarItem",
+      "category": "Navigation",
+      "description": "A navigation entry inside a Sidebar: an \u003Ca href\u003E (aria-current when Active) or an inert span when Disabled. The label stays accessible when the sidebar is collapsed.",
+      "parameters": [
+        {
+          "name": "Href",
+          "type": "string?",
+          "description": "The link target.",
+          "required": false
+        },
+        {
+          "name": "Icon",
+          "type": "string?",
+          "description": "Icon name (IconNames) shown before the label.",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string?",
+          "description": "The link label; kept visually-hidden (still read) when collapsed.",
+          "required": false
+        },
+        {
+          "name": "Active",
+          "type": "bool",
+          "default": "false",
+          "description": "Marks the current page (aria-current=\u0022page\u0022).",
+          "required": false
+        },
+        {
+          "name": "Disabled",
+          "type": "bool",
+          "default": "false",
+          "description": "Renders an inert, non-focusable item.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "Custom item content, replacing the label text.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSidebarItem Href=\u0022/settings\u0022 Icon=\u0022@IconNames.Settings\u0022 Label=\u0022Settings\u0022 /\u003E"
+    },
+    {
+      "name": "SidebarGroup",
+      "category": "Navigation",
+      "description": "A collapsible section within a Sidebar (the Collapsible disclosure pattern); its items always show when the sidebar is collapsed to icons.",
+      "parameters": [
+        {
+          "name": "Open",
+          "type": "bool",
+          "default": "true",
+          "description": "Whether the section is expanded (use @bind-Open).",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string?",
+          "description": "The group heading text.",
+          "required": false
+        },
+        {
+          "name": "Icon",
+          "type": "string?",
+          "description": "Icon name (IconNames) shown before the heading.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The nested \u003CSidebarItem\u003E children.",
+          "required": false
+        }
+      ],
+      "example": "\u003CSidebarGroup Label=\u0022Workspace\u0022 @bind-Open=\u0022open\u0022\u003E\u003CSidebarItem Href=\u0022/team\u0022 Label=\u0022Team\u0022 /\u003E\u003C/SidebarGroup\u003E"
+    },
+    {
+      "name": "CommandPalette",
+      "category": "Overlay",
+      "description": "Modal command menu (\u2318K) rendered through the overlay portal: a search combobox filtering a grouped listbox, driven by aria-activedescendant, with a configurable global Ctrl/Cmd hotkey. Pass a list of CommandItem.",
+      "parameters": [
+        {
+          "name": "Open",
+          "type": "bool",
+          "description": "Open state (use @bind-Open).",
+          "required": false
+        },
+        {
+          "name": "Items",
+          "type": "IReadOnlyList\u003CCommandItem\u003E",
+          "description": "The available commands (Label, Action, optional Group/Icon/Keywords).",
+          "required": false
+        },
+        {
+          "name": "Placeholder",
+          "type": "string",
+          "default": "\u0022Type a command or search\u2026\u0022",
+          "description": "Search input placeholder.",
+          "required": false
+        },
+        {
+          "name": "EmptyText",
+          "type": "string",
+          "default": "\u0022No results\u0022",
+          "description": "Text shown when no command matches.",
+          "required": false
+        },
+        {
+          "name": "Label",
+          "type": "string",
+          "default": "\u0022Command palette\u0022",
+          "description": "Accessible label for the palette dialog.",
+          "required": false
+        },
+        {
+          "name": "HotKey",
+          "type": "string",
+          "default": "\u0022k\u0022",
+          "description": "The character of the global hotkey (with Ctrl/Cmd).",
+          "required": false
+        },
+        {
+          "name": "EnableHotKey",
+          "type": "bool",
+          "default": "true",
+          "description": "Registers the global Ctrl/Cmd\u002BHotKey shortcut.",
+          "required": false
+        }
+      ],
+      "example": "\u003CCommandPalette @bind-Open=\u0022open\u0022 Items=\u0022commands\u0022 /\u003E"
+    },
+    {
+      "name": "Table",
+      "category": "Data display",
+      "description": "Styled semantic table primitive (not the DataGrid); wrap native thead/tbody markup as ChildContent.",
+      "parameters": [
+        {
+          "name": "Striped",
+          "type": "bool",
+          "default": "false",
+          "description": "Shades alternate body rows.",
+          "required": false
+        },
+        {
+          "name": "Hoverable",
+          "type": "bool",
+          "default": "false",
+          "description": "Highlights the hovered row.",
+          "required": false
+        },
+        {
+          "name": "StickyHeader",
+          "type": "bool",
+          "default": "false",
+          "description": "Pins the thead while the container scrolls (pair with MaxHeight).",
+          "required": false
+        },
+        {
+          "name": "Caption",
+          "type": "string?",
+          "description": "Optional table caption.",
+          "required": false
+        },
+        {
+          "name": "MaxHeight",
+          "type": "string?",
+          "description": "CSS max-height of the scroll container (enables the sticky header).",
+          "required": false
+        },
+        {
+          "name": "Size",
+          "type": "Size",
+          "default": "Size.Medium",
+          "description": "Row density.",
+          "required": false
+        },
+        {
+          "name": "ChildContent",
+          "type": "RenderFragment",
+          "description": "The table markup (thead, tbody, rows, cells).",
+          "required": false
+        }
+      ],
+      "example": "\u003CTable Striped=\u0022true\u0022 Hoverable=\u0022true\u0022 Caption=\u0022Users\u0022\u003E\u003Cthead\u003E...\u003C/thead\u003E\u003Ctbody\u003E...\u003C/tbody\u003E\u003C/Table\u003E"
+    }
+  ]
+}

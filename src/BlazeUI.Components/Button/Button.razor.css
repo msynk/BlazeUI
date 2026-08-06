@@ -80,11 +80,11 @@
     background-color: var(--blaze-color-surface);
 }
 
-.blaze-btn--destructive {
+.blaze-btn--danger {
     background-color: var(--blaze-color-danger);
     color: var(--blaze-color-danger-contrast);
 }
 
-.blaze-btn--destructive:hover:not(:disabled) {
+.blaze-btn--danger:hover:not(:disabled) {
     background-color: var(--blaze-color-danger-hover);
 }

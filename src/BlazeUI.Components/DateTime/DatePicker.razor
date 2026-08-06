@@ -1,0 +1,430 @@
+@namespace BlazeUI.Components
+@using System.Globalization
+@using BlazeUI.Core.Dismiss
+@using BlazeUI.Core.Positioning
+@implements IAsyncDisposable
+@implements IOutsideClickListener
+@inject IAnchoredPositioner Positioner
+@inject IOutsideClickDetector OutsideClicks
+
+@* A text input paired with a calendar toggle button that opens a role="dialog"
+   popup hosting a <Calendar>, anchored under the field by the Core positioner and
+   light-dismissed by Escape (focus returns to the input) or an outside click.
+   The input accepts a typed date parsed against the culture's short-date pattern:
+   a valid parse updates Value and re-centers the calendar; invalid text sets
+   aria-invalid without throwing. Selecting a day fills the input and (by default)
+   closes the popup, restoring focus to the input. Inside a FormField it picks up
+   id/aria-describedby/required/invalid from the cascaded FormFieldContext.
+
+   The open/positioner/outside-click lifecycle reuses the exact interop-race guard
+   from Popover/Combobox: _openGeneration invalidates any setup still in flight for
+   old popup DOM, _setupGeneration ensures one setup per open, and _disposed makes a
+   late setup tear down instead of storing leaked handles. *@
+
+<div class="blaze-datepicker @Class">
+    <div class="blaze-datepicker__field" @ref="_anchor">
+        <input type="text"
+               class="@InputCssClass"
+               id="@EffectiveId"
+               value="@_text"
+               placeholder="@EffectivePlaceholder"
+               disabled="@Disabled"
+               required="@EffectiveRequired"
+               autocomplete="off"
+               aria-required="@(EffectiveRequired ? "true" : null)"
+               aria-invalid="@(ShowInvalid ? "true" : null)"
+               aria-describedby="@Field?.DescribedBy"
+               @ref="_input"
+               @oninput="OnInputAsync"
+               @onkeydown="OnInputKeyDownAsync"
+               @onkeydown:stopPropagation="_open" />
+
+        @if (Clearable && !Disabled && (_text.Length > 0 || _current is not null))
+        {
+            <button type="button"
+                    class="blaze-datepicker__clear"
+                    aria-label="@ClearLabel"
+                    tabindex="-1"
+                    @onclick="ClearAsync">
+                <Icon Name="@IconNames.X" />
+            </button>
+        }
+
+        <button type="button"
+                class="blaze-datepicker__toggle"
+                aria-haspopup="dialog"
+                aria-expanded="@(_open ? "true" : "false")"
+                aria-label="@ToggleLabel"
+                disabled="@Disabled"
+                @ref="_toggle"
+                @onclick="ToggleAsync">
+            <Icon Name="@IconNames.Calendar" />
+        </button>
+    </div>
+
+    @if (_open)
+    {
+        @* stopPropagation keeps the popup's Escape local so it does not also close
+           an ancestor Dialog. *@
+        <div class="blaze-datepicker__popup"
+             role="dialog"
+             aria-modal="false"
+             aria-label="@DialogLabel"
+             @ref="_popup"
+             @onkeydown="OnPopupKeyDownAsync"
+             @onkeydown:stopPropagation="true">
+            <Calendar @ref="_calendar"
+                      Value="_current"
+                      ValueChanged="OnCalendarValueChangedAsync"
+                      OnSelected="OnCalendarSelectedAsync"
+                      Min="Min"
+                      Max="Max"
+                      DisabledDates="DisabledDates"
+                      Culture="_culture"
+                      FirstDayOfWeek="FirstDayOfWeek" />
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
+    /// <summary>The selected date. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public DateOnly? Value { get; set; }
+
+    /// <summary>Raised when the selected date changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+
+    /// <summary>The earliest selectable date (inclusive).</summary>
+    [Parameter] public DateOnly? Min { get; set; }
+
+    /// <summary>The latest selectable date (inclusive).</summary>
+    [Parameter] public DateOnly? Max { get; set; }
+
+    /// <summary>Predicate marking individual dates as disabled (non-selectable) in the calendar.</summary>
+    [Parameter] public Func<DateOnly, bool>? DisabledDates { get; set; }
+
+    /// <summary>The culture used for parsing, formatting and calendar names. Defaults to <see cref="CultureInfo.CurrentCulture"/>.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    /// <summary>Overrides the calendar's first day of week; when <see langword="null"/> it comes from <see cref="Culture"/>.</summary>
+    [Parameter] public DayOfWeek? FirstDayOfWeek { get; set; }
+
+    /// <summary>Placeholder text; defaults to the culture's short-date pattern (e.g. <c>MM/dd/yyyy</c>).</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>The element <c>id</c>. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Disables the input and toggle.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Applies the invalid visual state and sets <c>aria-invalid</c>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>Marks the field as required (renders <c>required</c> and <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Whether to show a clear button that resets the value. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool Clearable { get; set; } = true;
+
+    /// <summary>Whether selecting a day closes the popup. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool CloseOnSelect { get; set; } = true;
+
+    /// <summary>Accessible label of the calendar toggle button. Defaults to <c>"Choose date"</c>.</summary>
+    [Parameter] public string ToggleLabel { get; set; } = "Choose date";
+
+    /// <summary>Accessible label of the clear button. Defaults to <c>"Clear date"</c>.</summary>
+    [Parameter] public string ClearLabel { get; set; } = "Clear date";
+
+    /// <summary>Accessible label of the calendar dialog. Defaults to <c>"Choose date"</c>.</summary>
+    [Parameter] public string DialogLabel { get; set; } = "Choose date";
+
+    /// <summary>Extra CSS classes appended to the date picker wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private const double AnchorOffset = 4;
+
+    private CultureInfo _culture = CultureInfo.CurrentCulture;
+
+    private ElementReference _anchor;
+    private ElementReference _input;
+    private ElementReference _toggle;
+    private ElementReference _popup;
+    private Calendar? _calendar;
+
+    private bool _open;
+    private string _text = string.Empty;
+    private bool _typedInvalid;
+
+    // The internal selected value (source of truth passed to the Calendar). We
+    // never write back to the Value parameter; changes flow out via ValueChanged
+    // and, under @bind-Value, the parent echoes them back through Value.
+    private DateOnly? _current;
+
+    // Tracks the last externally-applied Value so an external change re-syncs the
+    // input text and _current. Updated only from the parent's Value (never from our
+    // own edits), so an uncontrolled selection is not reverted on parent re-render.
+    private bool _valueSynced;
+    private DateOnly? _lastValue;
+
+    private long _positionHandle;
+    private long _outsideHandle;
+    private bool _disposed;
+
+    private bool _refocusInput;
+    private bool _focusCalendarPending;
+
+    // Interop-setup bookkeeping (mirrors Popover/Combobox): _openGeneration
+    // increments every time the popup closes, invalidating any setup still in
+    // flight for the old popup DOM; _setupGeneration marks the generation a setup
+    // has already started for, so each open runs exactly one setup.
+    private int _openGeneration;
+    private int _setupGeneration = -1;
+
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    private bool ShowInvalid => EffectiveInvalid || _typedInvalid;
+
+    private string InputCssClass
+    {
+        get
+        {
+            var css = InputClasses.Build(Size.Medium, ShowInvalid);
+            return $"{css} blaze-datepicker__input";
+        }
+    }
+
+    private string ShortDatePattern => _culture.DateTimeFormat.ShortDatePattern;
+
+    private string EffectivePlaceholder => Placeholder ?? ShortDatePattern;
+
+    protected override void OnParametersSet()
+    {
+        _culture = Culture ?? CultureInfo.CurrentCulture;
+
+        // Re-sync the input text when Value changes from the outside; our own edits
+        // update _lastValue too, so they never clobber text the user is typing.
+        if (!_valueSynced || !Nullable.Equals(Value, _lastValue))
+        {
+            _valueSynced = true;
+            _lastValue = Value;
+            _current = Value;
+            _text = FormatValue(Value);
+            _typedInvalid = false;
+        }
+    }
+
+    // Whether a well-formed typed date is actually selectable: the same range and
+    // disabled-date rejection the calendar grid applies, so typed entry cannot
+    // bypass Min/Max/DisabledDates.
+    private bool IsAcceptable(DateOnly date)
+        => CalendarMath.IsInRange(date, Min, Max) && DisabledDates?.Invoke(date) != true;
+
+    private string FormatValue(DateOnly? value)
+        => value?.ToString(ShortDatePattern, _culture) ?? string.Empty;
+
+    private bool TryParseDate(string text, out DateOnly date)
+    {
+        if (DateOnly.TryParseExact(text, ShortDatePattern, _culture, DateTimeStyles.None, out date))
+        {
+            return true;
+        }
+
+        return DateOnly.TryParse(text, _culture, DateTimeStyles.None, out date);
+    }
+
+    private async Task OnInputAsync(ChangeEventArgs args)
+    {
+        _text = args.Value?.ToString() ?? string.Empty;
+        await OpenAsync(focusCalendar: false);
+
+        if (string.IsNullOrWhiteSpace(_text))
+        {
+            _typedInvalid = false;
+            await SetValueAsync(null);
+        }
+        else if (TryParseDate(_text, out var date) && IsAcceptable(date))
+        {
+            _typedInvalid = false;
+            await SetValueAsync(date);
+        }
+        else
+        {
+            // Unparseable text, or a well-formed date outside Min/Max or matching
+            // DisabledDates: mark invalid and do not commit.
+            _typedInvalid = true;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task OnInputKeyDownAsync(KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "ArrowDown" when !_open:
+                await OpenAsync(focusCalendar: true);
+                break;
+            case "Escape" when _open:
+                await CloseAsync(refocusInput: true);
+                break;
+        }
+    }
+
+    private async Task OnPopupKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            await CloseAsync(refocusInput: true);
+        }
+    }
+
+    private Task ToggleAsync() => _open ? CloseAsync(refocusInput: true) : OpenAsync(focusCalendar: true);
+
+    private Task OpenAsync(bool focusCalendar)
+    {
+        if (_open)
+        {
+            return Task.CompletedTask;
+        }
+
+        _open = true;
+        _focusCalendarPending = focusCalendar;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task CloseAsync(bool refocusInput)
+    {
+        if (!_open)
+        {
+            return Task.CompletedTask;
+        }
+
+        _open = false;
+        _refocusInput = refocusInput;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task SetValueAsync(DateOnly? value)
+    {
+        if (Nullable.Equals(value, _current))
+        {
+            return;
+        }
+
+        _current = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    private async Task OnCalendarValueChangedAsync(DateOnly? value)
+    {
+        await SetValueAsync(value);
+        _text = FormatValue(value);
+        _typedInvalid = false;
+    }
+
+    private async Task OnCalendarSelectedAsync(DateOnly date)
+    {
+        // Covers re-selecting the current value (Calendar raises OnSelected even
+        // when ValueChanged does not fire).
+        _text = FormatValue(date);
+        _typedInvalid = false;
+        if (CloseOnSelect)
+        {
+            await CloseAsync(refocusInput: true);
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        _text = string.Empty;
+        _typedInvalid = false;
+        await SetValueAsync(null);
+        _refocusInput = true;
+        StateHasChanged();
+    }
+
+    // Outside pointerdown (via IOutsideClickDetector): close without moving focus -
+    // the user is already interacting elsewhere.
+    Task IOutsideClickListener.OnOutsidePointerDownAsync()
+        => InvokeAsync(() => CloseAsync(refocusInput: false));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _positionHandle == 0 && _outsideHandle == 0 && _setupGeneration != _openGeneration)
+        {
+            var generation = _setupGeneration = _openGeneration;
+            var position = await Positioner.StartAsync(_anchor, _popup, "bottom", "start", AnchorOffset);
+            var outside = await OutsideClicks.WatchAsync(this, _anchor, _popup);
+
+            // The popup may have closed (and even reopened against fresh popup DOM)
+            // or the component disposed while interop was in flight; storing the
+            // handles then would leak watchers bound to detached elements. A reopen
+            // bumped _openGeneration and runs its own setup.
+            if (!_disposed && _open && generation == _openGeneration)
+            {
+                _positionHandle = position;
+                _outsideHandle = outside;
+            }
+            else
+            {
+                await Positioner.StopAsync(position);
+                await OutsideClicks.StopAsync(outside);
+            }
+        }
+        else if (!_open)
+        {
+            // Every observed close invalidates any setup still in flight: the popup
+            // DOM it targeted is gone.
+            _openGeneration++;
+            if (_positionHandle != 0 || _outsideHandle != 0)
+            {
+                await TeardownAsync();
+            }
+        }
+
+        if (_open && _focusCalendarPending && _calendar is not null)
+        {
+            _focusCalendarPending = false;
+            await _calendar.FocusAsync();
+        }
+
+        if (!_open && _refocusInput)
+        {
+            _refocusInput = false;
+            await _input.FocusAsync();
+        }
+    }
+
+    private async ValueTask TeardownAsync()
+    {
+        if (_positionHandle != 0)
+        {
+            var handle = _positionHandle;
+            _positionHandle = 0;
+            await Positioner.StopAsync(handle);
+        }
+
+        if (_outsideHandle != 0)
+        {
+            var handle = _outsideHandle;
+            _outsideHandle = 0;
+            await OutsideClicks.StopAsync(handle);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // Marks any in-flight setup stale so it stops (instead of stores) the
+        // interop handles it obtains after this point.
+        _disposed = true;
+        await TeardownAsync();
+    }
+}

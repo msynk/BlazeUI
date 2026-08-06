@@ -1,0 +1,84 @@
+@namespace BlazeUI.Components
+
+@* A collapsible section within a <Sidebar> (the same disclosure pattern as
+   Collapsible): a heading button (aria-expanded/aria-controls) over a region of
+   nested <SidebarItem>s. Two-way bind @@bind-Open. When the sidebar is collapsed
+   to its icon rail the heading is hidden and the items are always shown (as
+   icons), so a mini rail never traps navigation behind a toggle. *@
+
+<div class="blaze-sidebar-group @(RegionOpen ? "is-open" : null) @Class" @attributes="AdditionalAttributes">
+    <button type="button"
+            class="blaze-sidebar-group__trigger @(Open ? "is-open" : null)"
+            id="@TriggerId"
+            aria-expanded="@(Open ? "true" : "false")"
+            aria-controls="@RegionId"
+            @onclick="ToggleAsync">
+        @if (Icon is not null)
+        {
+            <span class="blaze-sidebar-group__icon" aria-hidden="true">
+                <Icon Name="@Icon" />
+            </span>
+        }
+        <span class="blaze-sidebar-group__label">@Label</span>
+        <span class="blaze-sidebar-group__chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="blaze-sidebar-group__region @(RegionOpen ? "is-open" : null)"
+         id="@RegionId"
+         role="region"
+         aria-labelledby="@TriggerId"
+         inert="@(!RegionOpen)">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private Sidebar? Sidebar { get; set; }
+
+    /// <summary>Whether the section is expanded. Use with <c>@bind-Open</c>. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool Open { get; set; } = true;
+
+    /// <summary>Raised when the open state changes (enables <c>@bind-Open</c>).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The group heading text.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Optional icon name (see <see cref="BlazeUI.Icons.IconNames"/>) shown before the heading.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>The nested <see cref="SidebarItem"/> children.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS classes appended to the group.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes are splatted onto the group element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Deterministic, prerender-stable ids (same pattern as Dialog/Drawer): a
+    // process-wide counter, not Guid.NewGuid(), so server prerender and the
+    // interactive re-render agree on the id and hydration does not mismatch.
+    private static long _instanceCounter;
+    private readonly string _baseId = $"blaze-sidebar-group-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private string TriggerId => $"{_baseId}-trigger";
+
+    private string RegionId => $"{_baseId}-region";
+
+    private bool Collapsed => Sidebar?.IsCollapsed == true;
+
+    // In the icon rail the toggle is hidden, so the items must always be present.
+    private bool RegionOpen => Collapsed || Open;
+
+    private Task ToggleAsync() => OpenChanged.HasDelegate
+        ? OpenChanged.InvokeAsync(!Open)
+        : SetUncontrolledAsync(!Open);
+
+    private Task SetUncontrolledAsync(bool value)
+    {
+        Open = value;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+}

@@ -1,0 +1,63 @@
+@namespace BlazeUI.Components
+@typeparam TValue
+@implements IDisposable
+
+@* A single radio option. Wraps a real <input type="radio"> in a <label> so the
+   whole control is clickable and announced correctly (same pattern as
+   Checkbox); the visible dot is CSS. Must be used inside a RadioGroup, which
+   supplies the shared native name and the selected value. *@
+
+<label class="blaze-radio @(IsDisabled ? "is-disabled" : null) @Class">
+    <input type="radio"
+           class="blaze-radio__input"
+           name="@Group.GroupName"
+           checked="@IsChecked"
+           disabled="@IsDisabled"
+           @onchange="OnChangeAsync"
+           @attributes="AdditionalAttributes" />
+    <span class="blaze-radio__control" aria-hidden="true"></span>
+    @if (ChildContent is not null)
+    {
+        <span class="blaze-radio__label">@ChildContent</span>
+    }
+</label>
+
+@code {
+    [CascadingParameter] private RadioGroup<TValue> Group { get; set; } = default!;
+
+    /// <summary>The value this radio represents within the group.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Disables this radio (the group's <c>Disabled</c> also applies).</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Extra CSS classes appended to the control.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The label content shown next to the dot.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>title</c>, <c>data-*</c>, ARIA) are splatted onto the native input.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool IsChecked => Group.IsSelected(Value);
+
+    private bool IsDisabled => Disabled || Group.Disabled;
+
+    protected override void OnInitialized()
+    {
+        if (Group is null)
+        {
+            throw new InvalidOperationException($"{nameof(Radio<TValue>)} must be used inside a {nameof(RadioGroup<TValue>)}.");
+        }
+
+        Group.Register(this);
+    }
+
+    private Task OnChangeAsync()
+        => IsDisabled ? Task.CompletedTask : Group.SelectAsync(Value);
+
+    /// <inheritdoc />
+    public void Dispose() => Group?.Unregister(this);
+}

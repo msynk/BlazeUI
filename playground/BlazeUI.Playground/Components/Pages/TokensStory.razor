@@ -1,0 +1,119 @@
+@page "/tokens"
+
+<PageTitle>Tokens &amp; Theming · BlazeUI Playground</PageTitle>
+
+<h1>Tokens &amp; Theming</h1>
+<p class="muted">
+    Every BlazeUI color and metric is a CSS custom property - never hardcoded - so themes are pure data.
+    The <code>&lt;ThemeProvider&gt;</code> writes a <code>[data-blaze-theme]</code> attribute and the whole
+    tree re-reads these variables. Switch themes in the top bar and watch the swatches below update live.
+</p>
+
+<section class="story">
+    <h2>Semantic colors</h2>
+    <p class="muted">The core palette used by surfaces, text and focus rings.</p>
+    <div class="swatch-grid">
+        @foreach (var token in _colorTokens)
+        {
+            <div class="swatch">
+                <span class="swatch-chip" style="background: var(@token.Var);"></span>
+                <span class="swatch-meta">
+                    <div class="swatch-name">@token.Var</div>
+                    <div class="swatch-note">@token.Note</div>
+                </span>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Categorical chart palette</h2>
+    <p class="muted">Eight distinct hues re-tuned per theme; pair with pattern differentiation for color-blind safety.</p>
+    <div class="swatch-grid">
+        @foreach (var token in _chartTokens)
+        {
+            <div class="swatch">
+                <span class="swatch-chip" style="background: var(@token);"></span>
+                <span class="swatch-meta">
+                    <div class="swatch-name">@token</div>
+                </span>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Radius, motion &amp; typography</h2>
+    <p class="muted">Non-color tokens. Spacing is expressed directly in <code>rem</code>; there is no spacing scale token to override.</p>
+    <table class="token-table">
+        <caption class="sr-only">Non-color design tokens</caption>
+        <thead>
+            <tr>
+                <th scope="col">Token</th>
+                <th scope="col">Default</th>
+                <th scope="col">Purpose</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var token in _metricTokens)
+            {
+                <tr>
+                    <th scope="row"><code>@token.Var</code></th>
+                    <td><code>@token.Default</code></td>
+                    <td>@token.Purpose</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section class="story">
+    <h2>Live radius preview</h2>
+    <div class="row">
+        <span class="swatch-chip" style="border-radius: var(--blaze-radius);"></span>
+        <code>--blaze-radius</code>
+        <span class="swatch-chip" style="border-radius: var(--blaze-radius-sm);"></span>
+        <code>--blaze-radius-sm</code>
+    </div>
+</section>
+
+@code {
+    private readonly (string Var, string Note)[] _colorTokens =
+    [
+        ("--blaze-color-bg", "Page background"),
+        ("--blaze-color-fg", "Primary text"),
+        ("--blaze-color-surface", "Raised surfaces (cards, bars)"),
+        ("--blaze-color-surface-hover", "Surface hover state"),
+        ("--blaze-color-border", "Hairline borders"),
+        ("--blaze-color-muted", "Secondary/muted text"),
+        ("--blaze-color-accent", "Brand accent / primary action"),
+        ("--blaze-color-accent-hover", "Accent hover"),
+        ("--blaze-color-accent-contrast", "Text on accent"),
+        ("--blaze-color-danger", "Destructive action"),
+        ("--blaze-color-danger-hover", "Danger hover"),
+        ("--blaze-color-danger-contrast", "Text on danger"),
+        ("--blaze-color-success", "Success state"),
+        ("--blaze-color-success-contrast", "Text on success"),
+        ("--blaze-color-warning", "Warning state"),
+        ("--blaze-color-warning-contrast", "Text on warning"),
+        ("--blaze-color-popover", "Overlay/popover surface"),
+        ("--blaze-focus-ring", "Focus outline color"),
+    ];
+
+    private readonly string[] _chartTokens =
+    [
+        "--blaze-chart-1", "--blaze-chart-2", "--blaze-chart-3", "--blaze-chart-4",
+        "--blaze-chart-5", "--blaze-chart-6", "--blaze-chart-7", "--blaze-chart-8",
+    ];
+
+    private readonly (string Var, string Default, string Purpose)[] _metricTokens =
+    [
+        ("--blaze-radius", "10px", "Default corner radius (cards, controls)."),
+        ("--blaze-radius-sm", "6px", "Tighter radius for small elements."),
+        ("--blaze-shadow-popover", "0 10px 30px …", "Elevation shadow for overlays."),
+        ("--blaze-font-sans", "system-ui, …", "Base sans-serif font stack."),
+        ("--blaze-motion-duration", "300ms", "Default animation duration (BlazeUI.Motion)."),
+        ("--blaze-motion-delay", "0ms", "Default animation delay (BlazeUI.Motion)."),
+        ("--blaze-datagrid-viewport-height", "24rem", "Virtualized DataGrid scroll viewport height."),
+    ];
+}

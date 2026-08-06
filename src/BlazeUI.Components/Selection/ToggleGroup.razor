@@ -1,0 +1,202 @@
+@namespace BlazeUI.Components
+@typeparam TValue
+
+@* Segmented control / toggle group. Declare <ToggleGroupItem> children. In
+   single-select mode (the default) it is a WAI-ARIA radiogroup: exactly one item
+   is pressed, arrow keys move the selection with roving focus, and you bind the
+   choice with @bind-Value. Set Multiple for an independent multi-toggle group
+   (role="group", each item an aria-pressed button) bound with @bind-Values. *@
+
+<div role="@Role"
+     class="blaze-toggle-group blaze-toggle-group--@OrientationToken @(Disabled ? "is-disabled" : null) @Class"
+     aria-label="@Label"
+     aria-disabled="@(Disabled ? "true" : null)"
+     @onkeydown="OnKeyDownAsync"
+     @attributes="AdditionalAttributes">
+    <CascadingValue Value="this" IsFixed="false">
+        @ChildContent
+    </CascadingValue>
+</div>
+
+@code {
+    /// <summary>The selected value in single-select mode. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Raised when the single-select value changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+    /// <summary>The selected values in multi-select mode. Use with <c>@bind-Values</c>.</summary>
+    [Parameter] public IReadOnlyCollection<TValue>? Values { get; set; }
+
+    /// <summary>Raised when the multi-select values change (enables <c>@bind-Values</c>).</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<TValue>?> ValuesChanged { get; set; }
+
+    /// <summary>Allows several items to be pressed at once (multi-select); the group becomes <c>role="group"</c>.</summary>
+    [Parameter] public bool Multiple { get; set; }
+
+    /// <summary>Disables every item in the group.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The axis. <see cref="Orientation.Horizontal"/> (the default) or <see cref="Orientation.Vertical"/>.</summary>
+    [Parameter] public Orientation Orientation { get; set; } = Orientation.Horizontal;
+
+    /// <summary>Accessible group label (rendered as <c>aria-label</c>).</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Extra CSS classes appended to the group.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The <see cref="ToggleGroupItem{TValue}"/> children.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>aria-labelledby</c>, <c>data-*</c>) are splatted onto the group element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly List<ToggleGroupItem<TValue>> _items = [];
+    private ToggleGroupItem<TValue>? _focusTarget;
+
+    private static readonly EqualityComparer<TValue?> Comparer = EqualityComparer<TValue?>.Default;
+
+    internal string Role => Multiple ? "group" : "radiogroup";
+
+    private string OrientationToken => Orientation == Orientation.Vertical ? "vertical" : "horizontal";
+
+    internal void Register(ToggleGroupItem<TValue> item)
+    {
+        if (!_items.Contains(item))
+        {
+            _items.Add(item);
+            StateHasChanged();
+        }
+    }
+
+    internal void Unregister(ToggleGroupItem<TValue> item)
+    {
+        if (_items.Remove(item))
+        {
+            if (_focusTarget == item)
+            {
+                _focusTarget = null;
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    internal bool IsSelected(TValue? value)
+        => Multiple
+            ? Values is not null && Values.Any(v => Comparer.Equals(v, value))
+            : Comparer.Equals(Value, value);
+
+    // Single-select is a radiogroup: only one item is in the tab order (the
+    // selected one, else the first enabled). Multi-select items are all
+    // independently tabbable.
+    internal bool IsTabStop(ToggleGroupItem<TValue> item)
+    {
+        if (Multiple)
+        {
+            return true;
+        }
+
+        var selected = _items.FirstOrDefault(i => IsSelected(i.Value));
+        if (selected is not null)
+        {
+            return selected == item;
+        }
+
+        return _items.FirstOrDefault(i => !i.IsDisabled) == item;
+    }
+
+    internal Task ToggleAsync(ToggleGroupItem<TValue> item)
+    {
+        if (Disabled || item.IsDisabled)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (!Multiple)
+        {
+            return IsSelected(item.Value) ? Task.CompletedTask : ValueChanged.InvokeAsync(item.Value);
+        }
+
+        var next = new List<TValue>(Values ?? []);
+        var removed = next.RemoveAll(v => Comparer.Equals(v, item.Value));
+        if (removed == 0 && item.Value is not null)
+        {
+            next.Add(item.Value);
+        }
+
+        return ValuesChanged.InvokeAsync(next);
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        // Roving-focus arrow navigation is a single-select radiogroup behaviour;
+        // multi-select relies on Tab plus Space/Enter on each button.
+        if (Multiple || _items.Count == 0)
+        {
+            return;
+        }
+
+        var current = _items.FindIndex(IsCurrent);
+        var next = args.Key switch
+        {
+            "ArrowRight" or "ArrowDown" => NextEnabled(current, +1),
+            "ArrowLeft" or "ArrowUp" => NextEnabled(current, -1),
+            "Home" => NextEnabled(-1, +1),
+            "End" => NextEnabled(_items.Count, -1),
+            _ => current,
+        };
+
+        if (next >= 0 && next != current)
+        {
+            _focusTarget = _items[next];
+            await ToggleAsync(_items[next]);
+            StateHasChanged();
+        }
+    }
+
+    private bool IsCurrent(ToggleGroupItem<TValue> item) => IsSelected(item.Value);
+
+    private int NextEnabled(int from, int direction)
+    {
+        if (_items.Count == 0)
+        {
+            return -1;
+        }
+
+        var i = from;
+        for (var step = 0; step < _items.Count; step++)
+        {
+            i += direction;
+            if (i < 0)
+            {
+                i = _items.Count - 1;
+            }
+            else if (i >= _items.Count)
+            {
+                i = 0;
+            }
+
+            if (!_items[i].IsDisabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusTarget is { } target)
+        {
+            _focusTarget = null;
+            if (!string.IsNullOrEmpty(target.ButtonRef.Id))
+            {
+                await target.ButtonRef.FocusAsync();
+            }
+        }
+    }
+}

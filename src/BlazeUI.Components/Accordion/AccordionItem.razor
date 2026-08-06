@@ -1,7 +1,9 @@
 @namespace BlazeUI.Components
+@implements IDisposable
 
 @* A single accordion section. Definition-only: it registers with the enclosing
-   Accordion, which renders the header trigger and (when expanded) this body. *@
+   Accordion, which renders the header trigger and this body (hidden when
+   collapsed). *@
 
 @code {
     [CascadingParameter] internal Accordion Parent { get; set; } = default!;
@@ -18,6 +20,12 @@
     /// <summary>The section body, shown when expanded.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    // Captured by the parent Accordion's render loop (@ref on the header
+    // button). Living on the item instance, it survives list mutations, unlike
+    // an index-based array that would leave stale default refs for elements
+    // Blazor did not re-create.
+    internal ElementReference TriggerRef { get; set; }
+
     protected override void OnInitialized()
     {
         if (Parent is null)
@@ -27,4 +35,6 @@
 
         Parent.AddItem(this);
     }
+
+    public void Dispose() => Parent?.RemoveItem(this);
 }

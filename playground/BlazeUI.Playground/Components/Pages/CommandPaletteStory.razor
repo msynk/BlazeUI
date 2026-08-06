@@ -1,0 +1,53 @@
+@page "/components/commandpalette"
+
+<PageTitle>CommandPalette · BlazeUI Playground</PageTitle>
+
+<h1>CommandPalette</h1>
+<p class="muted">
+    A modal command menu (⌘K) built on the overlay portal. Press
+    <Kbd>Ctrl</Kbd>/<Kbd>⌘</Kbd> + <Kbd>K</Kbd> anywhere, or click the button.
+    Type to filter, <Kbd>↑</Kbd>/<Kbd>↓</Kbd> to move, <Kbd>Enter</Kbd> to run,
+    <Kbd>Esc</Kbd> to close.
+</p>
+
+<section class="story">
+    <div class="row">
+        <Button OnClick="() => _open = true">Open command palette</Button>
+        @if (_last is not null)
+        {
+            <Badge Variant="BadgeVariant.Success">Ran: @_last</Badge>
+        }
+    </div>
+</section>
+
+<CommandPalette @bind-Open="_open" Items="_commands" />
+
+@code {
+    private bool _open;
+    private string? _last;
+    private IReadOnlyList<CommandItem> _commands = [];
+
+    protected override void OnInitialized()
+    {
+        _commands =
+        [
+            new("New file", () => Ran("New file"), Group: "Create", Icon: IconNames.File, Keywords: ["add", "document"]),
+            new("New folder", () => Ran("New folder"), Group: "Create", Icon: IconNames.Folder),
+            new("Search files", () => Ran("Search files"), Group: "Navigate", Icon: IconNames.Search),
+            new("Go home", () => Ran("Go home"), Group: "Navigate", Icon: IconNames.Home),
+            new("Open settings", () => Ran("Open settings"), Group: "Navigate", Icon: IconNames.Settings, Keywords: ["preferences"]),
+            new("Sign out", () => Ran("Sign out"), Icon: IconNames.LogOut),
+        ];
+    }
+
+    private Task Ran(string label)
+    {
+        _last = label;
+        return Task.CompletedTask;
+    }
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="CommandPalette" />
+</section>

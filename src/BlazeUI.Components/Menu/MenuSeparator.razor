@@ -1,0 +1,10 @@
+@namespace BlazeUI.Components
+
+@* Decorative divider between groups of menu items. *@
+
+<hr class="blaze-menu-separator @Class" role="separator" aria-orientation="horizontal" />
+
+@code {
+    /// <summary>Extra CSS classes appended to the separator.</summary>
+    [Parameter] public string? Class { get; set; }
+}

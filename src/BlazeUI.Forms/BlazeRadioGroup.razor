@@ -1,0 +1,58 @@
+@namespace BlazeUI.Forms
+@using System.Globalization
+@typeparam TValue
+@inherits InputBase<TValue>
+
+@* Form-aware radio group. Composes BlazeUI.Components.RadioGroup (declare
+   <Radio> children) and binds through the EditContext; the invalid state is
+   driven by the field's validation messages. *@
+
+<RadioGroup TValue="TValue"
+            Value="CurrentValue"
+            ValueChanged="OnValueChangedAsync"
+            Label="@Label"
+            Disabled="Disabled"
+            Invalid="HasFieldErrors"
+            @attributes="AdditionalAttributes">
+    @ChildContent
+</RadioGroup>
+
+@code {
+    /// <summary>Accessible group label (rendered as <c>aria-label</c>).</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Disables every radio in the group.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The <see cref="Radio{TValue}"/> options.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // EditContext is null when the wrapper is used standalone (outside an
+    // EditForm); there are no validation messages to surface in that case.
+    private bool HasFieldErrors => EditContext?.GetValidationMessages(FieldIdentifier).Any() ?? false;
+
+    private Task OnValueChangedAsync(TValue? value)
+    {
+        CurrentValue = value!;
+        return Task.CompletedTask;
+    }
+
+    // The group normally binds by value, but string-based parsing (same pattern
+    // as Blazor's built-in InputSelect) keeps CurrentValueAsString usable.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2091",
+        Justification = "Same pattern as Blazor's built-in InputSelect: BindConverter's intrinsic converters cover the supported TValue kinds without reflection.")]
+    protected override bool TryParseValueFromString(
+        string? value,
+        [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out TValue result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        if (BindConverter.TryConvertTo(value, CultureInfo.CurrentCulture, out result))
+        {
+            validationErrorMessage = null;
+            return true;
+        }
+
+        validationErrorMessage = $"The {DisplayName ?? FieldIdentifier.FieldName} field is not valid.";
+        return false;
+    }
+}

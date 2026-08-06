@@ -26,7 +26,19 @@
     --blaze-color-success-contrast: #ffffff;
     --blaze-color-warning: #b45309;
     --blaze-color-warning-contrast: #ffffff;
+    --blaze-color-popover: #ffffff;
+    --blaze-shadow-popover: 0 10px 30px rgba(15, 23, 42, 0.14);
     --blaze-focus-ring: #c2410c;
+
+    /* Categorical chart palette - distinct hues that read on the light surface. */
+    --blaze-chart-1: #2563eb;
+    --blaze-chart-2: #c2410c;
+    --blaze-chart-3: #15803d;
+    --blaze-chart-4: #a21caf;
+    --blaze-chart-5: #0891b2;
+    --blaze-chart-6: #b45309;
+    --blaze-chart-7: #be123c;
+    --blaze-chart-8: #4d7c0f;
 
     --blaze-radius: 10px;
     --blaze-radius-sm: 6px;
@@ -52,7 +64,19 @@
         --blaze-color-success-contrast: #08260f;
         --blaze-color-warning: #fbbf24;
         --blaze-color-warning-contrast: #241a00;
+        --blaze-color-popover: #1e293b;
+        --blaze-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.55);
         --blaze-focus-ring: #fb923c;
+
+        /* Categorical chart palette - brighter hues for dark surfaces. */
+        --blaze-chart-1: #60a5fa;
+        --blaze-chart-2: #fb923c;
+        --blaze-chart-3: #4ade80;
+        --blaze-chart-4: #e879f9;
+        --blaze-chart-5: #22d3ee;
+        --blaze-chart-6: #fbbf24;
+        --blaze-chart-7: #fb7185;
+        --blaze-chart-8: #a3e635;
     }
 }
 
@@ -73,7 +97,19 @@
     --blaze-color-success-contrast: #08260f;
     --blaze-color-warning: #fbbf24;
     --blaze-color-warning-contrast: #241a00;
+    --blaze-color-popover: #1e293b;
+    --blaze-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.55);
     --blaze-focus-ring: #fb923c;
+
+    /* Categorical chart palette - brighter hues for dark surfaces. */
+    --blaze-chart-1: #60a5fa;
+    --blaze-chart-2: #fb923c;
+    --blaze-chart-3: #4ade80;
+    --blaze-chart-4: #e879f9;
+    --blaze-chart-5: #22d3ee;
+    --blaze-chart-6: #fbbf24;
+    --blaze-chart-7: #fb7185;
+    --blaze-chart-8: #a3e635;
 }
 
 /* ---- AMOLED: true black for OLED displays ---- */
@@ -94,7 +130,19 @@
     --blaze-color-success-contrast: #000000;
     --blaze-color-warning: #fbbf24;
     --blaze-color-warning-contrast: #000000;
+    --blaze-color-popover: #111111;
+    --blaze-shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.8);
     --blaze-focus-ring: #fb923c;
+
+    /* Categorical chart palette - brighter hues on true black. */
+    --blaze-chart-1: #60a5fa;
+    --blaze-chart-2: #fb923c;
+    --blaze-chart-3: #4ade80;
+    --blaze-chart-4: #e879f9;
+    --blaze-chart-5: #22d3ee;
+    --blaze-chart-6: #fbbf24;
+    --blaze-chart-7: #fb7185;
+    --blaze-chart-8: #a3e635;
 }
 
 /* ---- High contrast: WCAG AAA-oriented ---- */
@@ -115,7 +163,20 @@
     --blaze-color-success-contrast: #000000;
     --blaze-color-warning: #ffdf00;
     --blaze-color-warning-contrast: #000000;
+    --blaze-color-popover: #000000;
+    --blaze-shadow-popover: 0 0 0 1px #ffffff;
     --blaze-focus-ring: #ffffff;
+
+    /* Categorical chart palette - a safe set of maximally distinct bright hues.
+       Pair with UsePatterns so series are also distinguishable without color. */
+    --blaze-chart-1: #ffdf00;
+    --blaze-chart-2: #00ffff;
+    --blaze-chart-3: #00ff87;
+    --blaze-chart-4: #ff8a8a;
+    --blaze-chart-5: #ffffff;
+    --blaze-chart-6: #ff80ff;
+    --blaze-chart-7: #80b3ff;
+    --blaze-chart-8: #ffb366;
 }
 
 /* The <ThemeProvider> root generates no box; custom properties still inherit. */

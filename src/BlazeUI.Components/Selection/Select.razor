@@ -3,11 +3,17 @@
 
 @* Typed dropdown with two-way binding (@bind-Value). Options come from Items;
    the selected item is matched by equality. Options carry their index as the
-   value so any TValue (including complex types) round-trips reliably. *@
+   value so any TValue (including complex types) round-trips reliably. Inside a
+   FormField it picks up id/aria-describedby/required/invalid from the cascaded
+   FormFieldContext; explicit parameters win. *@
 
 <select class="@CssClass"
+        id="@EffectiveId"
         disabled="@Disabled"
-        aria-invalid="@(Invalid ? "true" : null)"
+        required="@EffectiveRequired"
+        aria-required="@(EffectiveRequired ? "true" : null)"
+        aria-invalid="@(EffectiveInvalid ? "true" : null)"
+        aria-describedby="@Field?.DescribedBy"
         @onchange="OnChangeAsync"
         @attributes="AdditionalAttributes">
     @if (Placeholder is not null)
@@ -22,6 +28,8 @@
 </select>
 
 @code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
     /// <summary>The available options.</summary>
     [Parameter] public IReadOnlyList<TValue> Items { get; set; } = [];
 
@@ -40,8 +48,14 @@
     /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
     [Parameter] public Size Size { get; set; } = Size.Medium;
 
+    /// <summary>The element <c>id</c>. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
     /// <summary>Disables the select.</summary>
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Marks the select as required (renders <c>required</c> and <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
 
     /// <summary>Applies the invalid visual state and sets <c>aria-invalid</c>.</summary>
     [Parameter] public bool Invalid { get; set; }
@@ -52,7 +66,13 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
-    private string CssClass => SelectClasses.Build(Size, Invalid, Class);
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    private string CssClass => SelectClasses.Build(Size, EffectiveInvalid, Class);
 
     private int SelectedIndex
     {

@@ -9,9 +9,9 @@ public sealed class MotionRenderTests
     [Fact]
     public void Renders_Wrapper_WithAnimationClass_AndDurationCustomProperty()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<Motion>(ps => ps
+        var cut = ctx.Render<Motion>(ps => ps
             .Add(p => p.Animate, MotionAnimation.SlideUp)
             .Add(p => p.DurationMs, 250)
             .Add(p => p.DelayMs, 40)
@@ -29,9 +29,9 @@ public sealed class MotionRenderTests
     [Fact]
     public void None_RendersInertWrapper_WithoutVariantClass()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<Motion>(ps => ps
+        var cut = ctx.Render<Motion>(ps => ps
             .Add(p => p.Animate, MotionAnimation.None)
             .AddChildContent("x"));
 

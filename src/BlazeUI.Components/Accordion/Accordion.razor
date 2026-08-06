@@ -1,39 +1,97 @@
 @namespace BlazeUI.Components
 
 @* Accessible accordion. Declare sections as <AccordionItem> children. By default
-   one section is open at a time; set Multiple to allow several. *@
+   one section is open at a time; set Multiple to allow several. Panels stay in
+   the DOM (hidden when collapsed) so aria-controls always resolves, and the
+   header buttons support the APG Arrow/Home/End keyboard pattern.
 
-<div class="blaze-accordion @Class">
-    @for (var i = 0; i < _items.Count; i++)
-    {
-        var index = i;
-        var item = _items[index];
-        var open = _expanded.Contains(item);
-        <div class="blaze-accordion__item">
-            <h3 class="blaze-accordion__heading">
-                <button type="button"
-                        class="blaze-accordion__trigger @(open ? "is-open" : null)"
-                        id="@HeaderId(index)"
-                        aria-controls="@PanelId(index)"
-                        aria-expanded="@(open ? "true" : "false")"
-                        disabled="@item.Disabled"
-                        @onclick="() => Toggle(item)">
-                    <span>@item.Title</span>
-                    <span class="blaze-accordion__chevron" aria-hidden="true">▾</span>
-                </button>
-            </h3>
-            @if (open)
+   Set Native to render each section as a native <details>/<summary>, which
+   expands and collapses with ZERO JavaScript - the progressive-enhancement path
+   for static SSR / prerendering. In single-open (non-Multiple) mode the sections
+   share a `name` so the browser keeps only one open (HTML exclusive accordion),
+   and each item's InitiallyOpen maps to the `open` attribute. *@
+
+@if (Native)
+{
+    <div class="blaze-accordion blaze-accordion--native @Class">
+        @for (var i = 0; i < _items.Count; i++)
+        {
+            var index = i;
+            var item = _items[index];
+            @if (item.Disabled)
             {
+                @* A disabled section is non-expandable with zero JS: render a plain
+                   heading (not a <summary>) so <details> cannot toggle it open, mark
+                   it aria-disabled and keep its panel hidden. *@
+                <div class="blaze-accordion__item blaze-accordion__item--disabled" @key="item">
+                    <div class="blaze-accordion__trigger" id="@HeaderId(index)" aria-disabled="true">
+                        <span>@item.Title</span>
+                        <span class="blaze-accordion__chevron" aria-hidden="true">▾</span>
+                    </div>
+                    <div class="blaze-accordion__panel"
+                         role="region"
+                         id="@PanelId(index)"
+                         aria-labelledby="@HeaderId(index)"
+                         hidden>
+                        @item.ChildContent
+                    </div>
+                </div>
+            }
+            else
+            {
+                <details class="blaze-accordion__item"
+                         name="@(Multiple ? null : _baseId)"
+                         open="@NativeOpen(item, index)"
+                         @key="item">
+                    <summary class="blaze-accordion__trigger" id="@HeaderId(index)">
+                        <span>@item.Title</span>
+                        <span class="blaze-accordion__chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="blaze-accordion__panel"
+                         role="region"
+                         id="@PanelId(index)"
+                         aria-labelledby="@HeaderId(index)">
+                        @item.ChildContent
+                    </div>
+                </details>
+            }
+        }
+    </div>
+}
+else
+{
+    <div class="blaze-accordion @Class">
+        @for (var i = 0; i < _items.Count; i++)
+        {
+            var index = i;
+            var item = _items[index];
+            var open = _expanded.Contains(item);
+            <div class="blaze-accordion__item" @key="item">
+                <h3 class="blaze-accordion__heading">
+                    <button type="button"
+                            class="blaze-accordion__trigger @(open ? "is-open" : null)"
+                            id="@HeaderId(index)"
+                            aria-controls="@PanelId(index)"
+                            aria-expanded="@(open ? "true" : "false")"
+                            disabled="@item.Disabled"
+                            @ref="item.TriggerRef"
+                            @onclick="() => Toggle(item)"
+                            @onkeydown="args => OnTriggerKeyDown(args, index)">
+                        <span>@item.Title</span>
+                        <span class="blaze-accordion__chevron" aria-hidden="true">▾</span>
+                    </button>
+                </h3>
                 <div class="blaze-accordion__panel"
                      role="region"
                      id="@PanelId(index)"
-                     aria-labelledby="@HeaderId(index)">
+                     aria-labelledby="@HeaderId(index)"
+                     hidden="@(!open)">
                     @item.ChildContent
                 </div>
-            }
-        </div>
-    }
-</div>
+            </div>
+        }
+    </div>
+}
 
 <CascadingValue Value="this" IsFixed="true">
     @ChildContent
@@ -46,11 +104,27 @@
     /// <summary>Allow multiple sections open at once. Defaults to single-open.</summary>
     [Parameter] public bool Multiple { get; set; }
 
+    /// <summary>
+    /// Renders each section as a native <c>&lt;details&gt;/&lt;summary&gt;</c> so it expands
+    /// and collapses with no JavaScript (the static-SSR / prerendering path). In single-open
+    /// mode the sections share a <c>name</c> (HTML exclusive accordion) and each item's
+    /// <see cref="AccordionItem.InitiallyOpen"/> maps to the <c>open</c> attribute. Defaults to
+    /// the interactive button-based version.
+    /// </summary>
+    [Parameter] public bool Native { get; set; }
+
     /// <summary>Extra CSS classes appended to the accordion.</summary>
     [Parameter] public string? Class { get; set; }
 
     private readonly List<AccordionItem> _items = [];
     private readonly HashSet<AccordionItem> _expanded = [];
+
+    // Each AccordionItem owns its trigger ElementReference: @key ties the
+    // rendered header to the item instance, so surviving items keep a valid
+    // ref after dynamic add/remove (Blazor only re-fires @ref capture for
+    // newly created elements). The pending focus target is tracked by
+    // reference for the same reason.
+    private AccordionItem? _focusTarget;
     private readonly string _baseId = "blaze-accordion-" + Guid.NewGuid().ToString("N")[..8];
 
     internal void AddItem(AccordionItem item)
@@ -72,6 +146,51 @@
         }
 
         StateHasChanged();
+    }
+
+    internal void RemoveItem(AccordionItem item)
+    {
+        if (_items.Remove(item))
+        {
+            _expanded.Remove(item);
+            if (_focusTarget == item)
+            {
+                _focusTarget = null;
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    // Whether a native <details> renders `open`. In Multiple mode every
+    // InitiallyOpen (enabled) item opens; in single-open mode only the LAST such
+    // item does, matching the interactive AddItem last-wins behaviour (and the
+    // browser's exclusive accordion, which would otherwise collapse the rest).
+    private bool NativeOpen(AccordionItem item, int index)
+    {
+        if (item.Disabled || !item.InitiallyOpen)
+        {
+            return false;
+        }
+
+        return Multiple || LastInitiallyOpenIndex == index;
+    }
+
+    private int LastInitiallyOpenIndex
+    {
+        get
+        {
+            var last = -1;
+            for (var i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].InitiallyOpen && !_items[i].Disabled)
+                {
+                    last = i;
+                }
+            }
+
+            return last;
+        }
     }
 
     private string HeaderId(int index) => $"{_baseId}-header-{index}";
@@ -97,6 +216,76 @@
             }
 
             _expanded.Add(item);
+        }
+    }
+
+    // APG accordion keyboard support: Arrow keys move focus between enabled
+    // headers (wrapping), Home/End jump to the first/last enabled header.
+    //
+    // Known limitation (consciously deferred): the browser default for these
+    // keys (page scroll) is not suppressed. Blazor cannot preventDefault
+    // conditionally per key without JS, and an unconditional
+    // @onkeydown:preventDefault would also swallow Tab/Enter/Space. FocusAsync
+    // scrolls the newly focused header into view natively (helped by the
+    // scroll-margin on .blaze-accordion__trigger), which keeps the visual jump
+    // acceptable until a shared JS keyboard-manager primitive exists in
+    // blazeui-core.js to cancel the default only for navigation keys.
+    private void OnTriggerKeyDown(KeyboardEventArgs args, int index)
+    {
+        var target = args.Key switch
+        {
+            "ArrowDown" => NextEnabled(index, +1),
+            "ArrowUp" => NextEnabled(index, -1),
+            "Home" => NextEnabled(-1, +1),
+            "End" => NextEnabled(_items.Count, -1),
+            _ => -1,
+        };
+
+        if (target >= 0 && target != index)
+        {
+            _focusTarget = _items[target];
+            StateHasChanged();
+        }
+    }
+
+    private int NextEnabled(int from, int direction)
+    {
+        if (_items.Count == 0)
+        {
+            return -1;
+        }
+
+        var i = from;
+        for (var step = 0; step < _items.Count; step++)
+        {
+            i += direction;
+            if (i < 0)
+            {
+                i = _items.Count - 1;
+            }
+            else if (i >= _items.Count)
+            {
+                i = 0;
+            }
+
+            if (!_items[i].Disabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusTarget is { } target)
+        {
+            _focusTarget = null;
+            if (!string.IsNullOrEmpty(target.TriggerRef.Id))
+            {
+                await target.TriggerRef.FocusAsync();
+            }
         }
     }
 }

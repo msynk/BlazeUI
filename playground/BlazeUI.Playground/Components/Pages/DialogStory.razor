@@ -28,7 +28,7 @@
     </ChildContent>
     <Footer>
         <Button Variant="ButtonVariant.Ghost" OnClick="() => _open = false">Cancel</Button>
-        <Button Variant="ButtonVariant.Destructive" OnClick="Confirm">Delete</Button>
+        <Button Variant="ButtonVariant.Danger" OnClick="Confirm">Delete</Button>
     </Footer>
 </Dialog>
 
@@ -42,3 +42,8 @@
         _open = false;
     }
 }
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Dialog" />
+</section>

@@ -1,0 +1,549 @@
+@namespace BlazeUI.Components
+@using BlazeUI.Core.Focus
+@using BlazeUI.Core.Overlays
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IOverlayService Overlay
+@inject IFocusManager Focus
+@inject IJSRuntime JS
+
+@* Modal command menu (⌘K). Built on the same portal machinery as Dialog: its
+   content is teleported to the OverlayHost, focus is trapped, body scroll is
+   locked and closing restores focus to the previously focused element. Inside,
+   a search input (role="combobox") filters a role="listbox" of grouped
+   commands; ArrowUp/Down move the active option (aria-activedescendant) while
+   focus stays in the input, Enter runs it, Escape closes. A global Ctrl/Cmd+K
+   hotkey (configurable, on by default) opens it from anywhere. Toggle with
+   @@bind-Open.
+
+   Known limitation (future work): closing removes the overlay immediately, so
+   there is no exit animation - the panel disappears rather than fading/scaling out.
+   Adding one needs the overlay portal to defer teardown until a leave transition
+   completes, which is deferred. *@
+
+@code {
+    /// <summary>Whether the palette is open. Use with <c>@bind-Open</c>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Raised when the palette requests to open/close (enables <c>@bind-Open</c>).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The available commands.</summary>
+    [Parameter] public IReadOnlyList<CommandItem> Items { get; set; } = [];
+
+    /// <summary>Placeholder shown in the search input. Defaults to "Type a command or search…".</summary>
+    [Parameter] public string Placeholder { get; set; } = "Type a command or search…";
+
+    /// <summary>Text shown when no command matches the query. Defaults to "No results".</summary>
+    [Parameter] public string EmptyText { get; set; } = "No results";
+
+    /// <summary>Accessible label for the palette dialog. Defaults to "Command palette".</summary>
+    [Parameter] public string Label { get; set; } = "Command palette";
+
+    /// <summary>The single character of the global hotkey (combined with Ctrl/Cmd). Defaults to "k".</summary>
+    [Parameter] public string HotKey { get; set; } = "k";
+
+    /// <summary>
+    /// Whether the global Ctrl/Cmd+<see cref="HotKey"/> shortcut is registered.
+    /// Defaults to <see langword="true"/>.
+    /// </summary>
+    /// <remarks>
+    /// Each mounted palette with this enabled registers its own document-level
+    /// listener, so several palettes sharing the same <see cref="HotKey"/> would all
+    /// fire on the shortcut. When a page hosts more than one palette, give at most
+    /// one the hotkey (set <see cref="EnableHotKey"/> to <see langword="false"/> on
+    /// the rest) or assign distinct <see cref="HotKey"/> values. Registrations are
+    /// released on dispose, so navigating away never leaves stale listeners behind.
+    /// </remarks>
+    [Parameter] public bool EnableHotKey { get; set; } = true;
+
+    /// <summary>Extra CSS classes appended to the palette panel.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private static long _instanceCounter;
+    private readonly string _baseId = $"blaze-cmdk-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private string InputId => _baseId + "-input";
+
+    private string ListboxId => _baseId + "-listbox";
+
+    private string OptionId(int index) => $"{_baseId}-option-{index}";
+
+    private OverlayHandle? _handle;
+    private ElementReference _panelElement;
+    private long _trapId;
+    private bool _trapPending;
+    private bool _wasOpen;
+
+    private string _query = string.Empty;
+    // Filtered commands in render (grouped) order; _activeIndex indexes into this.
+    private List<CommandItem> _ordered = [];
+    private int _activeIndex = -1;
+
+    // Global hotkey interop.
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<CommandPalette>? _selfRef;
+    private long _hotkeyId;
+    private bool _hotkeyRegistered;
+    // The HotKey currently registered, so a change to it re-registers.
+    private string? _registeredHotKey;
+    private bool _disposed;
+
+    // Set after the active option moves so it can be scrolled into view post-render.
+    private bool _scrollActivePending;
+
+    private string? ActiveOptionId =>
+        _activeIndex >= 0 && _activeIndex < _ordered.Count ? OptionId(_activeIndex) : null;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+        {
+            // Fresh open: start from an empty query showing every command.
+            _query = string.Empty;
+            ApplyFilter();
+        }
+
+        _wasOpen = Open;
+
+        if (Open)
+        {
+            if (_handle is null)
+            {
+                _handle = Overlay.Add(RenderOverlay());
+            }
+            else
+            {
+                Overlay.Update(_handle, RenderOverlay());
+            }
+        }
+        else if (_handle is not null)
+        {
+            Overlay.Remove(_handle);
+            _handle = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Keep the global hotkey in sync with EnableHotKey/HotKey on every render, so
+        // toggling EnableHotKey or changing HotKey after first render re-registers
+        // (or unregisters) instead of being stuck at the first-render value.
+        await SyncHotkeyAsync();
+
+        if (_scrollActivePending)
+        {
+            _scrollActivePending = false;
+            await ScrollActiveOptionIntoViewAsync();
+        }
+
+        if (Open && _handle is not null && _trapId == 0 && !_trapPending)
+        {
+            _trapPending = true;
+            try
+            {
+                var trapId = await Focus.TrapAsync(_panelElement);
+
+                // The palette may have closed while the interop call was in
+                // flight; release immediately to avoid leaking a trap that would
+                // keep body scroll locked and Tab captured page-wide.
+                if (Open && _handle is not null)
+                {
+                    _trapId = trapId;
+                }
+                else
+                {
+                    await Focus.ReleaseAsync(trapId);
+                }
+            }
+            finally
+            {
+                _trapPending = false;
+            }
+        }
+        else if (!Open && _trapId != 0)
+        {
+            var trapId = _trapId;
+            _trapId = 0;
+            await Focus.ReleaseAsync(trapId);
+        }
+    }
+
+    private async Task SyncHotkeyAsync()
+    {
+        // Already in the desired state (or torn down)? Nothing to do.
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (_hotkeyRegistered == EnableHotKey
+            && (!EnableHotKey || string.Equals(_registeredHotKey, HotKey, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/BlazeUI.Core/blazeui-core.js");
+
+            // Disposed while the import was in flight: DisposeAsync has already run
+            // its teardown, so do not register anything new here.
+            if (_disposed)
+            {
+                return;
+            }
+
+            // Drop any previously registered hotkey (disabled now, or the key changed).
+            if (_hotkeyRegistered)
+            {
+                if (_hotkeyId != 0)
+                {
+                    await _module.InvokeVoidAsync("unregisterHotkey", _hotkeyId);
+                }
+
+                _hotkeyId = 0;
+                _hotkeyRegistered = false;
+            }
+
+            if (EnableHotKey)
+            {
+                _selfRef ??= DotNetObjectReference.Create(this);
+                var handle = await _module.InvokeAsync<long>("registerHotkey", _selfRef, HotKey, true);
+
+                // Disposed mid-registration: unregister the just-created handle and
+                // drop the self-ref instead of storing them, so nothing leaks and JS
+                // can never invoke a disposed component. DisposeAsync already ran and
+                // saw _hotkeyId == 0, so this handle is ours to clean up.
+                if (_disposed)
+                {
+                    try
+                    {
+                        await _module.InvokeVoidAsync("unregisterHotkey", handle);
+                    }
+                    catch (Exception ex) when (IsInteropUnavailable(ex))
+                    {
+                    }
+
+                    _selfRef?.Dispose();
+                    _selfRef = null;
+                    return;
+                }
+
+                _hotkeyId = handle;
+                _hotkeyRegistered = true;
+                _registeredHotKey = HotKey;
+            }
+        }
+        catch (Exception ex) when (IsInteropUnavailable(ex))
+        {
+            // Prerendering or a torn-down circuit: the hotkey simply won't fire.
+        }
+    }
+
+    private async Task ScrollActiveOptionIntoViewAsync()
+    {
+        var optionId = ActiveOptionId;
+        if (optionId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/BlazeUI.Core/blazeui-core.js");
+            await _module.InvokeVoidAsync("scrollOptionIntoView", optionId);
+        }
+        catch (Exception ex) when (IsInteropUnavailable(ex))
+        {
+        }
+    }
+
+    /// <summary>Invoked from JS when the global hotkey fires; opens the palette.</summary>
+    [JSInvokable]
+    public Task OnHotKeyAsync() => InvokeAsync(() => SetOpenAsync(true));
+
+    private Task OnInputAsync(ChangeEventArgs args)
+    {
+        _query = args.Value?.ToString() ?? string.Empty;
+        ApplyFilter();
+        RefreshOverlay();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                MoveActive(1);
+                break;
+            case "ArrowUp":
+                MoveActive(-1);
+                break;
+            case "Enter":
+                await RunActiveAsync();
+                break;
+            case "Escape":
+                await SetOpenAsync(false);
+                break;
+        }
+    }
+
+    private void MoveActive(int delta)
+    {
+        if (_ordered.Count == 0)
+        {
+            return;
+        }
+
+        var next = _activeIndex < 0 ? (delta > 0 ? 0 : _ordered.Count - 1) : _activeIndex + delta;
+        // Wrap around both ends.
+        _activeIndex = ((next % _ordered.Count) + _ordered.Count) % _ordered.Count;
+        _scrollActivePending = true;
+        RefreshOverlay();
+    }
+
+    private Task RunActiveAsync()
+        => _activeIndex >= 0 && _activeIndex < _ordered.Count
+            ? SelectAsync(_ordered[_activeIndex])
+            : Task.CompletedTask;
+
+    private async Task SelectAsync(CommandItem item)
+    {
+        // Always close, even when the command throws, so the palette and its focus
+        // trap never leak (a retained trap would keep body scroll locked and Tab
+        // captured page-wide). The exception still propagates after teardown.
+        try
+        {
+            await item.Action();
+        }
+        finally
+        {
+            await SetOpenAsync(false);
+        }
+    }
+
+    private Task OnBackdropClickAsync() => SetOpenAsync(false);
+
+    private async Task SetOpenAsync(bool value)
+    {
+        if (Open == value)
+        {
+            return;
+        }
+
+        if (OpenChanged.HasDelegate)
+        {
+            await OpenChanged.InvokeAsync(value);
+            return;
+        }
+
+        // Uncontrolled fallback: manage our own visibility.
+        if (value)
+        {
+            _query = string.Empty;
+            ApplyFilter();
+        }
+
+        Open = value;
+        _wasOpen = value;
+        if (value)
+        {
+            _handle ??= Overlay.Add(RenderOverlay());
+        }
+        else if (_handle is not null)
+        {
+            Overlay.Remove(_handle);
+            _handle = null;
+        }
+
+        StateHasChanged();
+    }
+
+    private void ApplyFilter()
+    {
+        var matched = string.IsNullOrWhiteSpace(_query)
+            ? Items.ToList()
+            : Items.Where(Matches).ToList();
+
+        // Stable grouping: keep each group's first-appearance order and the
+        // item order within it, so the flat list matches the rendered order.
+        var groupOrder = new List<string?>();
+        foreach (var item in matched)
+        {
+            if (!groupOrder.Contains(item.Group))
+            {
+                groupOrder.Add(item.Group);
+            }
+        }
+
+        _ordered = groupOrder.SelectMany(g => matched.Where(m => m.Group == g)).ToList();
+        _activeIndex = _ordered.Count > 0 ? 0 : -1;
+    }
+
+    private bool Matches(CommandItem item)
+    {
+        var q = _query.Trim();
+        if (item.Label.Contains(q, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (item.Keywords is not null)
+        {
+            foreach (var keyword in item.Keywords)
+            {
+                if (keyword.Contains(q, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void RefreshOverlay()
+    {
+        if (_handle is not null)
+        {
+            Overlay.Update(_handle, RenderOverlay());
+        }
+    }
+
+    // Consecutive runs of the same group in _ordered form the rendered sections.
+    private IEnumerable<(string? Group, int Start, int Count)> RenderSections()
+    {
+        var i = 0;
+        while (i < _ordered.Count)
+        {
+            var group = _ordered[i].Group;
+            var start = i;
+            while (i < _ordered.Count && _ordered[i].Group == group)
+            {
+                i++;
+            }
+
+            yield return (group, start, i - start);
+        }
+    }
+
+    private RenderFragment RenderOverlay() =>
+        @<div class="blaze-cmdk__backdrop" @onclick="OnBackdropClickAsync">
+            <div class="blaze-cmdk @Class"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-label="@Label"
+                 tabindex="-1"
+                 @ref="_panelElement"
+                 @onclick="() => { }" @onclick:stopPropagation="true">
+                <div class="blaze-cmdk__search">
+                    <input type="text"
+                           class="blaze-cmdk__input"
+                           id="@InputId"
+                           role="combobox"
+                           value="@_query"
+                           placeholder="@Placeholder"
+                           autocomplete="off"
+                           aria-autocomplete="list"
+                           aria-expanded="true"
+                           aria-controls="@ListboxId"
+                           aria-activedescendant="@ActiveOptionId"
+                           @oninput="OnInputAsync"
+                           @onkeydown="OnKeyDownAsync" />
+                </div>
+                <ul class="blaze-cmdk__listbox" role="listbox" id="@ListboxId" aria-label="@Label">
+                    @foreach (var section in RenderSections())
+                    {
+                        @if (section.Group is not null)
+                        {
+                            <li role="group" aria-label="@section.Group" class="blaze-cmdk__group">
+                                <div class="blaze-cmdk__group-label" aria-hidden="true">@section.Group</div>
+                                <ul class="blaze-cmdk__group-list" role="presentation">
+                                    @RenderOptions(section.Start, section.Count)
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            @RenderOptions(section.Start, section.Count)
+                        }
+                    }
+                </ul>
+                @if (_ordered.Count == 0)
+                {
+                    <div class="blaze-cmdk__empty" role="status">@EmptyText</div>
+                }
+            </div>
+        </div>;
+
+    private RenderFragment RenderOptions(int start, int count) =>
+        @<text>
+            @for (var offset = 0; offset < count; offset++)
+            {
+                var index = start + offset;
+                var item = _ordered[index];
+                <li class="blaze-cmdk__option @(index == _activeIndex ? "is-active" : null)"
+                    role="option"
+                    id="@OptionId(index)"
+                    aria-selected="@(index == _activeIndex ? "true" : "false")"
+                    @onclick="@(() => SelectAsync(item))"
+                    @onmousedown:preventDefault="true">
+                    @if (item.Icon is not null)
+                    {
+                        <span class="blaze-cmdk__option-icon" aria-hidden="true">
+                            <Icon Name="@item.Icon" />
+                        </span>
+                    }
+                    <span class="blaze-cmdk__option-label">@item.Label</span>
+                </li>
+            }
+        </text>;
+
+    // Prerendering throws InvalidOperationException; Blazor Server circuit
+    // teardown throws JSDisconnectedException; cancelled circuits throw
+    // TaskCanceledException/ObjectDisposedException.
+    private static bool IsInteropUnavailable(Exception ex)
+        => ex is InvalidOperationException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException;
+
+    public async ValueTask DisposeAsync()
+    {
+        // Set first so any hotkey setup still in flight (SyncHotkeyAsync) unregisters
+        // and drops the just-created ref/handle instead of publishing them here.
+        _disposed = true;
+
+        if (_handle is not null)
+        {
+            Overlay.Remove(_handle);
+            _handle = null;
+        }
+
+        if (_trapId != 0)
+        {
+            var trapId = _trapId;
+            _trapId = 0;
+            await Focus.ReleaseAsync(trapId);
+        }
+
+        if (_module is not null)
+        {
+            try
+            {
+                if (_hotkeyId != 0)
+                {
+                    await _module.InvokeVoidAsync("unregisterHotkey", _hotkeyId);
+                }
+
+                await _module.DisposeAsync();
+            }
+            catch (Exception ex) when (IsInteropUnavailable(ex) || ex is JSException)
+            {
+            }
+        }
+
+        _selfRef?.Dispose();
+    }
+}

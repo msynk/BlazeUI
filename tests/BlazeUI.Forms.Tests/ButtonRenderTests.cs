@@ -13,16 +13,16 @@ public sealed class ButtonRenderTests
     [Fact]
     public void Renders_Variant_And_Type_And_FiresOnClick()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var clicked = false;
 
-        var cut = ctx.RenderComponent<Button>(ps => ps
-            .Add(p => p.Variant, ButtonVariant.Destructive)
+        var cut = ctx.Render<Button>(ps => ps
+            .Add(p => p.Variant, ButtonVariant.Danger)
             .Add(p => p.OnClick, EventCallback.Factory.Create<MouseEventArgs>(this, () => clicked = true))
             .AddChildContent("Delete"));
 
         var button = cut.Find("button");
-        Assert.Contains("blaze-btn--destructive", button.GetAttribute("class"));
+        Assert.Contains("blaze-btn--danger", button.GetAttribute("class"));
         Assert.Equal("button", button.GetAttribute("type"));
 
         button.Click();
@@ -32,9 +32,9 @@ public sealed class ButtonRenderTests
     [Fact]
     public void Loading_Disables_And_ShowsSpinner()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
 
-        var cut = ctx.RenderComponent<Button>(ps => ps
+        var cut = ctx.Render<Button>(ps => ps
             .Add(p => p.Loading, true)
             .AddChildContent("Saving"));
 
@@ -47,10 +47,10 @@ public sealed class ButtonRenderTests
     [Fact]
     public void Disabled_DoesNotFireOnClick()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var clicked = false;
 
-        var cut = ctx.RenderComponent<Button>(ps => ps
+        var cut = ctx.Render<Button>(ps => ps
             .Add(p => p.Disabled, true)
             .Add(p => p.OnClick, EventCallback.Factory.Create<MouseEventArgs>(this, () => clicked = true))
             .AddChildContent("Nope"));

@@ -1,0 +1,174 @@
+.blaze-drawer__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.5);
+    animation: blaze-drawer-fade 0.2s ease both;
+}
+
+.blaze-drawer {
+    position: fixed;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    background: var(--blaze-color-surface);
+    color: var(--blaze-color-fg);
+    border: 1px solid var(--blaze-color-border);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    /* Per-side entrance offset; the keyframe reads these to slide from the edge. */
+    --blaze-drawer-tx: 0;
+    --blaze-drawer-ty: 0;
+    animation: blaze-drawer-slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.blaze-drawer:focus {
+    outline: none;
+}
+
+/* ---- Edges (logical: Start/End follow text direction) ---- */
+.blaze-drawer--start {
+    inset-block: 0;
+    inset-inline-start: 0;
+    height: 100%;
+    border-inline-start: none;
+    border-start-end-radius: var(--blaze-radius, 10px);
+    border-end-end-radius: var(--blaze-radius, 10px);
+    --blaze-drawer-tx: -100%;
+}
+
+.blaze-drawer--end {
+    inset-block: 0;
+    inset-inline-end: 0;
+    height: 100%;
+    border-inline-end: none;
+    border-start-start-radius: var(--blaze-radius, 10px);
+    border-end-start-radius: var(--blaze-radius, 10px);
+    --blaze-drawer-tx: 100%;
+}
+
+/* Physical translate must mirror the logical inset under RTL. */
+[dir="rtl"] .blaze-drawer--start {
+    --blaze-drawer-tx: 100%;
+}
+
+[dir="rtl"] .blaze-drawer--end {
+    --blaze-drawer-tx: -100%;
+}
+
+.blaze-drawer--top {
+    inset-inline: 0;
+    inset-block-start: 0;
+    width: 100%;
+    border-block-start: none;
+    border-end-start-radius: var(--blaze-radius, 10px);
+    border-end-end-radius: var(--blaze-radius, 10px);
+    --blaze-drawer-ty: -100%;
+}
+
+.blaze-drawer--bottom {
+    inset-inline: 0;
+    inset-block-end: 0;
+    width: 100%;
+    border-block-end: none;
+    border-start-start-radius: var(--blaze-radius, 10px);
+    border-start-end-radius: var(--blaze-radius, 10px);
+    --blaze-drawer-ty: 100%;
+}
+
+/* ---- Sizes: width for side panels, height for top/bottom ---- */
+.blaze-drawer--start.blaze-drawer--sm,
+.blaze-drawer--end.blaze-drawer--sm {
+    width: min(20rem, 90vw);
+}
+
+.blaze-drawer--start.blaze-drawer--md,
+.blaze-drawer--end.blaze-drawer--md {
+    width: min(28rem, 92vw);
+}
+
+.blaze-drawer--start.blaze-drawer--lg,
+.blaze-drawer--end.blaze-drawer--lg {
+    width: min(40rem, 95vw);
+}
+
+.blaze-drawer--top.blaze-drawer--sm,
+.blaze-drawer--bottom.blaze-drawer--sm {
+    height: min(12rem, 60vh);
+}
+
+.blaze-drawer--top.blaze-drawer--md,
+.blaze-drawer--bottom.blaze-drawer--md {
+    height: min(20rem, 70vh);
+}
+
+.blaze-drawer--top.blaze-drawer--lg,
+.blaze-drawer--bottom.blaze-drawer--lg {
+    height: min(32rem, 85vh);
+}
+
+.blaze-drawer__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+}
+
+.blaze-drawer__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.blaze-drawer__close {
+    border: none;
+    background: transparent;
+    color: var(--blaze-color-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0.35rem;
+    border-radius: var(--blaze-radius-sm, 6px);
+}
+
+.blaze-drawer__close:hover {
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-drawer__close:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-drawer__body {
+    flex: 1 1 auto;
+    padding: 1.25rem;
+    overflow-y: auto;
+}
+
+.blaze-drawer__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--blaze-color-border);
+}
+
+@keyframes blaze-drawer-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes blaze-drawer-slide {
+    from { transform: translate(var(--blaze-drawer-tx), var(--blaze-drawer-ty)); }
+    to { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-drawer__backdrop,
+    .blaze-drawer {
+        animation: none;
+    }
+}

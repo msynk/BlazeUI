@@ -2,13 +2,19 @@
 @implements IDisposable
 @inject IToastService Toasts
 
-@* Place once at the app root. Renders the toast stack in a polite live region so
-   screen readers announce new notifications. *@
+@* Place once at the app root. Each toast is its own live region: danger toasts
+   use role="alert" (assertive), the rest role="status" (polite), so the
+   container itself needs no aria-live. Hovering the region pauses auto-dismiss;
+   on leave every pending toast gets its full duration again. At most MaxVisible
+   toasts render at once; extras queue in the service and appear (with their
+   full duration) as older ones dismiss. *@
 
-<div class="blaze-toast-host" aria-live="polite" aria-atomic="false">
-    @foreach (var toast in Toasts.Toasts)
+<div class="blaze-toast-host"
+     @onmouseenter="OnMouseEnter"
+     @onmouseleave="OnMouseLeave">
+    @foreach (var toast in Toasts.Visible)
     {
-        <div class="blaze-toast blaze-toast--@Token(toast.Variant)" role="status" @key="toast.Id">
+        <div class="blaze-toast blaze-toast--@Token(toast.Variant)" role="@Role(toast.Variant)" @key="toast.Id">
             <span class="blaze-toast__message">@toast.Message</span>
             <button type="button" class="blaze-toast__close" aria-label="Dismiss"
                     @onclick="() => Toasts.Dismiss(toast.Id)">✕</button>
@@ -17,9 +23,26 @@
 </div>
 
 @code {
+    /// <summary>
+    /// Maximum number of toasts shown at once; extras queue. Defaults to 5.
+    /// The minimum is 1 - lower values are clamped so the host can always show
+    /// (and eventually drain) the queue.
+    /// </summary>
+    [Parameter] public int MaxVisible { get; set; } = 5;
+
     protected override void OnInitialized() => Toasts.Changed += OnToastsChanged;
 
+    // The service owns the visible/queued split so auto-dismiss timers only run
+    // for toasts that are actually shown; keep its limit in sync with ours.
+    // Clamped to >= 1: the service rejects lower values, and a host that can
+    // never show a toast would queue them forever.
+    protected override void OnParametersSet() => Toasts.MaxVisible = Math.Max(1, MaxVisible);
+
     private void OnToastsChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnMouseEnter() => Toasts.PauseTimers();
+
+    private void OnMouseLeave() => Toasts.ResumeTimers();
 
     private static string Token(ToastVariant variant) => variant switch
     {
@@ -28,6 +51,10 @@
         ToastVariant.Danger => "danger",
         _ => "info",
     };
+
+    // Errors are announced assertively; everything else politely.
+    private static string Role(ToastVariant variant)
+        => variant is ToastVariant.Danger ? "alert" : "status";
 
     public void Dispose() => Toasts.Changed -= OnToastsChanged;
 }

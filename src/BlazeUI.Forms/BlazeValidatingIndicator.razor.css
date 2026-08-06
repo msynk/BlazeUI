@@ -1,0 +1,11 @@
+.blaze-validating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--blaze-color-muted);
+    font-size: 0.8125rem;
+}
+
+.blaze-validating__text {
+    line-height: 1;
+}

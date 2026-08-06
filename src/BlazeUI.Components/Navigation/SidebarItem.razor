@@ -1,0 +1,83 @@
+@namespace BlazeUI.Components
+
+@* A single navigation entry inside a <Sidebar>. Renders an <a href> (with
+   aria-current="page" when Active) or, when Disabled, an inert span. An optional
+   Icon (a BlazeUI.Icons icon name) shows in both expanded and collapsed modes.
+   The label text is always in the DOM: when the sidebar is collapsed it is
+   visually hidden (not removed) so screen readers still announce it, and a
+   native tooltip (title) surfaces it on hover. *@
+
+@if (Disabled)
+{
+    <span class="blaze-sidebar-item is-disabled @Class"
+          aria-disabled="true"
+          title="@TooltipTitle"
+          @attributes="AdditionalAttributes">
+        @RenderInner()
+    </span>
+}
+else
+{
+    <a class="blaze-sidebar-item @(Active ? "is-active" : null) @Class"
+       href="@Href"
+       aria-current="@(Active ? "page" : null)"
+       title="@TooltipTitle"
+       @attributes="AdditionalAttributes">
+        @RenderInner()
+    </a>
+}
+
+@code {
+    [CascadingParameter] private Sidebar? Sidebar { get; set; }
+
+    /// <summary>The link target.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>Optional icon name (see <see cref="BlazeUI.Icons.IconNames"/>) shown before the label.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>The link label. Kept in the DOM (visually hidden) when the sidebar is collapsed.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Marks this item as the current page (renders <c>aria-current="page"</c> and the active style).</summary>
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>Disables the item: it renders as an inert, non-focusable span.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Custom item content; replaces the default label text.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS classes appended to the item.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes are splatted onto the item element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool Collapsed => Sidebar?.IsCollapsed == true;
+
+    // Surface the label as a hover tooltip only while collapsed (the visible text
+    // is hidden then); expanded, the text speaks for itself.
+    private string? TooltipTitle => Collapsed ? Label : null;
+
+    private RenderFragment RenderInner() =>
+        @<text>
+            @if (Icon is not null)
+            {
+                <span class="blaze-sidebar-item__icon" aria-hidden="true">
+                    <Icon Name="@Icon" />
+                </span>
+            }
+            <span class="blaze-sidebar-item__label @(Collapsed ? "blaze-visually-hidden" : null)">
+                @if (ChildContent is not null)
+                {
+                    @ChildContent
+                }
+                else
+                {
+                    @Label
+                }
+            </span>
+        </text>;
+}

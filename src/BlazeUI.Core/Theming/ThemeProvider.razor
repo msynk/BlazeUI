@@ -1,7 +1,14 @@
 @* Root cascading provider. Wrap your app once so every BlazeUI component can
    observe (and drive) the active theme. It writes a [data-blaze-theme] attribute
-   that BlazeUI.Themes tokens key off - theme switching with no JavaScript. *@
-@implements IDisposable
+   that BlazeUI.Themes tokens key off. When interactive, it additionally:
+   - restores the persisted theme choice from localStorage,
+   - persists subsequent changes,
+   - detects the OS color-scheme so ThemeMode.System resolves to Light/Dark
+     (surfaced via IThemeService.EffectiveTheme) and tracks OS changes live.
+   During prerendering / static SSR all JS work no-ops gracefully. *@
+@using Microsoft.JSInterop
+@using BlazeUI.Core.Focus
+@implements IAsyncDisposable
 
 <div class="blaze-theme-root" data-blaze-theme="@ThemeAttribute">
     <CascadingValue Value="this" IsFixed="false">
@@ -11,12 +18,28 @@
 
 @code {
     [Inject] private IThemeService ThemeService { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
 
     /// <summary>The application content that receives the cascading theme.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>
+    /// Whether the user's theme choice is persisted to localStorage and restored
+    /// on the next visit. Defaults to <see langword="true"/>.
+    /// </summary>
+    [Parameter] public bool Persist { get; set; } = true;
+
     /// <summary>The active theme, surfaced for consumers that cascade this provider.</summary>
     public ThemeMode Theme => ThemeService.Current;
+
+    /// <summary>The applied theme with <see cref="ThemeMode.System"/> resolved to Light/Dark.</summary>
+    public ThemeMode EffectiveTheme => ThemeService.EffectiveTheme;
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ThemeProvider>? _selfRef;
+    private long _watchId;
+    private bool _restoring;
+    private bool _disposed;
 
     // System => no attribute, so tokens fall back to prefers-color-scheme.
     private string? ThemeAttribute => ThemeService.Current switch
@@ -31,10 +54,178 @@
     protected override void OnInitialized()
         => ThemeService.ThemeChanged += OnThemeChanged;
 
-    private void OnThemeChanged(object? sender, ThemeMode mode) => InvokeAsync(StateHasChanged);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // The whole chain runs against a local `module`; it is only published to the
+        // fields once the setup completes without disposal in between. If DisposeAsync
+        // runs while any await is in flight, every continuation checks _disposed and
+        // tears the just-obtained interop down here (DisposeAsync has already run and
+        // found the fields empty), so no listener, ref or module leaks.
+        try
+        {
+            var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/BlazeUI.Core/blazeui-core.js");
+            if (_disposed)
+            {
+                await DisposeModuleAsync(module);
+                return;
+            }
+
+            if (Persist)
+            {
+                var stored = await module.InvokeAsync<string?>("getStoredTheme");
+                if (_disposed)
+                {
+                    await DisposeModuleAsync(module);
+                    return;
+                }
+
+                if (TryParseTheme(stored, out var storedMode) && storedMode != ThemeService.Current)
+                {
+                    _restoring = true;
+                    try
+                    {
+                        ThemeService.SetTheme(storedMode);
+                    }
+                    finally
+                    {
+                        _restoring = false;
+                    }
+                }
+            }
+
+            var system = await module.InvokeAsync<string>("getSystemTheme");
+            if (_disposed)
+            {
+                await DisposeModuleAsync(module);
+                return;
+            }
+
+            ThemeService.NotifySystemTheme(system == "dark" ? ThemeMode.Dark : ThemeMode.Light);
+
+            var selfRef = DotNetObjectReference.Create(this);
+            var watchId = await module.InvokeAsync<long>("watchSystemTheme", selfRef);
+            if (_disposed)
+            {
+                // Disposed mid-setup: unwatch the just-registered listener and drop the
+                // ref/module instead of storing them.
+                try
+                {
+                    await module.InvokeVoidAsync("unwatchSystemTheme", watchId);
+                }
+                catch (Exception ex) when (FocusManager.IsInteropUnavailable(ex))
+                {
+                }
+
+                selfRef.Dispose();
+                await DisposeModuleAsync(module);
+                return;
+            }
+
+            _module = module;
+            _selfRef = selfRef;
+            _watchId = watchId;
+        }
+        catch (Exception ex) when (FocusManager.IsInteropUnavailable(ex))
+        {
+            // Prerendering or a torn-down circuit: purely in-memory theming.
+        }
+    }
+
+    private static async ValueTask DisposeModuleAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await module.DisposeAsync();
+        }
+        catch (Exception ex) when (FocusManager.IsInteropUnavailable(ex) || ex is JSException)
+        {
+        }
+    }
+
+    /// <summary>Invoked from JS whenever the OS color-scheme preference changes.</summary>
+    [JSInvokable]
+    public Task OnSystemThemeChangedAsync(string scheme)
+    {
+        ThemeService.NotifySystemTheme(scheme == "dark" ? ThemeMode.Dark : ThemeMode.Light);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private void OnThemeChanged(object? sender, ThemeMode mode)
+    {
+        _ = InvokeAsync(StateHasChanged);
+
+        if (Persist && !_restoring && _module is not null)
+        {
+            _ = PersistAsync(mode);
+        }
+    }
+
+    private async Task PersistAsync(ThemeMode mode)
+    {
+        try
+        {
+            await _module!.InvokeVoidAsync("setStoredTheme", ThemeToStorageValue(mode));
+        }
+        catch (Exception ex) when (FocusManager.IsInteropUnavailable(ex) || ex is JSException)
+        {
+        }
+    }
+
+    private static string ThemeToStorageValue(ThemeMode mode) => mode switch
+    {
+        ThemeMode.Light => "light",
+        ThemeMode.Dark => "dark",
+        ThemeMode.Amoled => "amoled",
+        ThemeMode.HighContrast => "high-contrast",
+        _ => "system",
+    };
+
+    private static bool TryParseTheme(string? value, out ThemeMode mode)
+    {
+        mode = value switch
+        {
+            "light" => ThemeMode.Light,
+            "dark" => ThemeMode.Dark,
+            "amoled" => ThemeMode.Amoled,
+            "high-contrast" => ThemeMode.HighContrast,
+            "system" => ThemeMode.System,
+            _ => (ThemeMode)(-1),
+        };
+        return mode != (ThemeMode)(-1);
+    }
 
     /// <summary>Switches the active theme for the whole application.</summary>
     public void SetTheme(ThemeMode mode) => ThemeService.SetTheme(mode);
 
-    public void Dispose() => ThemeService.ThemeChanged -= OnThemeChanged;
+    public async ValueTask DisposeAsync()
+    {
+        // Set first so any first-render interop still in flight tears its own
+        // handles down instead of publishing them to the fields after this point.
+        _disposed = true;
+        ThemeService.ThemeChanged -= OnThemeChanged;
+
+        if (_module is not null)
+        {
+            try
+            {
+                if (_watchId != 0)
+                {
+                    await _module.InvokeVoidAsync("unwatchSystemTheme", _watchId);
+                }
+
+                await _module.DisposeAsync();
+            }
+            catch (Exception ex) when (FocusManager.IsInteropUnavailable(ex) || ex is JSException)
+            {
+            }
+        }
+
+        _selfRef?.Dispose();
+    }
 }

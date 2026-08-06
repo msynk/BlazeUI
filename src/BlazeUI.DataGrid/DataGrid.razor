@@ -1,90 +1,298 @@
 @namespace BlazeUI.DataGrid
 @typeparam TItem
 @attribute [CascadingTypeParameter(nameof(TItem))]
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 @* Strongly-typed data grid. Declare columns as child content; each registers
    itself and the grid renders the table with click-to-sort headers, an optional
-   quick-filter search box, and optional paging. Pipeline: filter → sort → page.
-   [CascadingTypeParameter] lets columns infer TItem, so callers only write
-   Value="@@(p => p.Name)" without restating the item type. *@
+   quick-filter search box, optional paging, row selection and virtualization.
+   Data comes from exactly one of two sources: the in-memory Items list
+   (pipeline: filter → sort → page, all client-side) or an async ItemsProvider
+   delegate that receives paging/sort/filter and returns one slice plus the
+   total count (server-style). [CascadingTypeParameter] lets columns infer
+   TItem, so callers only write Value="@@(p => p.Name)" without restating the
+   item type.
+
+   Enterprise layout: columns register declaratively but the grid keeps a
+   parallel, mutable column model (order/width/pin/visibility) so they can be
+   resized, reordered and frozen at runtime. The table exposes ARIA grid
+   semantics (role="grid" with a roving-tabindex active cell) for full keyboard
+   navigation, and each filterable column offers an Excel-like value filter. The
+   whole view round-trips through a serializable DataGridState. *@
 
 <CascadingValue Value="this" IsFixed="true">
     @ChildContent
 </CascadingValue>
 
 @{
-    var processed = GetProcessedItems();
-    var filteredCount = processed.Count;
-    var size = PageSize is > 0 ? PageSize.Value : filteredCount;
-    _pageCount = size > 0 ? Math.Max(1, (int)Math.Ceiling(filteredCount / (double)size)) : 1;
-    _page = Math.Clamp(_page, 0, _pageCount - 1);
-    var pageItems = PageSize is > 0 ? processed.Skip(_page * size).Take(size).ToList() : processed;
+    var providerMode = ItemsProvider is not null;
+    IReadOnlyList<TItem> pageItems;
+    List<TItem>? virtualizeItems = null;
+    int filteredCount;
+
+    BuildOrderedColumns();
+
+    if (!providerMode)
+    {
+        var processed = GetProcessedItems();
+        filteredCount = processed.Count;
+        if (Virtualize)
+        {
+            // Virtualization replaces paging: the full filtered+sorted list is
+            // handed to <Virtualize>, which materializes only visible rows.
+            virtualizeItems = processed;
+            pageItems = processed;
+            _pageCount = 1;
+            _page = 0;
+        }
+        else
+        {
+            var size = PageSize is > 0 ? PageSize.Value : filteredCount;
+            _pageCount = size > 0 ? Math.Max(1, (int)Math.Ceiling(filteredCount / (double)size)) : 1;
+            _page = Math.Clamp(_page, 0, _pageCount - 1);
+            pageItems = PageSize is > 0 ? processed.Skip(_page * size).Take(size).ToList() : processed;
+        }
+    }
+    else
+    {
+        filteredCount = Math.Max(0, _totalCount);
+        pageItems = _providerItems;
+        if (!Virtualize && PageSize is > 0)
+        {
+            _pageCount = Math.Max(1, (int)Math.Ceiling(filteredCount / (double)PageSize.Value));
+            _page = Math.Clamp(_page, 0, _pageCount - 1);
+        }
+        else
+        {
+            _pageCount = 1;
+            _page = 0;
+        }
+    }
+
+    // The rows the select-all checkbox operates on. In provider+virtualize mode
+    // the last loaded chunk is tracked by the Virtualize items callback instead.
+    if (!(Virtualize && providerMode))
+    {
+        _visibleItems = pageItems;
+    }
+
+    var multiple = SelectionMode == DataGridSelectionMode.Multiple;
+    var colOffset = multiple ? 1 : 0;
+    var colSpan = Math.Max(1, _ordered.Count + colOffset);
+    var colCount = _ordered.Count + colOffset;
+    // aria-rowcount counts the header row too (it is aria-rowindex=1 and data rows
+    // are 2..count+1), so the announced total is the data count plus one.
+    var ariaRowCount = !providerMode ? filteredCount + 1 : (_totalCount >= 0 ? _totalCount + 1 : (int?)null);
+    // Keep the active cell inside the current grid bounds after paging/filtering.
+    var dataRowCount = Virtualize ? 0 : pageItems.Count;
+    _rowCount = dataRowCount + 1;
+    _colCount = colCount;
+    _activeRow = Math.Clamp(_activeRow, 0, Math.Max(0, _rowCount - 1));
+    _activeCol = Math.Clamp(_activeCol, 0, Math.Max(0, _colCount - 1));
+    // aria-rowindex is absolute within aria-rowcount, so provider mode must use the
+    // page's absolute offset (page * pageSize) too - not restart at 0 each page.
+    var rowIndexBase = PageSize is > 0 ? _page * PageSize.Value : 0;
+    ComputeSelectAllState();
 }
 
 <div class="blaze-grid-wrapper @Class">
     @if (Filterable)
     {
         <div class="blaze-grid__toolbar">
-            <Input @bind-Value="Search" Placeholder="Search…" Size="Size.Small" aria-label="Search" />
-            <span class="blaze-grid__count">@filteredCount item@(filteredCount == 1 ? "" : "s")</span>
+            <Input Value="@_search" ValueChanged="OnSearchChangedAsync" Placeholder="@SearchPlaceholder" Size="Size.Small" aria-label="@SearchLabel" />
+            <span class="blaze-grid__count">@CountText(filteredCount)</span>
         </div>
     }
 
-    <table class="blaze-grid">
-        <thead>
-            <tr>
-                @foreach (var column in _columns)
-                {
-                    <th scope="col"
-                        class="@(column.Sortable ? "sortable" : null)"
-                        aria-sort="@AriaSort(column)"
-                        @onclick="() => OnHeaderClick(column)">
-                        <span class="blaze-grid__th">
-                            @column.Title
-                            @if (ReferenceEquals(column, _sortColumn))
+    @* Announces loading and result counts to assistive tech (visually hidden). *@
+    <div class="blaze-grid__status" role="status">@StatusText(filteredCount)</div>
+
+    <div class="blaze-datagrid__scroll" style="@ScrollStyle">
+        <table class="blaze-grid @(_useFixedLayout ? "blaze-grid--fixed" : null)"
+               role="grid"
+               @ref="_tableRef"
+               aria-busy="@(_loading ? "true" : null)"
+               aria-rowcount="@ariaRowCount"
+               aria-colcount="@colCount"
+               @onkeydown="OnGridKeyDownAsync">
+            <thead>
+                <tr role="row" aria-rowindex="1">
+                    @if (multiple)
+                    {
+                        <th scope="col"
+                            role="columnheader"
+                            class="blaze-grid__selectheader @(_ordered.Any(l => l.Pinned == DataGridPinPosition.Left) ? "is-pinned-left" : null)"
+                            style="@SelectCellStyle()"
+                            aria-colindex="1"
+                            tabindex="@RovingTabIndex(0, 0)"
+                            data-blaze-row="0"
+                            data-blaze-col="0"
+                            @onclick="() => SetActiveCell(0, 0)">
+                            <input type="checkbox"
+                                   class="blaze-grid__checkbox"
+                                   checked="@_selectAllChecked"
+                                   aria-label="@SelectAllLabel"
+                                   tabindex="-1"
+                                   @ref="_selectAllInput"
+                                   @onchange="ToggleSelectAllAsync" />
+                        </th>
+                    }
+                    @for (var ci = 0; ci < _ordered.Count; ci++)
+                    {
+                        var layout = _ordered[ci];
+                        var column = layout.Column;
+                        var col = colOffset + ci;
+                        <th scope="col"
+                            role="columnheader"
+                            class="@HeaderClass(layout)"
+                            style="@CellStyle(layout)"
+                            aria-sort="@AriaSort(column)"
+                            aria-colindex="@(col + 1)"
+                            tabindex="@RovingTabIndex(0, col)"
+                            data-blaze-row="0"
+                            data-blaze-col="@col"
+                            data-blaze-colkey="@(layout.Key)"
+                            @onclick="() => SetActiveCell(0, col)">
+                            <span class="blaze-grid__headinner">
+                                @if (column.Sortable)
+                                {
+                                    @* A real button so sorting is keyboard-operable (Enter/Space). *@
+                                    <button type="button"
+                                            class="blaze-grid__sortbutton"
+                                            tabindex="-1"
+                                            @onclick="() => OnHeaderClickAsync(column)">
+                                        <span class="blaze-grid__th">
+                                            @column.Title
+                                            @if (ReferenceEquals(column, _sortColumn))
+                                            {
+                                                <span class="blaze-grid__sort" aria-hidden="true">@(_ascending ? "▲" : "▼")</span>
+                                            }
+                                        </span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="blaze-grid__th">@column.Title</span>
+                                }
+
+                                @if (IsColumnFilterable(column))
+                                {
+                                    <button type="button"
+                                            class="blaze-grid__filtertrigger @(IsColumnFiltered(layout.Key) ? "is-active" : null)"
+                                            tabindex="-1"
+                                            aria-haspopup="listbox"
+                                            aria-expanded="@(_openFilterKey == layout.Key ? "true" : "false")"
+                                            aria-label="@FilterLabel(column)"
+                                            @ref="_filterTriggerRef"
+                                            @onclick="() => ToggleFilterMenuAsync(layout)"
+                                            @onclick:stopPropagation="true">
+                                        <span aria-hidden="true">▾</span>
+                                    </button>
+                                }
+
+                                @if (EffectiveResizable(column))
+                                {
+                                    @* tabindex=-1 keeps the grid a single tab stop (roving model):
+                                       the handle is not in the tab sequence. Keyboard resize is
+                                       reachable through the header cell (Alt+Arrow on the active
+                                       columnheader) instead. Pointer drag and the handle's own
+                                       keydown still work. *@
+                                    <span class="blaze-grid__resizer"
+                                          role="separator"
+                                          aria-orientation="vertical"
+                                          tabindex="-1"
+                                          aria-label="@ResizeLabel(column)"
+                                          aria-valuemin="@Px(MinWidthOf(column))"
+                                          aria-valuenow="@Px(layout.Width ?? DefaultColumnWidth)"
+                                          @onkeydown="e => OnResizeKeyDownAsync(e, layout)"
+                                          @onkeydown:stopPropagation="true"
+                                          @onpointerdown="e => OnResizePointerDownAsync(e, layout)"
+                                          @onpointermove="e => OnResizePointerMove(e, layout)"
+                                          @onpointerup="e => OnResizePointerUpAsync(e, layout)"
+                                          @onlostpointercapture="e => OnResizePointerUpAsync(e, layout)"
+                                          @ondblclick="() => OnResizeAutoFitAsync(layout)"
+                                          @onclick:stopPropagation="true"></span>
+                                }
+                            </span>
+
+                            @if (_openFilterKey == layout.Key)
                             {
-                                <span class="blaze-grid__sort" aria-hidden="true">@(_ascending ? "▲" : "▼")</span>
+                                @FilterMenu(layout)
                             }
-                        </span>
-                    </th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @if (_columns.Count == 0 || pageItems.Count == 0)
-            {
-                <tr>
-                    <td class="blaze-grid__empty" colspan="@Math.Max(1, _columns.Count)">@EmptyText</td>
+                        </th>
+                    }
                 </tr>
-            }
-            else
-            {
-                @foreach (var item in pageItems)
+            </thead>
+            <tbody>
+                @if (providerMode && _loadFailed)
                 {
-                    <tr>
-                        @foreach (var column in _columns)
-                        {
-                            <td>@column.Render(item)</td>
-                        }
+                    <tr role="row">
+                        <td class="blaze-grid__error" colspan="@colSpan">
+                            <span>@ErrorText</span>
+                            <Button Size="Size.Small" Variant="ButtonVariant.Outline" OnClick="RetryAsync">@RetryText</Button>
+                        </td>
                     </tr>
                 }
-            }
-        </tbody>
-    </table>
+                else if (Virtualize && providerMode && _ordered.Count > 0)
+                {
+                    <Virtualize TItem="TItem"
+                                @ref="_virtualizeRef"
+                                ItemsProvider="LoadVirtualizedRowsAsync"
+                                ItemContent="@(item => RenderRow(item, -1, colOffset, 0))"
+                                ItemSize="@ItemSize"
+                                SpacerElement="tr" />
+                }
+                else if (Virtualize && virtualizeItems is { Count: > 0 } && _ordered.Count > 0)
+                {
+                    <Virtualize TItem="TItem"
+                                Items="@virtualizeItems"
+                                ItemContent="@(item => RenderRow(item, -1, colOffset, 0))"
+                                ItemSize="@ItemSize"
+                                SpacerElement="tr" />
+                }
+                else if (_ordered.Count == 0 || pageItems.Count == 0)
+                {
+                    <tr role="row">
+                        <td class="blaze-grid__empty" colspan="@colSpan">@(providerMode && _loading ? LoadingText : EmptyText)</td>
+                    </tr>
+                }
+                else
+                {
+                    @for (var ri = 0; ri < pageItems.Count; ri++)
+                    {
+                        @RenderRow(pageItems[ri], ri + 1, colOffset, rowIndexBase + ri + 2)
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 
-    @if (PageSize is > 0 && _pageCount > 1)
+    @if (!Virtualize && PageSize is > 0 && _pageCount > 1)
     {
-        <div class="blaze-grid__pager">
-            <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_page <= 0)" OnClick="PreviousPage">Prev</Button>
-            <span class="blaze-grid__pageinfo">Page @(_page + 1) of @_pageCount</span>
-            <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_page >= _pageCount - 1)" OnClick="NextPage">Next</Button>
-        </div>
+        <nav class="blaze-grid__pager" aria-label="@PaginationLabel">
+            <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_page <= 0)" OnClick="PreviousPageAsync">@PrevText</Button>
+            <span class="blaze-grid__pageinfo" aria-live="polite">@string.Format(System.Globalization.CultureInfo.CurrentCulture, PageStatusFormat, _page + 1, _pageCount)</span>
+            <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_page >= _pageCount - 1)" OnClick="NextPageAsync">@NextText</Button>
+        </nav>
     }
 </div>
 
 @code {
-    /// <summary>The rows to display.</summary>
-    [Parameter] public IReadOnlyList<TItem> Items { get; set; } = [];
+    /// <summary>
+    /// The in-memory rows to display. Set this or <see cref="ItemsProvider"/> (not
+    /// both). When neither is set the grid renders empty; a <see langword="null"/>
+    /// value with no provider is treated as an empty list.
+    /// </summary>
+    [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
+
+    /// <summary>
+    /// Loads rows on demand (server-style paging, sorting and filtering) as the
+    /// alternative to <see cref="Items"/>; set one or the other, not both. Pass a
+    /// <em>stable</em> delegate (a cached field, not an inline method group that is
+    /// recreated each render) so the grid does not reload on every re-render.
+    /// </summary>
+    [Parameter] public DataGridItemsProvider<TItem>? ItemsProvider { get; set; }
 
     /// <summary>The column definitions (<see cref="DataGridColumn{TItem, TValue}"/>).</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -92,30 +300,484 @@
     /// <summary>Shows a quick-filter search box that matches across all columns.</summary>
     [Parameter] public bool Filterable { get; set; }
 
-    /// <summary>When set to a positive value, rows are paged this many at a time.</summary>
+    /// <summary>
+    /// Debounce, in milliseconds, applied to the quick filter before it reloads an
+    /// <see cref="ItemsProvider"/> (so typing coalesces into one request). The
+    /// in-memory <see cref="Items"/> path filters immediately regardless. Set to
+    /// <c>0</c> to reload the provider on every keystroke.
+    /// </summary>
+    [Parameter] public int FilterDebounceMs { get; set; } = 300;
+
+    /// <summary>
+    /// When set to a positive value, rows are paged this many at a time.
+    /// Ignored while <see cref="Virtualize"/> is on (the scroll viewport
+    /// replaces paging and the pager hides).
+    /// </summary>
     [Parameter] public int? PageSize { get; set; }
+
+    /// <summary>How rows can be selected. Defaults to <see cref="DataGridSelectionMode.None"/>.</summary>
+    [Parameter] public DataGridSelectionMode SelectionMode { get; set; }
+
+    /// <summary>
+    /// The selected rows. Use with <c>@bind-SelectedItems</c>. Selection is kept
+    /// across paging by item equality, so with <see cref="ItemsProvider"/> rows
+    /// stay selected across loads only when reloaded items compare equal to the
+    /// originally selected ones (e.g. records or a custom <c>Equals</c>).
+    /// </summary>
+    [Parameter] public IReadOnlyCollection<TItem>? SelectedItems { get; set; }
+
+    /// <summary>Raised when the selection changes (enables <c>@bind-SelectedItems</c>).</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<TItem>> SelectedItemsChanged { get; set; }
+
+    /// <summary>
+    /// Convenience accessor for the selected row in
+    /// <see cref="DataGridSelectionMode.Single"/> mode. Use with <c>@bind-SelectedItem</c>.
+    /// </summary>
+    [Parameter] public TItem? SelectedItem { get; set; }
+
+    /// <summary>Raised when the single selection changes (enables <c>@bind-SelectedItem</c>).</summary>
+    [Parameter] public EventCallback<TItem?> SelectedItemChanged { get; set; }
+
+    /// <summary>
+    /// Optional equality comparer used to build the selection set. Supply one (or
+    /// give rows a stable key) so selection survives an <see cref="ItemsProvider"/>
+    /// reload that returns fresh, non-<c>record</c> instances of the same rows.
+    /// </summary>
+    [Parameter] public IEqualityComparer<TItem>? SelectionComparer { get; set; }
+
+    /// <summary>
+    /// Renders rows through Blazor's <c>&lt;Virtualize&gt;</c> inside a scroll
+    /// viewport instead of paging. Works with both <see cref="Items"/> and
+    /// <see cref="ItemsProvider"/>; <see cref="PageSize"/> is ignored while on.
+    /// </summary>
+    [Parameter] public bool Virtualize { get; set; }
+
+    /// <summary>The expected row height in pixels used by virtualization.</summary>
+    [Parameter] public float ItemSize { get; set; } = 40f;
+
+    /// <summary>
+    /// CSS max-height of the scroll viewport (any CSS length). Defaults to no
+    /// constraint, or <c>24rem</c> while <see cref="Virtualize"/> is on.
+    /// </summary>
+    [Parameter] public string? MaxHeight { get; set; }
+
+    /// <summary>Enables user column resizing for every column (per-column <c>Resizable</c> still opts a single column in).</summary>
+    [Parameter] public bool ResizableColumns { get; set; }
+
+    /// <summary>Enables user column reordering for every column (per-column <c>Reorderable</c> still opts a single column in).</summary>
+    [Parameter] public bool ReorderableColumns { get; set; }
+
+    /// <summary>Enables the Excel-like value filter menu for every column (in-memory <see cref="Items"/> grids only).</summary>
+    [Parameter] public bool FilterableColumns { get; set; }
+
+    /// <summary>Raised after a column is moved by the user, with its old and new display index.</summary>
+    [Parameter] public EventCallback<DataGridColumnReordered> OnColumnReordered { get; set; }
+
+    /// <summary>Raised whenever the persisted view changes (sort, filter, paging, or a column's order/width/pin/visibility).</summary>
+    [Parameter] public EventCallback<DataGridState> OnStateChanged { get; set; }
 
     /// <summary>Text shown when there are no rows.</summary>
     [Parameter] public string EmptyText { get; set; } = "No data";
 
+    /// <summary>Text announced (and shown while the first page loads) during an <see cref="ItemsProvider"/> request.</summary>
+    [Parameter] public string LoadingText { get; set; } = "Loading…";
+
+    /// <summary>Text shown when an <see cref="ItemsProvider"/> request fails.</summary>
+    [Parameter] public string ErrorText { get; set; } = "Failed to load data.";
+
+    /// <summary>Label of the retry button shown next to <see cref="ErrorText"/>.</summary>
+    [Parameter] public string RetryText { get; set; } = "Retry";
+
+    /// <summary>Accessible label of each row checkbox in <see cref="DataGridSelectionMode.Multiple"/> mode.</summary>
+    [Parameter] public string SelectRowLabel { get; set; } = "Select row";
+
+    /// <summary>Accessible label of the header select-all checkbox.</summary>
+    [Parameter] public string SelectAllLabel { get; set; } = "Select all rows on this page";
+
+    /// <summary>Placeholder text for the quick-filter search box.</summary>
+    [Parameter] public string SearchPlaceholder { get; set; } = "Search…";
+
+    /// <summary>Accessible label for the quick-filter search box.</summary>
+    [Parameter] public string SearchLabel { get; set; } = "Search";
+
+    /// <summary>Label of the previous-page pager button.</summary>
+    [Parameter] public string PrevText { get; set; } = "Prev";
+
+    /// <summary>Label of the next-page pager button.</summary>
+    [Parameter] public string NextText { get; set; } = "Next";
+
+    /// <summary>Accessible label of the pager navigation landmark.</summary>
+    [Parameter] public string PaginationLabel { get; set; } = "Pagination";
+
+    /// <summary>Format of the pager status text; <c>{0}</c> is the current page, <c>{1}</c> the page count.</summary>
+    [Parameter] public string PageStatusFormat { get; set; } = "Page {0} of {1}";
+
+    /// <summary>Format of the row count when there is exactly one row; <c>{0}</c> is the count.</summary>
+    [Parameter] public string ItemCountSingularFormat { get; set; } = "{0} item";
+
+    /// <summary>Format of the row count when there are zero or several rows; <c>{0}</c> is the count.</summary>
+    [Parameter] public string ItemCountPluralFormat { get; set; } = "{0} items";
+
+    /// <summary>Format of a resize handle's accessible label; <c>{0}</c> is the column title.</summary>
+    [Parameter] public string ResizeColumnLabelFormat { get; set; } = "Resize {0}";
+
+    /// <summary>Format of a filter trigger's accessible label; <c>{0}</c> is the column title.</summary>
+    [Parameter] public string FilterColumnLabelFormat { get; set; } = "Filter {0}";
+
+    /// <summary>Label of the select-all checkbox inside a column filter menu.</summary>
+    [Parameter] public string FilterSelectAllLabel { get; set; } = "(Select all)";
+
+    /// <summary>Placeholder of the search box inside a column filter menu.</summary>
+    [Parameter] public string FilterSearchPlaceholder { get; set; } = "Search values…";
+
+    /// <summary>Label of the apply button inside a column filter menu.</summary>
+    [Parameter] public string FilterApplyText { get; set; } = "Apply";
+
+    /// <summary>Label of the clear button inside a column filter menu.</summary>
+    [Parameter] public string FilterClearText { get; set; } = "Clear";
+
+    /// <summary>Text shown for empty (blank) cell values inside a column filter menu.</summary>
+    [Parameter] public string FilterBlanksText { get; set; } = "(Blanks)";
+
+    /// <summary>
+    /// Maximum number of distinct values rendered in a column filter menu. When a
+    /// column has more distinct values (after the menu's own search), only the
+    /// first this-many are shown with a truncation note; the search narrows the
+    /// full cached list. Defaults to <c>500</c>.
+    /// </summary>
+    [Parameter] public int MaxFilterValues { get; set; } = 500;
+
+    /// <summary>Format of the column filter menu's truncation note; <c>{0}</c> is the number of values shown.</summary>
+    [Parameter] public string FilterTruncatedFormat { get; set; } = "Showing first {0} values";
+
     /// <summary>Extra CSS classes appended to the grid wrapper.</summary>
     [Parameter] public string? Class { get; set; }
 
+    private const string DefaultVirtualizedHeight = "24rem";
+    private const double DefaultColumnWidth = 150d;
+    private const double DefaultMinWidth = 48d;
+    private const double ResizeStep = 16d;
+    private const double SelectColumnWidth = 40d;
+    private const int PageStep = 10;
+
     private readonly List<IDataGridColumn<TItem>> _columns = [];
+    private readonly List<DataGridColumnLayout<TItem>> _columnLayouts = [];
+    private List<DataGridColumnLayout<TItem>> _ordered = [];
     private IDataGridColumn<TItem>? _sortColumn;
     private bool _ascending = true;
     private string? _search;
     private int _page;
     private int _pageCount = 1;
+    private bool _useFixedLayout;
 
-    // Bound to the search box; resets to the first page whenever the term changes.
-    private string? Search
+    // Roving-tabindex active cell (row 0 = header). Exactly this cell carries
+    // tabindex=0; every other cell is -1, so the grid is a single tab stop.
+    private int _activeRow;
+    private int _activeCol;
+    private int _rowCount = 1;
+    private int _colCount = 1;
+    private bool _pendingFocus;
+    private ElementReference _tableRef;
+
+    // Per-column value filters (in-memory only): column key → kept cell texts.
+    private readonly Dictionary<string, HashSet<string>> _columnFilters = new(StringComparer.Ordinal);
+    private string? _openFilterKey;
+    private string? _filterSearch;
+    private HashSet<string> _filterDraft = new(StringComparer.Ordinal);
+    private ElementReference _filterTriggerRef;
+    private bool _refocusFilterTrigger;
+    // Distinct values for the open filter menu, computed once when it opens (not
+    // per render/keystroke) and re-used by the menu's search filter.
+    private List<FilterValue> _distinctValues = [];
+    private ElementReference _filterSearchRef;
+    private bool _focusFilterMenu;
+
+    // Handle of the JS keydown guard installed on the grid table (prevents nav
+    // keys/Space from scrolling and suppresses grid handling of Enter/Space that
+    // originate from interactive cell content). 0 until installed.
+    private long _gridGuardId;
+
+    // Live column resize bookkeeping.
+    private string? _resizingKey;
+    private double _resizeStartX;
+    private double _resizeStartWidth;
+
+    // Selection state. The set is the source of truth; the SelectedItems /
+    // SelectedItem parameters sync into it when the caller changes them.
+    private HashSet<TItem> _selected = [];
+    private IReadOnlyCollection<TItem>? _lastSelectedItemsParameter;
+    private TItem? _lastSelectedItemParameter;
+    private IEqualityComparer<TItem>? _appliedComparer;
+    private IReadOnlyList<TItem> _visibleItems = [];
+    private bool _selectAllChecked;
+    private bool _selectAllIndeterminate;
+    private bool _appliedIndeterminate;
+    private ElementReference _selectAllInput;
+    private IJSObjectReference? _module;
+    private bool _disposed;
+
+    // Cancels a pending quick-filter debounce when the next keystroke arrives.
+    private CancellationTokenSource? _filterDebounceCts;
+
+    // Provider state. The sequence number guards against out-of-order
+    // responses; the CTS cancels superseded in-flight requests.
+    private CancellationTokenSource? _cts;
+    private int _loadSequence;
+    private bool _loading;
+    private bool _loadFailed;
+    private bool _loadedOnce;
+    private IReadOnlyList<TItem> _providerItems = [];
+    private int _totalCount = -1;
+    private DataGridItemsProvider<TItem>? _lastProvider;
+    private Microsoft.AspNetCore.Components.Web.Virtualization.Virtualize<TItem>? _virtualizeRef;
+
+    // Renders one data row; shared by the plain @for loop and both <Virtualize>
+    // overloads. Cells carry role="gridcell" and a roving tabindex; interactive
+    // content in a cell template should call @onclick:stopPropagation (and
+    // @onkeydown:stopPropagation) so a click or Enter/Space does not also move the
+    // active cell or toggle the row. `gridRow` is the 1-based active-cell row, or
+    // -1 for virtualized rows (which are outside the roving model).
+    //
+    // No @key: rows are diffed positionally on purpose. Keying by the item value
+    // throws "duplicate key" when two rows are value-equal (e.g. equal records),
+    // and selection is tracked by the comparer-aware set, independent of @key.
+    private RenderFragment RenderRow(TItem item, int gridRow, int colOffset, int ariaRowIndex)
     {
-        get => _search;
-        set
+        return
+    @<tr role="row"
+         class="@(IsSelected(item) ? "is-selected" : null)"
+         aria-selected="@RowAriaSelected(item)"
+         aria-rowindex="@(ariaRowIndex > 0 ? ariaRowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)"
+         @onclick="() => OnRowClickAsync(item)">
+        @if (SelectionMode == DataGridSelectionMode.Multiple)
         {
-            _search = value;
-            _page = 0;
+            <td role="gridcell"
+                class="blaze-grid__selectcell @(_ordered.Any(l => l.Pinned == DataGridPinPosition.Left) ? "is-pinned-left" : null)"
+                style="@SelectCellStyle()"
+                aria-colindex="1"
+                tabindex="@RovingTabIndex(gridRow, 0)"
+                data-blaze-row="@gridRow"
+                data-blaze-col="0"
+                @onclick="() => SetActiveCell(gridRow, 0)"
+                @onclick:stopPropagation="true">
+                <input type="checkbox"
+                       class="blaze-grid__checkbox"
+                       checked="@IsSelected(item)"
+                       aria-label="@SelectRowLabel"
+                       tabindex="-1"
+                       @onchange="() => ToggleItemAsync(item)" />
+            </td>
+        }
+        @for (var ci = 0; ci < _ordered.Count; ci++)
+        {
+            var layout = _ordered[ci];
+            var col = colOffset + ci;
+            <td role="gridcell"
+                class="@DataCellClass(layout)"
+                style="@CellStyle(layout)"
+                aria-colindex="@(col + 1)"
+                tabindex="@RovingTabIndex(gridRow, col)"
+                data-blaze-row="@gridRow"
+                data-blaze-col="@col"
+                @onclick="() => SetActiveCell(gridRow, col)">
+                @(layout.Column.Render(item))
+            </td>
+        }
+    </tr>;
+    }
+
+    // The Excel-like value filter menu for one column. Reads the distinct-value
+    // list from the cache computed once when the menu opened (see
+    // ToggleFilterMenuAsync) so it is not re-enumerated on every keystroke. The
+    // search box filters that cached list; only the first MaxFilterValues matches
+    // are rendered, with a note when the list is truncated.
+    private RenderFragment FilterMenu(DataGridColumnLayout<TItem> layout)
+    {
+        var values = _distinctValues;
+        var matches = string.IsNullOrWhiteSpace(_filterSearch)
+            ? values
+            : values.Where(v => v.Display.Contains(_filterSearch!.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        var shown = matches.Count > MaxFilterValues ? matches.Take(MaxFilterValues).ToList() : matches;
+        var truncated = matches.Count - shown.Count;
+        var allShownChecked = shown.Count > 0 && shown.All(v => _filterDraft.Contains(v.Key));
+
+        return
+    @<text>
+        <button type="button" class="blaze-grid__filterbackdrop" aria-hidden="true" tabindex="-1" @onclick="() => CloseFilterMenuAsync(false)"></button>
+        <div class="blaze-grid__filtermenu"
+             role="dialog"
+             aria-label="@FilterLabel(layout.Column)"
+             @onkeydown="OnFilterMenuKeyDownAsync"
+             @onkeydown:stopPropagation="true"
+             @onclick:stopPropagation="true">
+            <input type="text"
+                   class="blaze-grid__filtersearch"
+                   placeholder="@FilterSearchPlaceholder"
+                   value="@_filterSearch"
+                   aria-label="@FilterSearchPlaceholder"
+                   @ref="_filterSearchRef"
+                   @oninput="@(e => { _filterSearch = e.Value?.ToString(); })" />
+            <label class="blaze-grid__filteroption blaze-grid__filteroption--all">
+                <input type="checkbox"
+                       class="blaze-grid__checkbox"
+                       checked="@allShownChecked"
+                       @onchange="() => ToggleFilterSelectAll(shown, !allShownChecked)" />
+                <span>@FilterSelectAllLabel</span>
+            </label>
+            <div class="blaze-grid__filterlist">
+                @foreach (var value in shown)
+                {
+                    <label class="blaze-grid__filteroption">
+                        <input type="checkbox"
+                               class="blaze-grid__checkbox"
+                               checked="@_filterDraft.Contains(value.Key)"
+                               @onchange="() => ToggleFilterValue(value.Key)" />
+                        <span>@value.Display</span>
+                    </label>
+                }
+            </div>
+            @if (truncated > 0)
+            {
+                <div class="blaze-grid__filternote" role="note">@string.Format(System.Globalization.CultureInfo.CurrentCulture, FilterTruncatedFormat, shown.Count)</div>
+            }
+            <div class="blaze-grid__filteractions">
+                <Button Size="Size.Small" Variant="ButtonVariant.Outline" OnClick="() => ClearFilterAsync(layout)">@FilterClearText</Button>
+                <Button Size="Size.Small" OnClick="() => ApplyFilterAsync(layout)">@FilterApplyText</Button>
+            </div>
+        </div>
+    </text>;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Only genuinely ambiguous (both set) is an error. Neither set renders an
+        // empty grid, and Items == null with no provider is treated as an empty
+        // list - the historical, backward-compatible behaviour.
+        if (Items is not null && ItemsProvider is not null)
+        {
+            throw new InvalidOperationException(
+                "DataGrid cannot use both data sources at once: set either Items (in-memory) "
+                + "or ItemsProvider (async loading), not both.");
+        }
+
+        // Rebuild the selection set through the (possibly new) comparer so
+        // equality-by-key survives provider reloads. Done before syncing so the
+        // parameter-driven selection lands in a comparer-aware set.
+        if (!ReferenceEquals(SelectionComparer, _appliedComparer))
+        {
+            _appliedComparer = SelectionComparer;
+            _selected = new HashSet<TItem>(_selected, SelectionComparer);
+        }
+
+        SyncSelectionFromParameters();
+
+        if (ItemsProvider is not null)
+        {
+            // Reference equality only: a stable provider delegate (a cached field,
+            // not an inline method group) keeps loadedOnce from resetting. This is
+            // documented on the ItemsProvider parameter.
+            if (!ReferenceEquals(ItemsProvider, _lastProvider))
+            {
+                var hadProvider = _lastProvider is not null;
+                _lastProvider = ItemsProvider;
+                _loadedOnce = false;
+
+                // In virtualize mode the provider is wired straight into
+                // <Virtualize>; when the instance changes, ask it to re-query.
+                if (Virtualize && hadProvider && _virtualizeRef is not null && !_loadFailed)
+                {
+                    await RefreshVirtualizeAsync();
+                }
+            }
+
+            if (!Virtualize && !_loadedOnce)
+            {
+                _loadedOnce = true;
+                await LoadProviderPageAsync();
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        // Install the JS keydown guard once: it calls preventDefault for the grid
+        // navigation keys (arrows, Home/End, PageUp/Down, Space) so they move the
+        // roving cell without also scrolling the viewport, while leaving Tab alone;
+        // and it stops Enter/Space that bubble from interactive cell content from
+        // reaching the grid handler (which would otherwise double-toggle the row).
+        if (firstRender)
+        {
+            await InstallGridKeyGuardAsync();
+        }
+
+        // Move DOM focus to the active cell after a keyboard navigation, scrolling
+        // it into view without losing focus. Best-effort: a no-op when JS is
+        // unavailable (prerender/circuit teardown).
+        if (_pendingFocus)
+        {
+            _pendingFocus = false;
+            await FocusActiveCellAsync();
+        }
+
+        // Move focus into the column filter menu (its search box) after it opens.
+        if (_focusFilterMenu)
+        {
+            _focusFilterMenu = false;
+            try
+            {
+                await _filterSearchRef.FocusAsync();
+            }
+            catch (Exception ex) when (IsInteropUnavailable(ex))
+            {
+            }
+        }
+
+        // Return focus to the filter trigger after Escape closes its menu.
+        if (_refocusFilterTrigger)
+        {
+            _refocusFilterTrigger = false;
+            try
+            {
+                await _filterTriggerRef.FocusAsync();
+            }
+            catch (Exception ex) when (IsInteropUnavailable(ex))
+            {
+            }
+        }
+
+        // `indeterminate` is IDL-only (no HTML attribute), so the select-all
+        // checkbox's mixed state is pushed to the element whenever it changed
+        // since the last apply. Same pattern as BlazeUI.Components Checkbox.
+        if (SelectionMode != DataGridSelectionMode.Multiple
+            || _selectAllIndeterminate == _appliedIndeterminate)
+        {
+            return;
+        }
+
+        try
+        {
+            var module = await GetModuleAsync();
+
+            // The import may have completed after disposal; tear the freshly
+            // imported module down instead of using it (overlay-component pattern).
+            if (_disposed)
+            {
+                _module = null;
+                await module.DisposeAsync();
+                return;
+            }
+
+            await module.InvokeVoidAsync("setIndeterminate", _selectAllInput, _selectAllIndeterminate);
+            _appliedIndeterminate = _selectAllIndeterminate;
+        }
+        catch (Exception ex) when (IsInteropUnavailable(ex))
+        {
+            // Prerendering or circuit teardown; the browser applies nothing anyway.
         }
     }
 
@@ -125,19 +787,126 @@
         if (!_columns.Contains(column))
         {
             _columns.Add(column);
+            SyncColumnLayouts();
             StateHasChanged();
         }
     }
 
+    // Called by child columns as they are disposed (e.g. removed dynamically).
+    internal void RemoveColumn(IDataGridColumn<TItem> column)
+    {
+        if (_columns.Remove(column))
+        {
+            if (ReferenceEquals(_sortColumn, column))
+            {
+                _sortColumn = null;
+            }
+
+            SyncColumnLayouts();
+            StateHasChanged();
+        }
+    }
+
+    // Keeps the mutable layout list in sync with registered columns while
+    // preserving any runtime order/width/pin the user set. New columns append
+    // in registration order; removed columns drop out; survivors keep position.
+    private void SyncColumnLayouts()
+    {
+        _columnLayouts.RemoveAll(l => !_columns.Contains(l.Column));
+
+        foreach (var column in _columns)
+        {
+            var existing = _columnLayouts.FirstOrDefault(l => ReferenceEquals(l.Column, column));
+            if (existing is null)
+            {
+                _columnLayouts.Add(new DataGridColumnLayout<TItem>(column));
+            }
+        }
+
+        AssignUniqueKeys();
+    }
+
+    // Two columns can legitimately share a title (hence a NaturalKey), which would
+    // otherwise collide as a data-blaze-colkey (breaking resize targeting) and throw
+    // when GetState/SetState build a dictionary keyed by column. Assign each layout a
+    // grid-unique effective Key: the NaturalKey for its first occurrence, then a
+    // deterministic "#n" suffix for each duplicate, in layout order.
+    private void AssignUniqueKeys()
+    {
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var layout in _columnLayouts)
+        {
+            if (seen.TryGetValue(layout.NaturalKey, out var count))
+            {
+                count++;
+                seen[layout.NaturalKey] = count;
+                layout.Key = $"{layout.NaturalKey}#{count}";
+            }
+            else
+            {
+                seen[layout.NaturalKey] = 1;
+                layout.Key = layout.NaturalKey;
+            }
+        }
+    }
+
+    // Groups visible columns as [left-pinned][unpinned][right-pinned] and computes
+    // each pinned column's sticky offset from the widths of the columns nearer the
+    // edge. Order within a group follows the layout list (so reordering persists).
+    private void BuildOrderedColumns()
+    {
+        var visible = _columnLayouts.Where(l => l.Visible).ToList();
+        var left = visible.Where(l => l.Pinned == DataGridPinPosition.Left).ToList();
+        var none = visible.Where(l => l.Pinned == DataGridPinPosition.None).ToList();
+        var right = visible.Where(l => l.Pinned == DataGridPinPosition.Right).ToList();
+
+        var acc = SelectionMode == DataGridSelectionMode.Multiple && left.Count > 0 ? SelectColumnWidth : 0d;
+        foreach (var l in left)
+        {
+            l.StickyOffset = acc;
+            l.IsPinEdge = false;
+            acc += l.Width ?? DefaultColumnWidth;
+        }
+
+        if (left.Count > 0)
+        {
+            left[^1].IsPinEdge = true;
+        }
+
+        var racc = 0d;
+        for (var k = right.Count - 1; k >= 0; k--)
+        {
+            right[k].StickyOffset = racc;
+            right[k].IsPinEdge = false;
+            racc += right[k].Width ?? DefaultColumnWidth;
+        }
+
+        if (right.Count > 0)
+        {
+            right[0].IsPinEdge = true;
+        }
+
+        _ordered = [.. left, .. none, .. right];
+        _useFixedLayout = _columnLayouts.Any(l => l.Width is not null || l.Pinned != DataGridPinPosition.None);
+    }
+
     private List<TItem> GetProcessedItems()
     {
-        IEnumerable<TItem> query = Items;
+        IEnumerable<TItem> query = Items ?? [];
 
         if (!string.IsNullOrWhiteSpace(_search))
         {
             var term = _search.Trim();
             query = query.Where(item =>
                 _columns.Any(column => column.GetText(item)?.Contains(term, StringComparison.OrdinalIgnoreCase) == true));
+        }
+
+        // Per-column value filters (AND across columns, AND with the quick filter).
+        if (_columnFilters.Count > 0)
+        {
+            query = query.Where(item => _columnLayouts.All(layout =>
+                !_columnFilters.TryGetValue(layout.Key, out var allowed)
+                || allowed.Contains(layout.Column.GetText(item) ?? string.Empty)));
         }
 
         var list = query.ToList();
@@ -152,7 +921,7 @@
         return list;
     }
 
-    private void OnHeaderClick(IDataGridColumn<TItem> column)
+    private async Task OnHeaderClickAsync(IDataGridColumn<TItem> column)
     {
         if (!column.Sortable)
         {
@@ -168,24 +937,993 @@
             _sortColumn = column;
             _ascending = true;
         }
+
+        await ReloadIfProviderAsync();
+        await NotifyStateChangedAsync();
     }
 
-    private void PreviousPage()
+    private async Task OnSearchChangedAsync(string? value)
+    {
+        _search = value;
+        _page = 0;
+
+        // In-memory filtering is cheap and stays immediate (the event callback
+        // already re-renders). Only the provider reload is debounced so rapid
+        // typing coalesces into a single request.
+        if (ItemsProvider is null)
+        {
+            await NotifyStateChangedAsync();
+            return;
+        }
+
+        await NotifyStateChangedAsync();
+
+        _filterDebounceCts?.Cancel();
+        _filterDebounceCts?.Dispose();
+
+        if (FilterDebounceMs <= 0)
+        {
+            _filterDebounceCts = null;
+            await LoadProviderPageAsync();
+            return;
+        }
+
+        _filterDebounceCts = new CancellationTokenSource();
+        _ = DebouncedReloadAsync(_filterDebounceCts.Token);
+    }
+
+    private async Task DebouncedReloadAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(FilterDebounceMs, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return; // superseded by a newer keystroke
+        }
+
+        if (token.IsCancellationRequested || _disposed)
+        {
+            return;
+        }
+
+        await InvokeAsync(LoadProviderPageAsync);
+    }
+
+    private async Task PreviousPageAsync()
     {
         if (_page > 0)
         {
             _page--;
+            await ReloadIfProviderAsync();
+            await NotifyStateChangedAsync();
         }
     }
 
-    private void NextPage()
+    private async Task NextPageAsync()
     {
         if (_page < _pageCount - 1)
         {
             _page++;
+            await ReloadIfProviderAsync();
+            await NotifyStateChangedAsync();
         }
     }
 
+    private Task ReloadIfProviderAsync()
+        => ItemsProvider is null ? Task.CompletedTask
+            : Virtualize ? RefreshVirtualizeAsync()
+            : LoadProviderPageAsync();
+
+    private Task RetryAsync()
+        => Virtualize ? RefreshVirtualizeAsync() : LoadProviderPageAsync();
+
+    private async Task RefreshVirtualizeAsync()
+    {
+        // After an error the <Virtualize> was replaced by the error row, so the
+        // ref points at a now-disposed component. Clearing the flag re-creates a
+        // fresh <Virtualize> that loads on its own; drop the stale ref first so we
+        // never call RefreshDataAsync on the disposed one.
+        if (_loadFailed)
+        {
+            _loadFailed = false;
+            _virtualizeRef = null;
+            StateHasChanged();
+            return;
+        }
+
+        // Otherwise it is live: ask it to re-query with the new sort/filter.
+        if (_virtualizeRef is not null)
+        {
+            await _virtualizeRef.RefreshDataAsync();
+        }
+    }
+
+    private async Task LoadProviderPageAsync()
+    {
+        var provider = ItemsProvider;
+        if (provider is null)
+        {
+            return;
+        }
+
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        var sequence = ++_loadSequence;
+
+        _loading = true;
+        _loadFailed = false;
+        StateHasChanged();
+
+        var startIndex = ProviderStartIndex();
+        var count = ProviderCount();
+
+        try
+        {
+            var result = await provider(BuildRequest(startIndex, count), token);
+            if (sequence != _loadSequence)
+            {
+                return; // superseded: a newer request owns the state
+            }
+
+            _providerItems = result.Items;
+            _totalCount = result.TotalCount;
+            _loading = false;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return; // our own token: a newer request replaced this one
+        }
+        catch (Exception)
+        {
+            // Anything else - including a TaskCanceledException from e.g. an
+            // HttpClient timeout while our token is NOT canceled - is a real
+            // failure and must surface the error state.
+            if (sequence != _loadSequence)
+            {
+                return;
+            }
+
+            _providerItems = [];
+            _loading = false;
+            _loadFailed = true;
+        }
+
+        StateHasChanged();
+    }
+
+    private async ValueTask<ItemsProviderResult<TItem>> LoadVirtualizedRowsAsync(ItemsProviderRequest request)
+    {
+        _loading = true;
+        StateHasChanged(); // announce loading + set aria-busy in the virtualize path too
+
+        try
+        {
+            var result = await ItemsProvider!(BuildRequest(request.StartIndex, request.Count), request.CancellationToken);
+            _totalCount = result.TotalCount;
+            _visibleItems = result.Items;
+            _loading = false;
+
+            // Refresh so the select-all checkbox reflects the freshly loaded chunk
+            // instead of a stale visible-items snapshot.
+            StateHasChanged();
+            return new ItemsProviderResult<TItem>(result.Items, result.TotalCount);
+        }
+        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
+        {
+            throw; // Virtualize owns the token; let it handle its own cancellations
+        }
+        catch (Exception)
+        {
+            // A failure that is not Virtualize's own cancellation (e.g. an
+            // HttpClient timeout while the request token is not canceled).
+            _loading = false;
+            _loadFailed = true;
+            StateHasChanged();
+            return new ItemsProviderResult<TItem>([], 0);
+        }
+    }
+
+    // The current page's absolute start index and slice size for a provider request.
+    private int ProviderStartIndex() => PageSize is > 0 ? _page * PageSize.Value : 0;
+
+    private int ProviderCount() => PageSize is > 0 ? PageSize.Value : int.MaxValue;
+
+    private DataGridRequest BuildRequest(int startIndex, int count)
+        => new(
+            startIndex,
+            count,
+            _sortColumn?.Key,
+            _sortColumn is not null && !_ascending,
+            string.IsNullOrWhiteSpace(_search) ? null : _search.Trim());
+
+    private void SyncSelectionFromParameters()
+    {
+        // Only overwrite the internal selection when the caller actually supplies
+        // (and changes) a bound value. For event-only usage the one-way parameter
+        // stays at its default (e.g. null) forever, and must never wipe a
+        // selection the user made through interaction - see _lastSelected* below,
+        // which track the last parameter we consumed, not what we emitted.
+        if (SelectedItems is not null)
+        {
+            if (!ReferenceEquals(SelectedItems, _lastSelectedItemsParameter))
+            {
+                _selected = new HashSet<TItem>(SelectedItems, SelectionComparer);
+                _lastSelectedItemsParameter = SelectedItems;
+            }
+        }
+        else if (!EqualityComparer<TItem?>.Default.Equals(SelectedItem, _lastSelectedItemParameter))
+        {
+            _selected = SelectedItem is null
+                ? new HashSet<TItem>(SelectionComparer)
+                : new HashSet<TItem>(SelectionComparer) { SelectedItem };
+            _lastSelectedItemParameter = SelectedItem;
+        }
+    }
+
+    private bool IsSelected(TItem item) => _selected.Contains(item);
+
+    private string? RowAriaSelected(TItem item)
+        => SelectionMode == DataGridSelectionMode.None ? null : (IsSelected(item) ? "true" : "false");
+
+    private Task OnRowClickAsync(TItem item)
+        => SelectionMode == DataGridSelectionMode.Single ? ToggleSingleAsync(item) : Task.CompletedTask;
+
+    private async Task ToggleSingleAsync(TItem item)
+    {
+        var wasSelected = _selected.Contains(item);
+        _selected.Clear();
+        if (!wasSelected)
+        {
+            _selected.Add(item);
+        }
+
+        await NotifySelectionChangedAsync();
+    }
+
+    private async Task ToggleItemAsync(TItem item)
+    {
+        if (!_selected.Remove(item))
+        {
+            _selected.Add(item);
+        }
+
+        await NotifySelectionChangedAsync();
+    }
+
+    private async Task ToggleSelectAllAsync()
+    {
+        var visible = _visibleItems;
+        if (visible.Count > 0 && visible.All(_selected.Contains))
+        {
+            foreach (var item in visible)
+            {
+                _selected.Remove(item);
+            }
+        }
+        else
+        {
+            foreach (var item in visible)
+            {
+                _selected.Add(item);
+            }
+        }
+
+        await NotifySelectionChangedAsync();
+    }
+
+    private async Task NotifySelectionChangedAsync()
+    {
+        var snapshot = _selected.ToArray();
+        var first = snapshot.Length > 0 ? snapshot[0] : default;
+
+        // Deliberately do NOT stamp _lastSelected* here. Those track the last
+        // parameter the caller pushed in; overwriting them with what we emit would
+        // make a subsequent parent re-render (with an unchanged, event-only
+        // parameter) look like a change and clear the user's selection. Re-syncing
+        // an identical bound value on echo is harmless and idempotent.
+        await SelectedItemsChanged.InvokeAsync(snapshot);
+        await SelectedItemChanged.InvokeAsync(first);
+    }
+
+    private void ComputeSelectAllState()
+    {
+        if (SelectionMode != DataGridSelectionMode.Multiple || _visibleItems.Count == 0)
+        {
+            _selectAllChecked = false;
+            _selectAllIndeterminate = false;
+            return;
+        }
+
+        var selectedOnPage = _visibleItems.Count(_selected.Contains);
+        _selectAllChecked = selectedOnPage == _visibleItems.Count;
+        _selectAllIndeterminate = selectedOnPage > 0 && !_selectAllChecked;
+    }
+
+    // ----- Keyboard grid navigation (roving tabindex) --------------------------
+
+    private string RovingTabIndex(int row, int col)
+        => row == _activeRow && col == _activeCol ? "0" : "-1";
+
+    private void SetActiveCell(int row, int col)
+    {
+        // Known limitation (future work): virtualized rows are rendered by
+        // <Virtualize> with gridRow = -1 and are intentionally excluded from the
+        // roving-tabindex model - only their aria semantics and interactive content
+        // are keyboard-reachable, not cell-by-cell arrow navigation. Extending the
+        // roving model over virtualized rows would require mapping the active index
+        // onto the virtualization window and is deferred.
+        if (row < 0)
+        {
+            return;
+        }
+
+        _activeRow = Math.Clamp(row, 0, Math.Max(0, _rowCount - 1));
+        _activeCol = Math.Clamp(col, 0, Math.Max(0, _colCount - 1));
+    }
+
+    private async Task OnGridKeyDownAsync(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowRight" when e.CtrlKey:
+                await MoveColumnByKeyboardAsync(1);
+                return;
+            case "ArrowLeft" when e.CtrlKey:
+                await MoveColumnByKeyboardAsync(-1);
+                return;
+            case "ArrowRight" when e.AltKey:
+                await ResizeActiveColumnAsync(ResizeStep);
+                return;
+            case "ArrowLeft" when e.AltKey:
+                await ResizeActiveColumnAsync(-ResizeStep);
+                return;
+            case "ArrowRight":
+                MoveActive(0, 1);
+                return;
+            case "ArrowLeft":
+                MoveActive(0, -1);
+                return;
+            case "ArrowDown":
+                MoveActive(1, 0);
+                return;
+            case "ArrowUp":
+                MoveActive(-1, 0);
+                return;
+            case "Home" when e.CtrlKey:
+                SetActive(0, 0);
+                return;
+            case "End" when e.CtrlKey:
+                SetActive(_rowCount - 1, _colCount - 1);
+                return;
+            case "Home":
+                SetActive(_activeRow, 0);
+                return;
+            case "End":
+                SetActive(_activeRow, _colCount - 1);
+                return;
+            case "PageDown":
+                MoveActive(PageStep, 0);
+                return;
+            case "PageUp":
+                MoveActive(-PageStep, 0);
+                return;
+            case "Enter":
+            case "F2":
+            case " ":
+            case "Spacebar":
+                await ActivateActiveCellAsync();
+                return;
+        }
+    }
+
+    private void MoveActive(int dRow, int dCol) => SetActive(_activeRow + dRow, _activeCol + dCol);
+
+    private void SetActive(int row, int col)
+    {
+        var newRow = Math.Clamp(row, 0, Math.Max(0, _rowCount - 1));
+        var newCol = Math.Clamp(col, 0, Math.Max(0, _colCount - 1));
+        if (newRow == _activeRow && newCol == _activeCol)
+        {
+            return;
+        }
+
+        _activeRow = newRow;
+        _activeCol = newCol;
+        _pendingFocus = true;
+    }
+
+    private async Task ActivateActiveCellAsync()
+    {
+        var colOffset = SelectionMode == DataGridSelectionMode.Multiple ? 1 : 0;
+
+        if (_activeRow == 0)
+        {
+            // Header row, selection column: Enter/Space toggles select-all so the
+            // header checkbox is operable through the roving model (its own tabindex
+            // is -1).
+            if (colOffset == 1 && _activeCol == 0)
+            {
+                await ToggleSelectAllAsync();
+                return;
+            }
+
+            // Header row, data column: Enter/Space sorts it.
+            var index = _activeCol - colOffset;
+            if (index >= 0 && index < _ordered.Count && _ordered[index].Column.Sortable)
+            {
+                await OnHeaderClickAsync(_ordered[index].Column);
+            }
+
+            return;
+        }
+
+        if (SelectionMode == DataGridSelectionMode.None)
+        {
+            return;
+        }
+
+        var rowIndex = _activeRow - 1;
+        if (rowIndex < 0 || rowIndex >= _visibleItems.Count)
+        {
+            return;
+        }
+
+        var item = _visibleItems[rowIndex];
+        if (SelectionMode == DataGridSelectionMode.Single)
+        {
+            await ToggleSingleAsync(item);
+        }
+        else
+        {
+            await ToggleItemAsync(item);
+        }
+    }
+
+    private async Task FocusActiveCellAsync()
+    {
+        try
+        {
+            var module = await GetModuleAsync();
+            if (_disposed)
+            {
+                return;
+            }
+
+            await module.InvokeVoidAsync("focusGridCell", _tableRef, _activeRow, _activeCol);
+        }
+        catch (Exception ex) when (IsInteropUnavailable(ex))
+        {
+        }
+    }
+
+    private async Task InstallGridKeyGuardAsync()
+    {
+        try
+        {
+            var module = await GetModuleAsync();
+
+            // The import may have completed after disposal; tear the freshly
+            // imported module down instead of using it (select-all block pattern),
+            // otherwise a module imported after DisposeAsync ran leaks.
+            if (_disposed)
+            {
+                _module = null;
+                await module.DisposeAsync();
+                return;
+            }
+
+            _gridGuardId = await module.InvokeAsync<long>("installGridKeyGuard", _tableRef);
+        }
+        catch (Exception ex) when (IsInteropUnavailable(ex))
+        {
+        }
+    }
+
+    // ----- Column reorder ------------------------------------------------------
+
+    private async Task MoveColumnByKeyboardAsync(int direction)
+    {
+        if (_activeRow != 0)
+        {
+            return;
+        }
+
+        var colOffset = SelectionMode == DataGridSelectionMode.Multiple ? 1 : 0;
+        var index = _activeCol - colOffset;
+        if (index < 0 || index >= _ordered.Count || !EffectiveReorderable(_ordered[index].Column))
+        {
+            return;
+        }
+
+        var target = index + direction;
+        if (target < 0 || target >= _ordered.Count)
+        {
+            return;
+        }
+
+        var moved = _ordered[index];
+        var neighbour = _ordered[target];
+
+        // Reorder within the layout list by swapping the two visual neighbours;
+        // this keeps pinned groups intact while honouring the display order.
+        var fromLayout = _columnLayouts.IndexOf(moved);
+        var toLayout = _columnLayouts.IndexOf(neighbour);
+        (_columnLayouts[fromLayout], _columnLayouts[toLayout]) = (_columnLayouts[toLayout], _columnLayouts[fromLayout]);
+
+        _activeCol = colOffset + target;
+        _pendingFocus = true;
+
+        if (OnColumnReordered.HasDelegate)
+        {
+            await OnColumnReordered.InvokeAsync(new DataGridColumnReordered(moved.Key, index, target));
+        }
+
+        await NotifyStateChangedAsync();
+    }
+
+    // ----- Column resize -------------------------------------------------------
+
+    // Keyboard resize through the roving model: Alt+Arrow on the active columnheader
+    // resizes that column (the resize handle itself is tabindex=-1, so this is the
+    // keyboard path). No-op unless the active cell is a resizable data header.
+    private async Task ResizeActiveColumnAsync(double delta)
+    {
+        if (_activeRow != 0)
+        {
+            return;
+        }
+
+        var colOffset = SelectionMode == DataGridSelectionMode.Multiple ? 1 : 0;
+        var index = _activeCol - colOffset;
+        if (index < 0 || index >= _ordered.Count)
+        {
+            return;
+        }
+
+        var layout = _ordered[index];
+        if (!EffectiveResizable(layout.Column))
+        {
+            return;
+        }
+
+        var current = layout.Width ?? DefaultColumnWidth;
+        layout.Width = Math.Max(MinWidthOf(layout.Column), current + delta);
+        await NotifyStateChangedAsync();
+    }
+
+    private async Task OnResizeKeyDownAsync(KeyboardEventArgs e, DataGridColumnLayout<TItem> layout)
+    {
+        double delta;
+        switch (e.Key)
+        {
+            case "ArrowRight":
+                delta = ResizeStep;
+                break;
+            case "ArrowLeft":
+                delta = -ResizeStep;
+                break;
+            default:
+                return;
+        }
+
+        var current = layout.Width ?? DefaultColumnWidth;
+        layout.Width = Math.Max(MinWidthOf(layout.Column), current + delta);
+        await NotifyStateChangedAsync();
+    }
+
+    private async Task OnResizePointerDownAsync(PointerEventArgs e, DataGridColumnLayout<TItem> layout)
+    {
+        _resizingKey = layout.Key;
+        _resizeStartX = e.ClientX;
+        _resizeStartWidth = layout.Width ?? DefaultColumnWidth;
+
+        try
+        {
+            var module = await GetModuleAsync();
+            if (_disposed)
+            {
+                return;
+            }
+
+            // Capture the pointer so the drag continues off the thin handle, and
+            // seed the start width from the header's real rendered width.
+            var measured = await module.InvokeAsync<double>("beginColumnResize", _tableRef, layout.Key, e.PointerId);
+            if (measured > 0)
+            {
+                _resizeStartWidth = measured;
+            }
+        }
+        catch (Exception ex) when (IsInteropUnavailable(ex))
+        {
+        }
+    }
+
+    private void OnResizePointerMove(PointerEventArgs e, DataGridColumnLayout<TItem> layout)
+    {
+        if (_resizingKey != layout.Key)
+        {
+            return;
+        }
+
+        var delta = e.ClientX - _resizeStartX;
+        layout.Width = Math.Max(MinWidthOf(layout.Column), _resizeStartWidth + delta);
+    }
+
+    private async Task OnResizePointerUpAsync(PointerEventArgs e, DataGridColumnLayout<TItem> layout)
+    {
+        if (_resizingKey != layout.Key)
+        {
+            return;
+        }
+
+        _resizingKey = null;
+        await NotifyStateChangedAsync();
+    }
+
+    private async Task OnResizeAutoFitAsync(DataGridColumnLayout<TItem> layout)
+    {
+        // Best-effort auto-fit: reset to auto width (unset).
+        layout.Width = null;
+        _resizingKey = null;
+        await NotifyStateChangedAsync();
+    }
+
+    private double MinWidthOf(IDataGridColumn<TItem> column) => column.MinWidth ?? DefaultMinWidth;
+
+    private bool EffectiveResizable(IDataGridColumn<TItem> column) => column.Resizable || ResizableColumns;
+
+    private bool EffectiveReorderable(IDataGridColumn<TItem> column) => column.Reorderable || ReorderableColumns;
+
+    // ----- Column value filter menu -------------------------------------------
+
+    // Provider mode cannot compute distinct values cheaply, so the value filter
+    // menu is offered for in-memory (Items) grids only.
+    private bool IsColumnFilterable(IDataGridColumn<TItem> column)
+        => ItemsProvider is null && (column.Filterable || FilterableColumns);
+
+    private bool IsColumnFiltered(string key) => _columnFilters.ContainsKey(key);
+
+    private sealed record FilterValue(string Key, string Display);
+
+    private List<FilterValue> ComputeDistinctValues(DataGridColumnLayout<TItem> layout)
+        => (Items ?? [])
+            .Select(item => layout.Column.GetText(item) ?? string.Empty)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase)
+            .Select(v => new FilterValue(v, v.Length == 0 ? FilterBlanksText : v))
+            .ToList();
+
+    private async Task ToggleFilterMenuAsync(DataGridColumnLayout<TItem> layout)
+    {
+        if (_openFilterKey == layout.Key)
+        {
+            await CloseFilterMenuAsync(false);
+            return;
+        }
+
+        _openFilterKey = layout.Key;
+        _filterSearch = null;
+
+        // Compute the distinct values ONCE per open (cached for the menu's lifetime),
+        // so typing in the menu search filters the cache instead of re-enumerating
+        // every row on each keystroke.
+        _distinctValues = ComputeDistinctValues(layout);
+
+        // Seed the draft from the active filter, or "all checked" when unfiltered.
+        _filterDraft = _columnFilters.TryGetValue(layout.Key, out var active)
+            ? new HashSet<string>(active, StringComparer.Ordinal)
+            : new HashSet<string>(_distinctValues.Select(v => v.Key), StringComparer.Ordinal);
+
+        // Move focus into the menu (its search box) after it renders so the menu is
+        // keyboard-operable even when opened by mouse.
+        _focusFilterMenu = true;
+    }
+
+    private async Task CloseFilterMenuAsync(bool refocusTrigger)
+    {
+        _openFilterKey = null;
+        _distinctValues = [];
+        _refocusFilterTrigger = refocusTrigger;
+        await Task.CompletedTask;
+    }
+
+    // Removes this column's value filter entirely (the menu's Clear action), then
+    // re-filters, notifies and closes - returning focus to the filter trigger.
+    private async Task ClearFilterAsync(DataGridColumnLayout<TItem> layout)
+    {
+        var changed = _columnFilters.Remove(layout.Key);
+        _page = 0;
+        _openFilterKey = null;
+        _distinctValues = [];
+        _refocusFilterTrigger = true;
+
+        if (changed)
+        {
+            await NotifyStateChangedAsync();
+        }
+    }
+
+    private async Task OnFilterMenuKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            await CloseFilterMenuAsync(true);
+        }
+    }
+
+    private void ToggleFilterValue(string key)
+    {
+        if (!_filterDraft.Remove(key))
+        {
+            _filterDraft.Add(key);
+        }
+    }
+
+    private void ToggleFilterSelectAll(List<FilterValue> shown, bool select)
+    {
+        foreach (var value in shown)
+        {
+            if (select)
+            {
+                _filterDraft.Add(value.Key);
+            }
+            else
+            {
+                _filterDraft.Remove(value.Key);
+            }
+        }
+    }
+
+    private async Task ApplyFilterAsync(DataGridColumnLayout<TItem> layout)
+    {
+        // Compare against the full (uncapped) distinct set cached on open.
+        var all = _distinctValues.Select(v => v.Key).ToHashSet(StringComparer.Ordinal);
+
+        // Selecting every value means "no filter" - drop it so state stays minimal.
+        if (_filterDraft.Count == 0 || _filterDraft.SetEquals(all))
+        {
+            _columnFilters.Remove(layout.Key);
+        }
+        else
+        {
+            _columnFilters[layout.Key] = new HashSet<string>(_filterDraft, StringComparer.Ordinal);
+        }
+
+        _page = 0;
+        _openFilterKey = null;
+        _distinctValues = [];
+        _refocusFilterTrigger = true;
+        await NotifyStateChangedAsync();
+    }
+
+    // ----- State persistence ---------------------------------------------------
+
+    /// <summary>
+    /// Captures the current user-adjustable view - column order/width/visibility/pin,
+    /// the active sort, the quick-filter text, per-column value filters and paging -
+    /// as a serializable <see cref="DataGridState"/>. Restore it with
+    /// <see cref="SetStateAsync"/>.
+    /// </summary>
+    /// <returns>A snapshot of the current grid state.</returns>
+    public DataGridState GetState()
+        => new()
+        {
+            Columns = _columnLayouts
+                .Select(l => new DataGridColumnState(l.Key, l.Width, l.Visible, l.Pinned))
+                .ToList(),
+            SortColumnKey = _sortColumn?.Key,
+            SortDescending = _sortColumn is not null && !_ascending,
+            QuickFilter = string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(),
+            ColumnFilters = _columnFilters.ToDictionary(
+                kv => kv.Key,
+                kv => (IReadOnlyList<string>)kv.Value.ToList(),
+                StringComparer.Ordinal),
+            PageIndex = _page,
+            PageSize = PageSize,
+        };
+
+    /// <summary>
+    /// Applies a previously captured <see cref="DataGridState"/>: reorders columns
+    /// and restores their width/visibility/pin, the sort, the quick filter, the
+    /// per-column value filters and the page. Unknown column keys are ignored. When
+    /// the effective data request is unchanged, no <see cref="ItemsProvider"/>
+    /// reload is issued.
+    /// </summary>
+    /// <param name="state">The state to apply.</param>
+    public async Task SetStateAsync(DataGridState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        // Capture the effective request INCLUDING the page offset so that restoring a
+        // state that changes only the page (same sort/filter/search) still reloads the
+        // provider - BuildRequest(0, 0) alone never encodes the page.
+        var before = BuildRequest(ProviderStartIndex(), ProviderCount());
+
+        // Reorder layouts to match the state's column order (known keys first, in
+        // the state's order; any columns the state does not mention keep trailing).
+        var byKey = _columnLayouts.ToDictionary(l => l.Key, StringComparer.Ordinal);
+        var reordered = new List<DataGridColumnLayout<TItem>>(_columnLayouts.Count);
+        foreach (var col in state.Columns)
+        {
+            if (byKey.TryGetValue(col.Key, out var layout) && !reordered.Contains(layout))
+            {
+                layout.Width = col.Width;
+                layout.Visible = col.Visible;
+                layout.Pinned = col.Pinned;
+                reordered.Add(layout);
+            }
+        }
+
+        foreach (var layout in _columnLayouts)
+        {
+            if (!reordered.Contains(layout))
+            {
+                reordered.Add(layout);
+            }
+        }
+
+        _columnLayouts.Clear();
+        _columnLayouts.AddRange(reordered);
+
+        // Restore sort (clearing it when the column is unknown).
+        _sortColumn = string.IsNullOrEmpty(state.SortColumnKey)
+            ? null
+            : _columns.FirstOrDefault(c => string.Equals(c.Key, state.SortColumnKey, StringComparison.Ordinal));
+        _ascending = _sortColumn is null || !state.SortDescending;
+
+        _search = state.QuickFilter;
+
+        _columnFilters.Clear();
+        foreach (var (key, values) in state.ColumnFilters)
+        {
+            if (byKey.ContainsKey(key))
+            {
+                _columnFilters[key] = new HashSet<string>(values, StringComparer.Ordinal);
+            }
+        }
+
+        _page = Math.Max(0, state.PageIndex);
+
+        // Only refetch when the effective request actually changed (paging/sort/
+        // quick filter); a pure layout change needs no provider round-trip. The
+        // comparison includes the page offset so a page-only change still reloads.
+        if (ItemsProvider is not null && !BuildRequest(ProviderStartIndex(), ProviderCount()).Equals(before))
+        {
+            await ReloadIfProviderAsync();
+        }
+
+        StateHasChanged();
+    }
+
+    private Task NotifyStateChangedAsync()
+        => OnStateChanged.HasDelegate ? OnStateChanged.InvokeAsync(GetState()) : Task.CompletedTask;
+
+    // ----- Styling helpers -----------------------------------------------------
+
+    private static string Px(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string? CellStyle(DataGridColumnLayout<TItem> layout)
+    {
+        var style = string.Empty;
+        var width = layout.Width;
+        if (layout.Pinned != DataGridPinPosition.None && width is null)
+        {
+            width = DefaultColumnWidth;
+        }
+
+        if (width is not null)
+        {
+            var v = Px(width.Value);
+            style += $"width:{v}px;min-width:{v}px;max-width:{v}px;";
+        }
+
+        if (layout.Pinned == DataGridPinPosition.Left)
+        {
+            style += $"position:sticky;left:{Px(layout.StickyOffset)}px;";
+        }
+        else if (layout.Pinned == DataGridPinPosition.Right)
+        {
+            style += $"position:sticky;right:{Px(layout.StickyOffset)}px;";
+        }
+
+        return style.Length == 0 ? null : style;
+    }
+
+    private string? SelectCellStyle()
+        => _ordered.Any(l => l.Pinned == DataGridPinPosition.Left)
+            ? $"position:sticky;left:0px;width:{Px(SelectColumnWidth)}px;"
+            : null;
+
+    private string HeaderClass(DataGridColumnLayout<TItem> layout)
+        => string.Join(' ', new[]
+        {
+            layout.Column.Sortable ? "sortable" : null,
+            PinClass(layout),
+        }.Where(c => !string.IsNullOrEmpty(c))!);
+
+    private string? DataCellClass(DataGridColumnLayout<TItem> layout)
+    {
+        var pin = PinClass(layout);
+        return string.IsNullOrEmpty(pin) ? null : pin;
+    }
+
+    private static string? PinClass(DataGridColumnLayout<TItem> layout)
+        => layout.Pinned switch
+        {
+            DataGridPinPosition.Left => "is-pinned-left" + (layout.IsPinEdge ? " is-pin-left-edge" : null),
+            DataGridPinPosition.Right => "is-pinned-right" + (layout.IsPinEdge ? " is-pin-right-edge" : null),
+            _ => null,
+        };
+
+    private string? ScrollStyle
+    {
+        get
+        {
+            var height = MaxHeight ?? (Virtualize ? DefaultVirtualizedHeight : null);
+            return height is null ? null : $"--blaze-datagrid-viewport-height: {height}";
+        }
+    }
+
+    private string CountText(int count)
+        => string.Format(
+            System.Globalization.CultureInfo.CurrentCulture,
+            count == 1 ? ItemCountSingularFormat : ItemCountPluralFormat,
+            count);
+
+    private string StatusText(int count)
+        => ItemsProvider is not null && _loading ? LoadingText
+            : _loadFailed ? ErrorText
+            : CountText(count);
+
     private string? AriaSort(IDataGridColumn<TItem> column)
         => ReferenceEquals(column, _sortColumn) ? (_ascending ? "ascending" : "descending") : null;
+
+    private string ResizeLabel(IDataGridColumn<TItem> column)
+        => string.Format(System.Globalization.CultureInfo.CurrentCulture, ResizeColumnLabelFormat, column.Title);
+
+    private string FilterLabel(IDataGridColumn<TItem> column)
+        => string.Format(System.Globalization.CultureInfo.CurrentCulture, FilterColumnLabelFormat, column.Title);
+
+    private async ValueTask<IJSObjectReference> GetModuleAsync()
+        => _module ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", "./_content/BlazeUI.Core/blazeui-core.js");
+
+    // Prerendering throws InvalidOperationException; Blazor Server circuit
+    // teardown throws JSDisconnectedException; cancelled circuits throw
+    // TaskCanceledException/ObjectDisposedException.
+    private static bool IsInteropUnavailable(Exception ex)
+        => ex is InvalidOperationException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException;
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = null;
+
+        _filterDebounceCts?.Cancel();
+        _filterDebounceCts?.Dispose();
+        _filterDebounceCts = null;
+
+        if (_module is not null)
+        {
+            try
+            {
+                if (_gridGuardId != 0)
+                {
+                    await _module.InvokeVoidAsync("removeGridKeyGuard", _gridGuardId);
+                }
+
+                await _module.DisposeAsync();
+            }
+            catch (Exception ex) when (IsInteropUnavailable(ex) || ex is JSException)
+            {
+            }
+        }
+    }
 }

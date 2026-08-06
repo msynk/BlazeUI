@@ -1,0 +1,93 @@
+.blaze-collapsible {
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    overflow: hidden;
+}
+
+.blaze-collapsible__trigger {
+    inline-size: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: start;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--blaze-color-fg);
+}
+
+.blaze-collapsible__trigger:hover:not(:disabled) {
+    background: var(--blaze-color-surface);
+}
+
+.blaze-collapsible__trigger:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+.blaze-collapsible__trigger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.blaze-collapsible__chevron {
+    color: var(--blaze-color-muted);
+    transition: transform 0.15s ease;
+}
+
+.blaze-collapsible__trigger.is-open .blaze-collapsible__chevron {
+    transform: rotate(180deg);
+}
+
+/* Height + fade via grid-template-rows (0fr -> 1fr) so the region animates
+   without a fixed max-height. The inner wrapper clips overflow while collapsed. */
+.blaze-collapsible__region {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.2s ease, opacity 0.2s ease;
+}
+
+.blaze-collapsible__region.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.blaze-collapsible__content {
+    overflow: hidden;
+    min-height: 0;
+}
+
+.blaze-collapsible__region.is-open .blaze-collapsible__content {
+    padding: 0 1rem 1rem;
+    color: var(--blaze-color-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .blaze-collapsible__chevron,
+    .blaze-collapsible__region {
+        transition: none;
+    }
+}
+
+/* Native <details>/<summary> variant (zero-JS, static SSR). The <summary> reuses
+   the trigger styling; hide the browser's default marker. The region is always
+   grid-open here because the browser removes it from layout when collapsed. */
+.blaze-collapsible--native > .blaze-collapsible__trigger {
+    list-style: none;
+    user-select: none;
+}
+
+.blaze-collapsible--native > .blaze-collapsible__trigger::-webkit-details-marker {
+    display: none;
+}
+
+.blaze-collapsible--native[open] > .blaze-collapsible__trigger .blaze-collapsible__chevron {
+    transform: rotate(180deg);
+}

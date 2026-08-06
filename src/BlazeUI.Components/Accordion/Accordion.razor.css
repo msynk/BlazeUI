@@ -24,11 +24,16 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    text-align: left;
+    text-align: start;
     font-family: var(--blaze-font-sans, system-ui, sans-serif);
     font-size: 0.9375rem;
     font-weight: 600;
     color: var(--blaze-color-fg);
+
+    /* Arrow/Home/End move focus in C# without preventDefault (see the keydown
+       handler); when the browser scrolls the focused header into view, keep a
+       comfortable gap above/below it. */
+    scroll-margin-block: 0.75rem;
 }
 
 .blaze-accordion__trigger:hover:not(:disabled) {
@@ -63,4 +68,20 @@
     .blaze-accordion__chevron {
         transition: none;
     }
+}
+
+/* Native <details>/<summary> variant (zero-JS, static SSR). The <summary> reuses
+   the trigger styling; hide the browser's default disclosure marker and rotate
+   the chevron via the open state instead. */
+.blaze-accordion--native .blaze-accordion__trigger {
+    list-style: none;
+    user-select: none;
+}
+
+.blaze-accordion--native .blaze-accordion__trigger::-webkit-details-marker {
+    display: none;
+}
+
+.blaze-accordion--native .blaze-accordion__item[open] .blaze-accordion__chevron {
+    transform: rotate(180deg);
 }

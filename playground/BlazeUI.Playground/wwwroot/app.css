@@ -29,7 +29,7 @@ body {
 .topbar nav a { color: var(--blaze-color-fg); text-decoration: none; }
 .topbar nav a:hover { color: var(--blaze-color-accent); }
 
-.theme-switch { display: flex; gap: 0.25rem; margin-left: auto; flex-wrap: wrap; }
+.theme-switch { display: flex; gap: 0.25rem; margin-inline-start: auto; flex-wrap: wrap; }
 
 main { max-width: 1080px; margin: 0 auto; padding: 2.5rem 2rem; }
 
@@ -73,4 +73,165 @@ main { max-width: 1080px; margin: 0 auto; padding: 2.5rem 2rem; }
     background: var(--blaze-color-surface);
     border: 1px solid var(--blaze-color-border);
     font-variant-numeric: tabular-nums;
+}
+
+/* Visually-hidden, still available to assistive tech. */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---- PropsTable (component API reference) ---- */
+.props { margin-bottom: 1.75rem; }
+.props h3 {
+    margin: 0 0 .25rem;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+}
+.props-category {
+    font-size: .7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--blaze-color-accent);
+}
+.props-desc { margin: 0 0 .6rem; max-width: 70ch; }
+.props-example {
+    margin: 0 0 .75rem;
+    padding: .6rem .8rem;
+    border-radius: var(--blaze-radius-sm);
+    border: 1px solid var(--blaze-color-border);
+    background: var(--blaze-color-surface);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: .82rem;
+}
+.props-example code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+.props-scroll { overflow-x: auto; }
+.props-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: .88rem;
+}
+.props-table caption { text-align: left; }
+.props-table th,
+.props-table td {
+    text-align: left;
+    padding: .5rem .7rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    vertical-align: top;
+}
+.props-table thead th {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--blaze-color-muted);
+    border-bottom: 2px solid var(--blaze-color-border);
+    white-space: nowrap;
+}
+.props-table tbody th { font-weight: 600; }
+.props-table code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .82rem;
+}
+.props-name { white-space: nowrap; }
+.props-req {
+    display: inline-block;
+    margin-inline-start: .4rem;
+    padding: .05rem .35rem;
+    border-radius: 999px;
+    font-size: .65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    background: var(--blaze-color-accent);
+    color: var(--blaze-color-accent-contrast);
+}
+.props-dash { color: var(--blaze-color-muted); }
+
+/* ---- Tokens / theming page ---- */
+.swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: .75rem;
+    margin-top: 1rem;
+}
+.swatch {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius);
+    background: var(--blaze-color-surface);
+}
+.swatch-chip {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    border-radius: var(--blaze-radius-sm);
+    border: 1px solid var(--blaze-color-border);
+}
+.swatch-meta { min-width: 0; }
+.swatch-name {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .78rem;
+    word-break: break-all;
+}
+.swatch-note { color: var(--blaze-color-muted); font-size: .78rem; }
+
+.token-table { border-collapse: collapse; width: 100%; font-size: .88rem; margin-top: 1rem; }
+.token-table th, .token-table td {
+    text-align: left;
+    padding: .5rem .7rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    vertical-align: top;
+}
+.token-table thead th {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--blaze-color-muted);
+    border-bottom: 2px solid var(--blaze-color-border);
+}
+.token-table code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .82rem;
+}
+
+/* ---- Accessibility page ---- */
+.a11y-table { border-collapse: collapse; width: 100%; font-size: .88rem; margin-top: 1rem; }
+.a11y-table caption { text-align: left; }
+.a11y-table th, .a11y-table td {
+    text-align: left;
+    padding: .5rem .7rem;
+    border-bottom: 1px solid var(--blaze-color-border);
+    vertical-align: top;
+}
+.a11y-table thead th {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--blaze-color-muted);
+    border-bottom: 2px solid var(--blaze-color-border);
+}
+.a11y-table tbody th { font-weight: 600; white-space: nowrap; }
+.a11y-table kbd, .inline-kbd {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .78rem;
+    padding: .05rem .35rem;
+    border: 1px solid var(--blaze-color-border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--blaze-color-surface);
 }

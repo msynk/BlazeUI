@@ -1,19 +1,27 @@
 @namespace BlazeUI.Components
 
 @* Standalone text input with two-way binding (@bind-Value). Decoupled from
-   EditContext so it works anywhere; BlazeUI.Forms layers validation on top. *@
+   EditContext so it works anywhere; BlazeUI.Forms layers validation on top.
+   Inside a FormField it picks up id/aria-describedby/required/invalid from the
+   cascaded FormFieldContext; explicit parameters win. *@
 
 <input type="@InputClasses.HtmlType(Type)"
        class="@CssClass"
+       id="@EffectiveId"
        value="@Value"
        placeholder="@Placeholder"
        disabled="@Disabled"
        readonly="@ReadOnly"
-       aria-invalid="@(Invalid ? "true" : null)"
+       required="@EffectiveRequired"
+       aria-required="@(EffectiveRequired ? "true" : null)"
+       aria-invalid="@(EffectiveInvalid ? "true" : null)"
+       aria-describedby="@Field?.DescribedBy"
        @oninput="OnInputAsync"
        @attributes="AdditionalAttributes" />
 
 @code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
     /// <summary>The current value. Use with <c>@bind-Value</c>.</summary>
     [Parameter] public string? Value { get; set; }
 
@@ -26,6 +34,9 @@
     /// <summary>The size. Defaults to <see cref="Size.Medium"/>.</summary>
     [Parameter] public Size Size { get; set; } = Size.Medium;
 
+    /// <summary>The element <c>id</c>. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
     /// <summary>Placeholder text shown when empty.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
@@ -34,6 +45,9 @@
 
     /// <summary>Makes the input read-only.</summary>
     [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Marks the input as required (renders <c>required</c> and <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
 
     /// <summary>Applies the invalid/error visual state and sets <c>aria-invalid</c>.</summary>
     [Parameter] public bool Invalid { get; set; }
@@ -44,7 +58,13 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
-    private string CssClass => InputClasses.Build(Size, Invalid, Class);
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    private string CssClass => InputClasses.Build(Size, EffectiveInvalid, Class);
 
     private Task OnInputAsync(ChangeEventArgs args)
         => ValueChanged.InvokeAsync(args.Value?.ToString());

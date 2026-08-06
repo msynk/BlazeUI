@@ -23,8 +23,63 @@
     </Card>
 </section>
 
+<section class="story">
+    <h2>Grouped bars (multi-series)</h2>
+    <Card>
+        <ChildContent>
+            <BarChart Series="_budget" Labels="_months" Title="Revenue vs cost"
+                      XAxisTitle="Month" YAxisTitle="USD (k)" />
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Stacked bars</h2>
+    <Card>
+        <ChildContent>
+            <BarChart Series="_budget" Labels="_months" Stacked="true" Title="Revenue and cost stacked" />
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Multi-series line with patterns</h2>
+    <Card>
+        <ChildContent>
+            <LineChart Series="_budget" Labels="_months" UsePatterns="true" Title="Revenue vs cost trend" />
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Pie &amp; donut</h2>
+    <Card>
+        <ChildContent>
+            <div class="row">
+                <PieChart Values="_share" Labels="_regions" ShowPercentages="true" Title="Traffic by region" />
+                <PieChart Values="_share" Labels="_regions" Donut="true" ShowPercentages="true" Title="Traffic by region (donut)" />
+            </div>
+        </ChildContent>
+    </Card>
+</section>
+
 @code {
     private readonly string[] _months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
     private readonly double[] _revenue = [42, 58, 51, 73, 66, 88];
     private readonly double[] _signups = [12, 19, 15, 27, 34, 30];
+    private readonly string[] _regions = ["Americas", "EMEA", "APAC", "Other"];
+    private readonly double[] _share = [46, 28, 18, 8];
+
+    private readonly IReadOnlyList<ChartSeries> _budget =
+    [
+        new("Revenue", [42, 58, 51, 73, 66, 88]),
+        new("Cost", [30, 34, 33, 41, 38, 45]),
+    ];
 }
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="BarChart" />
+    <PropsTable Component="LineChart" />
+    <PropsTable Component="PieChart" />
+</section>

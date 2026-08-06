@@ -53,6 +53,8 @@ public sealed class UpgradePlannerTests : IDisposable
         ],
     };
 
+    private FileSystemRegistrySource Source() => new(Registry(), _source);
+
     [Fact]
     public void Plan_ClassifiesUpToDate_Outdated_AndMissing()
     {
@@ -65,7 +67,7 @@ public sealed class UpgradePlannerTests : IDisposable
         WriteProject("Components/BlazeUI/Button.css", "same"); // up-to-date
         // badge is NOT installed (no file) -> excluded entirely.
 
-        var plan = UpgradePlanner.Plan(Registry(), _source, _project);
+        var plan = UpgradePlanner.Plan(Source(), _project);
 
         // Only the button item is installed (2 files); badge excluded.
         Assert.Equal(2, plan.Count);
@@ -81,14 +83,14 @@ public sealed class UpgradePlannerTests : IDisposable
         WriteProject("Components/BlazeUI/Button.razor", "x"); // installed via this file
         // Button.css intentionally absent -> Missing
 
-        var plan = UpgradePlanner.Plan(Registry(), _source, _project);
+        var plan = UpgradePlanner.Plan(Source(), _project);
 
         Assert.Equal(UpgradeStatus.Missing, plan.Single(e => e.Target.EndsWith("Button.css")).Status);
     }
 
     [Fact]
     public void Plan_NothingInstalled_ReturnsEmpty()
-        => Assert.Empty(UpgradePlanner.Plan(Registry(), _source, _project));
+        => Assert.Empty(UpgradePlanner.Plan(Source(), _project));
 
     public void Dispose()
     {

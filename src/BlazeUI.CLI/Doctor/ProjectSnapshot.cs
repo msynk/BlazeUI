@@ -24,6 +24,12 @@ public sealed record ProjectSnapshot
     /// <summary>The number of vendored BlazeUI component files under <c>Components/BlazeUI</c>.</summary>
     public int VendoredComponentCount { get; init; }
 
+    /// <summary>Whether the vendored folder contains a <c>_Imports.razor</c> (needed to compile).</summary>
+    public bool VendoredHasImports { get; init; }
+
     /// <summary>Whether any project file references a <c>BlazeUI.*</c> package or project.</summary>
     public bool ReferencesBlazeUIPackages { get; init; }
+
+    /// <summary>Whether a project file references <c>BlazeUI.Core</c> (package or project reference).</summary>
+    public bool ReferencesBlazeUICore { get; init; }
 }

@@ -1,7 +1,29 @@
 .blaze-grid-wrapper {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+}
+
+/* Visually-hidden live region announcing loading and result counts. */
+.blaze-grid__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Scroll viewport around the table. Height is only constrained when the grid
+   sets --blaze-datagrid-viewport-height (always while virtualizing, or when
+   MaxHeight is provided). */
+.blaze-datagrid__scroll {
+    overflow-y: auto;
+    max-height: var(--blaze-datagrid-viewport-height, none);
 }
 
 .blaze-grid__toolbar {
@@ -41,7 +63,8 @@
 }
 
 .blaze-grid thead th {
-    text-align: left;
+    position: relative;
+    text-align: start;
     font-weight: 600;
     padding: 0.625rem 0.875rem;
     border-bottom: 2px solid var(--blaze-color-border);
@@ -51,14 +74,44 @@
 }
 
 .blaze-grid th.sortable {
+    padding: 0;
+}
+
+/* Flex row inside each header holding the title/sort button and the filter
+   trigger; the resize handle is absolutely positioned at the trailing edge. */
+.blaze-grid__headinner {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.blaze-grid th.sortable .blaze-grid__sortbutton {
+    flex: 1 1 auto;
+}
+
+/* Fixed layout lets explicit column widths (from resize/pin) hold precisely. */
+.blaze-grid--fixed {
+    table-layout: fixed;
+}
+
+/* The sort button fills the header cell so the whole header stays clickable. */
+.blaze-grid__sortbutton {
+    display: block;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: start;
     cursor: pointer;
 }
 
-.blaze-grid th.sortable:hover {
+.blaze-grid__sortbutton:hover {
     color: var(--blaze-color-accent);
 }
 
-.blaze-grid th:focus-visible {
+.blaze-grid__sortbutton:focus-visible {
     outline: 2px solid var(--blaze-focus-ring);
     outline-offset: -2px;
 }
@@ -87,4 +140,242 @@
     text-align: center;
     color: var(--blaze-color-muted);
     padding: 2rem !important;
+}
+
+/* Provider error state: message plus a retry button. */
+.blaze-grid__error {
+    text-align: center;
+    color: var(--blaze-color-danger);
+    padding: 1.5rem !important;
+}
+
+.blaze-grid__error > * + * {
+    margin-inline-start: 0.75rem;
+}
+
+/* Selection: the leading checkbox column and the selected/focused row. */
+.blaze-grid__selectheader,
+.blaze-grid__selectcell {
+    width: 2.5rem;
+    text-align: center;
+}
+
+.blaze-grid th.blaze-grid__selectheader {
+    padding: 0.625rem 0.5rem;
+}
+
+.blaze-grid td.blaze-grid__selectcell {
+    padding: 0.625rem 0.5rem;
+}
+
+.blaze-grid__checkbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--blaze-color-accent);
+    cursor: pointer;
+}
+
+.blaze-grid__checkbox:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-grid tbody tr[tabindex] {
+    cursor: pointer;
+}
+
+.blaze-grid tbody tr[tabindex]:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+.blaze-grid tbody tr.is-selected td {
+    background: var(--blaze-color-surface-hover, var(--blaze-color-surface));
+}
+
+/* Roving-tabindex focus: exactly one cell is focusable at a time; the active
+   cell shows a token-based focus ring and keeps a scroll margin so it is never
+   flush against the viewport edge when scrolled into view. */
+.blaze-grid td,
+.blaze-grid th {
+    scroll-margin: 2.5rem;
+}
+
+.blaze-grid td:focus-visible,
+.blaze-grid th:focus-visible,
+.blaze-grid td:focus,
+.blaze-grid th:focus {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+/* Column resize handle: a thin keyboard-focusable separator at the header edge. */
+.blaze-grid__resizer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    z-index: 1;
+}
+
+.blaze-grid__resizer::after {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-end: 3px;
+    width: 2px;
+    background: var(--blaze-color-border);
+    border-radius: 1px;
+}
+
+.blaze-grid__resizer:hover::after,
+.blaze-grid__resizer:focus-visible::after {
+    background: var(--blaze-color-accent);
+}
+
+.blaze-grid__resizer:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+/* Filter trigger button in the header. */
+.blaze-grid__filtertrigger {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: transparent;
+    color: var(--blaze-color-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.blaze-grid__filtertrigger:hover {
+    color: var(--blaze-color-accent);
+    background: var(--blaze-color-surface-hover, var(--blaze-color-surface));
+}
+
+.blaze-grid__filtertrigger.is-active {
+    color: var(--blaze-color-accent);
+}
+
+.blaze-grid__filtertrigger:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 1px;
+}
+
+/* Excel-like value filter menu, anchored under its trigger with a light-dismiss
+   backdrop; Escape closes it and returns focus to the trigger. */
+.blaze-grid__filterbackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    border: none;
+    background: transparent;
+    cursor: default;
+}
+
+.blaze-grid__filtermenu {
+    position: absolute;
+    top: 100%;
+    inset-inline-end: 0;
+    z-index: 41;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 15rem;
+    margin-block-start: 0.25rem;
+    padding: 0.625rem;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+    background: var(--blaze-color-surface);
+    box-shadow: var(--blaze-shadow-popover, 0 10px 30px rgba(15, 23, 42, 0.14));
+    font-weight: 400;
+    white-space: normal;
+}
+
+.blaze-grid__filtersearch {
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: var(--blaze-color-bg, var(--blaze-color-surface));
+    color: var(--blaze-color-fg);
+    font: inherit;
+}
+
+.blaze-grid__filtersearch:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -1px;
+}
+
+.blaze-grid__filterlist {
+    display: flex;
+    flex-direction: column;
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.blaze-grid__filteroption {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.125rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.blaze-grid__filteroption--all {
+    border-bottom: 1px solid var(--blaze-color-border);
+    padding-block-end: 0.375rem;
+    font-weight: 600;
+}
+
+.blaze-grid__filternote {
+    padding: 0.25rem 0.125rem;
+    font-size: 0.75rem;
+    color: var(--blaze-color-muted);
+}
+
+.blaze-grid__filteractions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+/* Frozen (pinned) columns: sticky cells with an opaque background so scrolling
+   content passes cleanly underneath, plus a boundary shadow at the group edge. */
+.blaze-grid .is-pinned-left,
+.blaze-grid .is-pinned-right {
+    background: var(--blaze-color-bg, var(--blaze-color-surface));
+    z-index: 1;
+}
+
+.blaze-grid thead .is-pinned-left,
+.blaze-grid thead .is-pinned-right {
+    background: var(--blaze-color-surface);
+    z-index: 2;
+}
+
+.blaze-grid tbody tr:hover .is-pinned-left,
+.blaze-grid tbody tr:hover .is-pinned-right,
+.blaze-grid tbody tr.is-selected .is-pinned-left,
+.blaze-grid tbody tr.is-selected .is-pinned-right {
+    background: var(--blaze-color-surface-hover, var(--blaze-color-surface));
+}
+
+.blaze-grid .is-pin-left-edge {
+    box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.25);
+}
+
+.blaze-grid .is-pin-right-edge {
+    box-shadow: -2px 0 4px -2px rgba(15, 23, 42, 0.25);
 }

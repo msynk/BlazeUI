@@ -1,0 +1,31 @@
+@namespace BlazeUI.Components
+
+@* Visual divider. Decorative by default (role="none"); set Decorative="false"
+   for a semantic separator with aria-orientation. *@
+
+<div class="blaze-separator blaze-separator--@OrientationToken @Class"
+     role="@(Decorative ? "none" : "separator")"
+     aria-orientation="@(Decorative ? null : OrientationToken)"
+     @attributes="AdditionalAttributes">
+</div>
+
+@code {
+    /// <summary>The axis. Defaults to <see cref="Orientation.Horizontal"/>.</summary>
+    [Parameter] public Orientation Orientation { get; set; } = Orientation.Horizontal;
+
+    /// <summary>
+    /// When <see langword="true"/> (the default) the rule is purely visual and
+    /// hidden from the accessibility tree via <c>role="none"</c>; otherwise it is
+    /// a semantic <c>role="separator"</c> with <c>aria-orientation</c>.
+    /// </summary>
+    [Parameter] public bool Decorative { get; set; } = true;
+
+    /// <summary>Extra CSS classes appended to the separator.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>) are splatted onto the element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string OrientationToken => Orientation == Orientation.Vertical ? "vertical" : "horizontal";
+}

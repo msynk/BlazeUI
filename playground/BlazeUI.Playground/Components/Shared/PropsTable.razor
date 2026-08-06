@@ -1,0 +1,79 @@
+@*
+    Renders the public API of a BlazeUI component straight from the machine-readable
+    ComponentCatalog (src/BlazeUI.CodeGen). Drop <PropsTable Component="Button" /> onto
+    any story page and it stays in sync with the catalog automatically.
+*@
+
+@if (_meta is null)
+{
+    <p class="muted">No API metadata found for &ldquo;@Component&rdquo;.</p>
+}
+else
+{
+    <div class="props">
+        <h3 id="@AnchorId">
+            @_meta.Name
+            <span class="props-category">@_meta.Category</span>
+        </h3>
+        <p class="muted props-desc">@_meta.Description</p>
+
+        @if (!string.IsNullOrWhiteSpace(_meta.Example))
+        {
+            <pre class="props-example"><code>@_meta.Example</code></pre>
+        }
+
+        <div class="props-scroll" tabindex="0" role="region" aria-label="@(_meta.Name) parameters (scrollable)">
+            <table class="props-table">
+                <caption class="sr-only">@_meta.Name parameters</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Default</th>
+                        <th scope="col">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in _meta.Parameters)
+                    {
+                        <tr>
+                            <th scope="row" class="props-name">
+                                <code>@p.Name</code>
+                                @if (p.Required)
+                                {
+                                    <span class="props-req" title="Required">required</span>
+                                }
+                            </th>
+                            <td><code>@p.Type</code></td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(p.Default))
+                                {
+                                    <code>@p.Default</code>
+                                }
+                                else
+                                {
+                                    <span class="props-dash" aria-hidden="true">—</span>
+                                    <span class="sr-only">no default</span>
+                                }
+                            </td>
+                            <td>@p.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The component name to look up in <see cref="ComponentCatalog" /> (case-insensitive).</summary>
+    [Parameter, EditorRequired]
+    public string Component { get; set; } = string.Empty;
+
+    private ComponentMetadata? _meta;
+
+    protected override void OnParametersSet()
+        => _meta = ComponentCatalog.Find(Component);
+
+    private string AnchorId => $"{Component.ToLowerInvariant()}-api";
+}

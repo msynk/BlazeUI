@@ -1,0 +1,415 @@
+@namespace BlazeUI.Components
+@using System.Globalization
+
+@* WAI-ARIA APG date-grid. A header with previous/next month buttons and a
+   live month label sits above a role="grid" table: column headers carry the
+   abbreviated weekday name (full name in the abbr attribute) and each date is a
+   focusable button inside a role="gridcell". Exactly one day is in the tab order
+   at a time (roving tabindex): the selected day, else today, else the first of
+   the month. Arrow keys move focus by a day (Left/Right) or a week (Up/Down),
+   Home/End jump to the first/last day of the week, PageUp/PageDown move a month
+   (Shift a year); crossing a month edge navigates the grid and moves focus to
+   the matching day. Enter/Space selects the focused day. All date math lives in
+   the renderer-free CalendarMath helper.
+
+   Known limitation (shared with DropdownMenu/Accordion): the browser default for
+   Arrow/Home/End/Page keys - scrolling the page - is not suppressed. Blazor
+   cannot preventDefault conditionally per key without a JS keyboard primitive,
+   and an unconditional preventDefault would also swallow Tab. FocusAsync scrolls
+   the newly focused day into view, keeping the visual jump acceptable. *@
+
+<div class="blaze-calendar @Class" @attributes="AdditionalAttributes">
+    <div class="blaze-calendar__header">
+        <button type="button"
+                class="blaze-calendar__nav"
+                aria-label="@PreviousLabel"
+                disabled="@(!CanGoPrevious)"
+                @onclick="PreviousMonthAsync">
+            <Icon Name="@IconNames.ChevronLeft" />
+        </button>
+        <div class="blaze-calendar__label" id="@_labelId" aria-live="polite">@MonthLabel</div>
+        <button type="button"
+                class="blaze-calendar__nav"
+                aria-label="@NextLabel"
+                disabled="@(!CanGoNext)"
+                @onclick="NextMonthAsync">
+            <Icon Name="@IconNames.ChevronRight" />
+        </button>
+    </div>
+
+    <table class="blaze-calendar__grid"
+           role="grid"
+           aria-labelledby="@_labelId"
+           @onkeydown="OnGridKeyDownAsync">
+        <thead>
+            <tr role="row">
+                @foreach (var day in _weekdays)
+                {
+                    <th scope="col"
+                        class="blaze-calendar__weekday"
+                        abbr="@_culture.DateTimeFormat.DayNames[(int)day]">
+                        @_culture.DateTimeFormat.AbbreviatedDayNames[(int)day]
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var week = 0; week < CalendarMath.WeeksPerGrid; week++)
+            {
+                <tr role="row">
+                    @for (var dow = 0; dow < CalendarMath.DaysPerWeek; dow++)
+                    {
+                        var cell = _grid[(week * CalendarMath.DaysPerWeek) + dow];
+                        var inMonth = CalendarMath.IsSameMonth(cell, _display.Year, _display.Month);
+                        var isToday = cell == _today;
+                        var selected = _selected == cell;
+                        var disabled = !CalendarMath.IsInRange(cell, Min, Max) || IsDisabled(cell);
+                        var isFocusTarget = cell == _focus;
+
+                        <td role="gridcell" class="blaze-calendar__cell">
+                            @if (inMonth)
+                            {
+                                @* Exactly one day is focusable (tabindex 0); the branch split lets
+                                   the focus target capture the element ref for roving focus. *@
+                                if (isFocusTarget)
+                                {
+                                    <button @ref="_focusButton"
+                                            type="button"
+                                            class="@DayClass(selected, isToday, disabled)"
+                                            tabindex="0"
+                                            aria-selected="@(selected ? "true" : "false")"
+                                            aria-current="@(isToday ? "date" : null)"
+                                            aria-disabled="@(disabled ? "true" : null)"
+                                            @onclick="() => SelectDayAsync(cell)">@cell.Day</button>
+                                }
+                                else
+                                {
+                                    <button type="button"
+                                            class="@DayClass(selected, isToday, disabled)"
+                                            tabindex="-1"
+                                            aria-selected="@(selected ? "true" : "false")"
+                                            aria-current="@(isToday ? "date" : null)"
+                                            aria-disabled="@(disabled ? "true" : null)"
+                                            @onclick="() => SelectDayAsync(cell)">@cell.Day</button>
+                                }
+                            }
+                            else if (ShowAdjacentMonths)
+                            {
+                                <span class="blaze-calendar__day is-adjacent" aria-hidden="true">@cell.Day</span>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    /// <summary>The selected date. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public DateOnly? Value { get; set; }
+
+    /// <summary>Raised when the selected date changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+
+    /// <summary>Raised whenever a day is activated (Enter/Space/click), even if it re-selects the current value.</summary>
+    [Parameter] public EventCallback<DateOnly> OnSelected { get; set; }
+
+    /// <summary>The earliest selectable date (inclusive). Earlier days render disabled.</summary>
+    [Parameter] public DateOnly? Min { get; set; }
+
+    /// <summary>The latest selectable date (inclusive). Later days render disabled.</summary>
+    [Parameter] public DateOnly? Max { get; set; }
+
+    /// <summary>Predicate marking individual dates as disabled (non-selectable).</summary>
+    [Parameter] public Func<DateOnly, bool>? DisabledDates { get; set; }
+
+    /// <summary>The culture used for month/weekday names and the first day of week. Defaults to <see cref="CultureInfo.CurrentCulture"/>.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    /// <summary>Overrides the first day of the week; when <see langword="null"/> it comes from <see cref="Culture"/>.</summary>
+    [Parameter] public DayOfWeek? FirstDayOfWeek { get; set; }
+
+    /// <summary>Whether to show dimmed, non-selectable days from the adjacent months. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool ShowAdjacentMonths { get; set; } = true;
+
+    /// <summary>The month shown in the grid (any day of that month). Use with <c>@bind-DisplayMonth</c> for controlled navigation.</summary>
+    [Parameter] public DateOnly? DisplayMonth { get; set; }
+
+    /// <summary>Raised when the displayed month changes (enables <c>@bind-DisplayMonth</c>).</summary>
+    [Parameter] public EventCallback<DateOnly> DisplayMonthChanged { get; set; }
+
+    /// <summary>Accessible label of the previous-month button. Defaults to <c>"Previous month"</c>.</summary>
+    [Parameter] public string PreviousLabel { get; set; } = "Previous month";
+
+    /// <summary>Accessible label of the next-month button. Defaults to <c>"Next month"</c>.</summary>
+    [Parameter] public string NextLabel { get; set; } = "Next month";
+
+    /// <summary>Extra CSS classes appended to the calendar wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private static long _instanceCounter;
+    private readonly string _labelId = $"blaze-calendar-label-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+
+    private CultureInfo _culture = CultureInfo.CurrentCulture;
+    private DayOfWeek _firstDay;
+    private IReadOnlyList<DayOfWeek> _weekdays = [];
+    private IReadOnlyList<DateOnly> _grid = [];
+
+    // The first of the displayed month.
+    private DateOnly _display;
+
+    // The internal selected value used for rendering. For uncontrolled use it
+    // persists local selections across parent re-renders; when the parent supplies
+    // Value it is kept in sync with it (Value stays the source of truth). We never
+    // write back to the Value parameter (that is the parent's to own).
+    private DateOnly? _selected;
+
+    // The single roving-focus target; always a day within the displayed month.
+    private DateOnly _focus;
+
+    private ElementReference _focusButton;
+    private bool _pendingFocus;
+
+    private bool _initialized;
+    private DateOnly? _lastValue;
+    private DateOnly? _lastDisplayMonth;
+
+    private bool CanGoPrevious => Min is not { } lo || lo < _display;
+
+    private bool CanGoNext => Max is not { } hi || hi > EndOfDisplayMonth;
+
+    private DateOnly EndOfDisplayMonth => new(_display.Year, _display.Month, DateTime.DaysInMonth(_display.Year, _display.Month));
+
+    private string MonthLabel => new DateTime(_display.Year, _display.Month, 1)
+        .ToString(_culture.DateTimeFormat.YearMonthPattern, _culture);
+
+    protected override void OnParametersSet()
+    {
+        _culture = Culture ?? CultureInfo.CurrentCulture;
+        _firstDay = CalendarMath.ResolveFirstDayOfWeek(_culture, FirstDayOfWeek);
+
+        if (!_initialized)
+        {
+            _initialized = true;
+            _display = InitialDisplay();
+            _focus = InitialFocus();
+            _selected = Value;
+            _lastValue = Value;
+            _lastDisplayMonth = DisplayMonth;
+        }
+        else
+        {
+            // An external Value change re-centers the grid and focus. _lastValue
+            // tracks the last parent-supplied Value only (never our own edits), so
+            // an uncontrolled selection is not reverted when the parent re-renders
+            // with the same Value.
+            if (!Nullable.Equals(Value, _lastValue))
+            {
+                _lastValue = Value;
+                _selected = Value;
+                if (Value is { } v)
+                {
+                    _display = new DateOnly(v.Year, v.Month, 1);
+                    _focus = v;
+                }
+            }
+
+            // An external DisplayMonth change (controlled navigation).
+            if (!Nullable.Equals(DisplayMonth, _lastDisplayMonth))
+            {
+                _lastDisplayMonth = DisplayMonth;
+                if (DisplayMonth is { } dm)
+                {
+                    _display = new DateOnly(dm.Year, dm.Month, 1);
+                    _focus = CalendarMath.ClampDayToMonth(_focus, _display.Year, _display.Month);
+                }
+            }
+        }
+
+        _weekdays = CalendarMath.WeekdayOrder(_firstDay);
+        RebuildGrid();
+    }
+
+    // Rebuilds the day grid from the currently displayed month. Must be called
+    // after every change to _display: OnParametersSet runs once per parameter
+    // change, but internal navigation (prev/next, PageUp/Down, arrow keys crossing
+    // a month edge) mutates _display and only calls StateHasChanged, so the grid
+    // would otherwise render stale/blank against the new month.
+    private void RebuildGrid()
+        => _grid = CalendarMath.BuildMonthGrid(_display.Year, _display.Month, _firstDay);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingFocus)
+        {
+            _pendingFocus = false;
+            await _focusButton.FocusAsync();
+        }
+    }
+
+    /// <summary>Moves DOM focus to the currently focusable day (the roving tabindex target).</summary>
+    public ValueTask FocusAsync() => _focusButton.FocusAsync();
+
+    private DateOnly InitialDisplay()
+    {
+        var basis = DisplayMonth ?? Value ?? _today;
+        return new DateOnly(basis.Year, basis.Month, 1);
+    }
+
+    private DateOnly InitialFocus()
+    {
+        var candidate = Value ?? _today;
+        return CalendarMath.IsSameMonth(candidate, _display.Year, _display.Month) ? candidate : _display;
+    }
+
+    private bool IsDisabled(DateOnly date) => DisabledDates?.Invoke(date) == true;
+
+    private async Task OnGridKeyDownAsync(KeyboardEventArgs args)
+    {
+        DateOnly target;
+        switch (args.Key)
+        {
+            case "ArrowLeft":
+                target = CalendarMath.MoveFocusDays(_focus, -1, Min, Max);
+                break;
+            case "ArrowRight":
+                target = CalendarMath.MoveFocusDays(_focus, 1, Min, Max);
+                break;
+            case "ArrowUp":
+                target = CalendarMath.MoveFocusDays(_focus, -CalendarMath.DaysPerWeek, Min, Max);
+                break;
+            case "ArrowDown":
+                target = CalendarMath.MoveFocusDays(_focus, CalendarMath.DaysPerWeek, Min, Max);
+                break;
+            case "Home":
+                target = CalendarMath.Clamp(CalendarMath.StartOfWeek(_focus, _firstDay), Min, Max);
+                break;
+            case "End":
+                target = CalendarMath.Clamp(CalendarMath.EndOfWeek(_focus, _firstDay), Min, Max);
+                break;
+            case "PageUp":
+                target = args.ShiftKey
+                    ? CalendarMath.MoveFocusYears(_focus, -1, Min, Max)
+                    : CalendarMath.MoveFocusMonths(_focus, -1, Min, Max);
+                break;
+            case "PageDown":
+                target = args.ShiftKey
+                    ? CalendarMath.MoveFocusYears(_focus, 1, Min, Max)
+                    : CalendarMath.MoveFocusMonths(_focus, 1, Min, Max);
+                break;
+            case "Enter":
+            case " ":
+            case "Spacebar":
+                await SelectDayAsync(_focus);
+                return;
+            default:
+                return;
+        }
+
+        await MoveFocusAsync(target);
+    }
+
+    private async Task MoveFocusAsync(DateOnly target)
+    {
+        _focus = target;
+        _pendingFocus = true;
+
+        if (!CalendarMath.IsSameMonth(target, _display.Year, _display.Month))
+        {
+            _display = new DateOnly(target.Year, target.Month, 1);
+            RebuildGrid();
+            await NotifyDisplayChangedAsync();
+        }
+
+        StateHasChanged();
+    }
+
+    private Task PreviousMonthAsync() => ShiftMonthAsync(-1);
+
+    private Task NextMonthAsync() => ShiftMonthAsync(1);
+
+    private async Task ShiftMonthAsync(int delta)
+    {
+        var shifted = CalendarMath.SafeAddMonths(_display, delta);
+        _display = new DateOnly(shifted.Year, shifted.Month, 1);
+        RebuildGrid();
+
+        // Keep the roving target valid in the new month; focus stays on the nav
+        // button (do not move DOM focus into the grid).
+        _focus = CalendarMath.ClampDayToMonth(_focus, _display.Year, _display.Month);
+        await NotifyDisplayChangedAsync();
+        StateHasChanged();
+    }
+
+    private async Task SelectDayAsync(DateOnly date)
+    {
+        if (!CalendarMath.IsInRange(date, Min, Max) || IsDisabled(date))
+        {
+            return;
+        }
+
+        _focus = date;
+        _pendingFocus = true;
+
+        var monthChanged = !CalendarMath.IsSameMonth(date, _display.Year, _display.Month);
+        if (monthChanged)
+        {
+            _display = new DateOnly(date.Year, date.Month, 1);
+            RebuildGrid();
+        }
+
+        // Update internal selection only; the Value parameter is the parent's to
+        // own. Under @bind-Value the parent echoes this back through Value.
+        var valueChanged = _selected != date;
+        _selected = date;
+
+        if (valueChanged)
+        {
+            await ValueChanged.InvokeAsync(date);
+        }
+
+        if (monthChanged)
+        {
+            await NotifyDisplayChangedAsync();
+        }
+
+        await OnSelected.InvokeAsync(date);
+        StateHasChanged();
+    }
+
+    private async Task NotifyDisplayChangedAsync()
+    {
+        _lastDisplayMonth = _display;
+        if (DisplayMonthChanged.HasDelegate)
+        {
+            await DisplayMonthChanged.InvokeAsync(_display);
+        }
+    }
+
+    private static string DayClass(bool selected, bool isToday, bool disabled)
+    {
+        var css = "blaze-calendar__day";
+        if (selected)
+        {
+            css += " is-selected";
+        }
+
+        if (isToday)
+        {
+            css += " is-today";
+        }
+
+        if (disabled)
+        {
+            css += " is-disabled";
+        }
+
+        return css;
+    }
+}

@@ -1,0 +1,203 @@
+@namespace BlazeUI.Components
+@using BlazeUI.Core.Focus
+@using BlazeUI.Core.Overlays
+@implements IAsyncDisposable
+@inject IOverlayService Overlay
+@inject IFocusManager Focus
+
+@* Edge-anchored panel (a.k.a. Sheet). Built on the same portal machinery as
+   Dialog: its content is teleported to the OverlayHost so it always sits above
+   the app. Toggle with @@bind-Open. When Modal (the default) it renders a
+   backdrop, traps focus, locks body scroll and closing restores focus to the
+   previously focused element. When not Modal it is a non-modal slide-over with
+   no backdrop, trap or scroll lock, so the rest of the page stays interactive.
+   Slides in from the chosen Side (Start/End are RTL-aware). Closes on Escape or
+   backdrop click (both configurable; the backdrop only exists while Modal). *@
+
+@code {
+    /// <summary>Whether the drawer is open. Use with <c>@bind-Open</c>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Raised when the drawer requests to open/close (enables <c>@bind-Open</c>).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The edge the drawer is anchored to. Defaults to <see cref="DrawerSide.End"/>.</summary>
+    [Parameter] public DrawerSide Side { get; set; } = DrawerSide.End;
+
+    /// <summary>The drawer size (panel width for Start/End, height for Top/Bottom). Defaults to <see cref="Size.Medium"/>.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>The drawer title, used as the heading and accessible label.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The drawer body content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Optional footer content (e.g. action buttons).</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    /// <summary>
+    /// Whether the drawer is modal. When <see langword="true"/> (the default) it
+    /// renders a backdrop, traps focus and locks body scroll; when
+    /// <see langword="false"/> it is a non-modal slide-over with none of those.
+    /// </summary>
+    [Parameter] public bool Modal { get; set; } = true;
+
+    /// <summary>Whether clicking the backdrop closes the drawer (modal only). Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool CloseOnBackdrop { get; set; } = true;
+
+    /// <summary>Whether pressing Escape closes the drawer. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool CloseOnEscape { get; set; } = true;
+
+    /// <summary>Accessible label for the close button. Defaults to "Close".</summary>
+    [Parameter] public string CloseLabel { get; set; } = "Close";
+
+    /// <summary>Extra CSS classes appended to the drawer panel.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private static long _instanceCounter;
+    private readonly string _titleId = $"blaze-drawer-title-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private OverlayHandle? _handle;
+    private ElementReference _drawerElement;
+    private long _trapId;
+    private bool _trapPending;
+
+    private string SizeToken => Size switch
+    {
+        Size.Small => "sm",
+        Size.Large => "lg",
+        _ => "md",
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (Open)
+        {
+            if (_handle is null)
+            {
+                _handle = Overlay.Add(RenderOverlay());
+            }
+            else
+            {
+                Overlay.Update(_handle, RenderOverlay());
+            }
+        }
+        else if (_handle is not null)
+        {
+            Overlay.Remove(_handle);
+            _handle = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Focus trap + scroll lock apply to modal drawers only.
+        if (Open && Modal && _handle is not null && _trapId == 0 && !_trapPending)
+        {
+            _trapPending = true;
+            try
+            {
+                var trapId = await Focus.TrapAsync(_drawerElement);
+
+                // The drawer may have been closed while the interop call was in
+                // flight; releasing immediately avoids leaking a trap that would
+                // keep body scroll locked and Tab captured page-wide.
+                if (Open && Modal && _handle is not null)
+                {
+                    _trapId = trapId;
+                }
+                else
+                {
+                    await Focus.ReleaseAsync(trapId);
+                }
+            }
+            finally
+            {
+                _trapPending = false;
+            }
+        }
+        else if ((!Open || !Modal) && _trapId != 0)
+        {
+            var trapId = _trapId;
+            _trapId = 0;
+            await Focus.ReleaseAsync(trapId);
+        }
+    }
+
+    private Task CloseAsync()
+    {
+        if (OpenChanged.HasDelegate)
+        {
+            return OpenChanged.InvokeAsync(false);
+        }
+
+        // Uncontrolled fallback: manage our own visibility.
+        Open = false;
+        if (_handle is not null)
+        {
+            Overlay.Remove(_handle);
+            _handle = null;
+        }
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task OnBackdropClickAsync() => CloseOnBackdrop ? CloseAsync() : Task.CompletedTask;
+
+    private Task OnKeyDownAsync(KeyboardEventArgs args)
+        => CloseOnEscape && args.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private RenderFragment RenderPanel() =>
+        @<div class="blaze-drawer blaze-drawer--@Side.ToToken() blaze-drawer--@SizeToken @Class"
+              role="dialog"
+              aria-modal="@(Modal ? "true" : "false")"
+              aria-labelledby="@(Title is null ? null : _titleId)"
+              tabindex="-1" @ref="_drawerElement"
+              @onkeydown="OnKeyDownAsync"
+              @onclick="() => { }" @onclick:stopPropagation="true">
+            @* div, not <header>/<footer>: inside role=dialog those would still
+               count as banner/contentinfo landmarks and duplicate the page's. *@
+            <div class="blaze-drawer__header">
+                <h2 class="blaze-drawer__title" id="@_titleId">@Title</h2>
+                <button type="button" class="blaze-drawer__close" aria-label="@CloseLabel"
+                        @onclick="CloseAsync">✕</button>
+            </div>
+            <div class="blaze-drawer__body">@ChildContent</div>
+            @if (Footer is not null)
+            {
+                <div class="blaze-drawer__footer">@Footer</div>
+            }
+        </div>;
+
+    private RenderFragment RenderOverlay() =>
+        @<text>
+            @if (Modal)
+            {
+                <div class="blaze-drawer__backdrop" @onclick="OnBackdropClickAsync">
+                    @RenderPanel()
+                </div>
+            }
+            else
+            {
+                @RenderPanel()
+            }
+        </text>;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_handle is not null)
+        {
+            Overlay.Remove(_handle);
+            _handle = null;
+        }
+
+        if (_trapId != 0)
+        {
+            var trapId = _trapId;
+            _trapId = 0;
+            await Focus.ReleaseAsync(trapId);
+        }
+    }
+}

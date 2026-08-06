@@ -1,0 +1,58 @@
+@namespace BlazeUI.Components
+
+@* A styled semantic table primitive (not the DataGrid). Write native
+   <thead>/<tbody>/<tr>/<th>/<td> markup as the ChildContent; Table only supplies
+   theming, an optional <caption>, striped/hoverable variants, a density Size and
+   an optional sticky header inside a scrollable container. *@
+
+<div class="blaze-table-container" style="@ContainerStyle">
+    <table class="blaze-table blaze-table--@SizeToken @(Striped ? "is-striped" : null) @(Hoverable ? "is-hoverable" : null) @(StickyHeader ? "is-sticky" : null) @Class"
+           @attributes="AdditionalAttributes">
+        @if (!string.IsNullOrEmpty(Caption))
+        {
+            <caption class="blaze-table__caption">@Caption</caption>
+        }
+        @ChildContent
+    </table>
+</div>
+
+@code {
+    /// <summary>Shades alternate body rows.</summary>
+    [Parameter] public bool Striped { get; set; }
+
+    /// <summary>Highlights the row under the pointer.</summary>
+    [Parameter] public bool Hoverable { get; set; }
+
+    /// <summary>Pins the <c>thead</c> to the top while the container scrolls (pair with <see cref="MaxHeight"/>).</summary>
+    [Parameter] public bool StickyHeader { get; set; }
+
+    /// <summary>Optional table caption, rendered as a semantic <c>&lt;caption&gt;</c>.</summary>
+    [Parameter] public string? Caption { get; set; }
+
+    /// <summary>CSS max-height of the scroll container; enables vertical scrolling for the sticky header.</summary>
+    [Parameter] public string? MaxHeight { get; set; }
+
+    /// <summary>Row density.</summary>
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+
+    /// <summary>Extra CSS classes appended to the table.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The table markup (<c>thead</c>, <c>tbody</c>, rows and cells).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>, ARIA) are splatted onto the table element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string SizeToken => Size switch
+    {
+        Size.Small => "sm",
+        Size.Large => "lg",
+        _ => "md",
+    };
+
+    private string? ContainerStyle => StickyHeader && !string.IsNullOrEmpty(MaxHeight)
+        ? $"max-block-size:{MaxHeight};overflow:auto"
+        : null;
+}

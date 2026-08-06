@@ -1,0 +1,259 @@
+@namespace BlazeUI.Components
+
+@* Accessible standalone pager. Renders a <nav> landmark around a list of native
+   page buttons with first/prev/next/last controls and ellipsis gaps. The active
+   page carries aria-current="page"; the prev/next/first/last buttons disable at
+   the bounds. Two-way bind the 1-based page with @bind-Page. Give it TotalPages
+   directly, or TotalItems + PageSize to have the page count computed.
+
+   Set HrefBuilder to render every control as a real <a href> (QuickGrid-style)
+   instead of a button, so paging works with zero JavaScript under static SSR -
+   navigation happens through the URL (e.g. a ?page= query string). Out-of-range
+   edges and (when Disabled) every control degrade to inert aria-disabled spans. *@
+
+<nav class="blaze-pagination @(Disabled ? "is-disabled" : null) @Class" aria-label="@Label" @attributes="AdditionalAttributes">
+    <ul class="blaze-pagination__list">
+        @if (ShowFirstLast)
+        {
+            <li>@Edge(FirstLabel, 1, "«", AtFirst)</li>
+        }
+        <li>@Edge(PrevLabel, Current - 1, "‹", AtFirst)</li>
+
+        @foreach (var (slot, index) in Slots().Select((s, i) => (s, i)))
+        {
+            <li @key="index">
+                @if (slot is { } pageNumber)
+                {
+                    @PageControl(pageNumber)
+                }
+                else
+                {
+                    <span class="blaze-pagination__ellipsis" aria-hidden="true">…</span>
+                }
+            </li>
+        }
+
+        <li>@Edge(NextLabel, Current + 1, "›", AtLast)</li>
+        @if (ShowFirstLast)
+        {
+            <li>@Edge(LastLabel, PageCount, "»", AtLast)</li>
+        }
+    </ul>
+</nav>
+
+@* An edge control (first/prev/next/last): a button, or an anchor/span when HrefBuilder is set. *@
+@{
+    RenderFragment Edge(string label, int target, string glyph, bool atBound) => __builder =>
+    {
+        if (HrefBuilder is null)
+        {
+            <button type="button" class="blaze-pagination__btn blaze-pagination__btn--edge"
+                    aria-label="@label" disabled="@(Disabled || atBound)"
+                    @onclick="() => GoToAsync(target)">
+                <span aria-hidden="true">@glyph</span>
+            </button>
+        }
+        else if (Disabled || atBound)
+        {
+            <span class="blaze-pagination__btn blaze-pagination__btn--edge is-disabled"
+                  aria-label="@label" aria-disabled="true">
+                <span aria-hidden="true">@glyph</span>
+            </span>
+        }
+        else
+        {
+            <a class="blaze-pagination__btn blaze-pagination__btn--edge"
+               href="@HrefBuilder(target)" aria-label="@label">
+                <span aria-hidden="true">@glyph</span>
+            </a>
+        }
+    };
+
+    RenderFragment PageControl(int pageNumber) => __builder =>
+    {
+        var isCurrent = pageNumber == Current;
+        if (HrefBuilder is null)
+        {
+            <button type="button"
+                    class="blaze-pagination__btn @(isCurrent ? "is-current" : null)"
+                    aria-label="@string.Format(PageLabelFormat, pageNumber)"
+                    aria-current="@(isCurrent ? "page" : null)"
+                    disabled="@Disabled"
+                    @onclick="() => GoToAsync(pageNumber)">
+                @pageNumber
+            </button>
+        }
+        else if (Disabled)
+        {
+            <span class="blaze-pagination__btn @(isCurrent ? "is-current" : null) is-disabled"
+                  aria-label="@string.Format(PageLabelFormat, pageNumber)"
+                  aria-current="@(isCurrent ? "page" : null)"
+                  aria-disabled="true">
+                @pageNumber
+            </span>
+        }
+        else
+        {
+            <a class="blaze-pagination__btn @(isCurrent ? "is-current" : null)"
+               href="@HrefBuilder(pageNumber)"
+               aria-label="@string.Format(PageLabelFormat, pageNumber)"
+               aria-current="@(isCurrent ? "page" : null)">
+                @pageNumber
+            </a>
+        }
+    };
+}
+
+@code {
+    /// <summary>The current 1-based page. Use with <c>@bind-Page</c>.</summary>
+    [Parameter] public int Page { get; set; } = 1;
+
+    /// <summary>Raised when the page changes (enables <c>@bind-Page</c>).</summary>
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+
+    /// <summary>The total number of pages. Ignored when <see cref="TotalItems"/> is set.</summary>
+    [Parameter] public int TotalPages { get; set; } = 1;
+
+    /// <summary>Total item count; when set, the page count is computed as <c>ceil(TotalItems / PageSize)</c>.</summary>
+    [Parameter] public int? TotalItems { get; set; }
+
+    /// <summary>Items per page, used with <see cref="TotalItems"/> to compute the page count.</summary>
+    [Parameter] public int PageSize { get; set; } = 10;
+
+    /// <summary>How many page numbers to show on each side of the current page.</summary>
+    [Parameter] public int SiblingCount { get; set; } = 1;
+
+    /// <summary>Shows the jump-to-first and jump-to-last buttons.</summary>
+    [Parameter] public bool ShowFirstLast { get; set; } = true;
+
+    /// <summary>
+    /// When set, renders every page control as a real <c>&lt;a href&gt;</c> built from the page
+    /// number instead of a button, so paging works with no JavaScript under static SSR
+    /// (URL/query-string navigation, QuickGrid-style). Out-of-range edges and (when
+    /// <see cref="Disabled"/>) all controls render as inert <c>aria-disabled</c> spans.
+    /// <see cref="PageChanged"/> is not raised in this mode - navigation flows through the link.
+    /// </summary>
+    [Parameter] public Func<int, string>? HrefBuilder { get; set; }
+
+    /// <summary>Accessible label of the <c>nav</c> landmark.</summary>
+    [Parameter] public string Label { get; set; } = "Pagination";
+
+    /// <summary>Accessible label of the previous-page button.</summary>
+    [Parameter] public string PrevLabel { get; set; } = "Previous page";
+
+    /// <summary>Accessible label of the next-page button.</summary>
+    [Parameter] public string NextLabel { get; set; } = "Next page";
+
+    /// <summary>Accessible label of the first-page button.</summary>
+    [Parameter] public string FirstLabel { get; set; } = "First page";
+
+    /// <summary>Accessible label of the last-page button.</summary>
+    [Parameter] public string LastLabel { get; set; } = "Last page";
+
+    /// <summary>Accessible label format for each page button; <c>{0}</c> is the page number.</summary>
+    [Parameter] public string PageLabelFormat { get; set; } = "Page {0}";
+
+    /// <summary>Disables the whole pager.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Extra CSS classes appended to the nav element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>) are splatted onto the nav element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private int PageCount => TotalItems is { } items
+        ? Math.Max(1, (int)Math.Ceiling(items / (double)Math.Max(1, PageSize)))
+        : Math.Max(1, TotalPages);
+
+    private int Current => Math.Clamp(Page, 1, PageCount);
+
+    // When the bound Page is out of range, the pager displays the clamped page but
+    // Page still holds the stale out-of-range value, so clicking the shown page
+    // would no-op. Reconcile by pushing the clamped value back to the parent. The
+    // guard (clamped != Page) makes this fire once: the parent updates Page to the
+    // clamped value, the next pass sees them equal and stops.
+    protected override async Task OnParametersSetAsync()
+    {
+        // In HrefBuilder (anchor) mode paging flows through the URL, so the pager
+        // never raises PageChanged - the caller owns Page via the query string.
+        // Writing it back here would both contradict that contract and risk a
+        // navigation loop, so leave any out-of-range Page untouched.
+        if (HrefBuilder is not null)
+        {
+            return;
+        }
+
+        var clamped = Current;
+        if (clamped != Page && PageChanged.HasDelegate)
+        {
+            await PageChanged.InvokeAsync(clamped);
+        }
+    }
+
+    private bool AtFirst => Current <= 1;
+
+    private bool AtLast => Current >= PageCount;
+
+    private Task GoToAsync(int page)
+    {
+        var target = Math.Clamp(page, 1, PageCount);
+        return Disabled || target == Current ? Task.CompletedTask : PageChanged.InvokeAsync(target);
+    }
+
+    // Builds the visible page slots: page numbers plus null markers for the
+    // ellipsis gaps. Ported from the common "sibling window with dots" algorithm.
+    private IEnumerable<int?> Slots()
+    {
+        var total = PageCount;
+        var totalNumbers = (SiblingCount * 2) + 5; // first, last, current, 2 siblings, 2 gaps
+        if (totalNumbers >= total)
+        {
+            for (var p = 1; p <= total; p++)
+            {
+                yield return p;
+            }
+
+            yield break;
+        }
+
+        var left = Math.Max(Current - SiblingCount, 1);
+        var right = Math.Min(Current + SiblingCount, total);
+        var showLeftDots = left > 2;
+        var showRightDots = right < total - 1;
+        var edgeCount = 3 + (2 * SiblingCount);
+
+        if (!showLeftDots && showRightDots)
+        {
+            for (var p = 1; p <= edgeCount; p++)
+            {
+                yield return p;
+            }
+
+            yield return null;
+            yield return total;
+        }
+        else if (showLeftDots && !showRightDots)
+        {
+            yield return 1;
+            yield return null;
+            for (var p = total - edgeCount + 1; p <= total; p++)
+            {
+                yield return p;
+            }
+        }
+        else
+        {
+            yield return 1;
+            yield return null;
+            for (var p = left; p <= right; p++)
+            {
+                yield return p;
+            }
+
+            yield return null;
+            yield return total;
+        }
+    }
+}

@@ -24,7 +24,9 @@ public static class ProjectScaffolder
         var written = new List<string>(files.Count);
         foreach (var (relativePath, content) in files)
         {
-            var fullPath = Path.GetFullPath(Path.Combine(targetDirectory, relativePath));
+            // Even template-derived paths go through the shared sanitizer so a
+            // scaffold can never escape the target directory.
+            var fullPath = Registry.SafePath.ResolveWithin(targetDirectory, relativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
             File.WriteAllText(fullPath, content);
             written.Add(relativePath.Replace('\\', '/'));

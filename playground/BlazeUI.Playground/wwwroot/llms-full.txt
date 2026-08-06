@@ -1,0 +1,804 @@
+# BlazeUI - full component reference
+
+> BlazeUI is a cohesive, opinionated UI platform for Blazor (.NET). It ships accessible, WAI-ARIA components, forms, a data grid, native SVG charts, motion and tooling - all sharing one API style, one design-token theming system and a machine-readable component catalog.
+
+Catalog version: 0.1.0-dev
+Component count: 52
+
+## Actions
+
+### Button
+
+Accessible button with variants, sizes and a loading state.
+
+Example: `<Button Variant="ButtonVariant.Primary" OnClick="Save">Save</Button>`
+
+Parameters:
+- `Variant` (ButtonVariant) [default: ButtonVariant.Primary] - Visual emphasis.
+- `Size` (Size) [default: Size.Medium] - Control size.
+- `Type` (ButtonType) [default: ButtonType.Button] - Native button type.
+- `Disabled` (bool) [default: false] - Disables the button.
+- `Loading` (bool) [default: false] - Shows a spinner and blocks interaction.
+- `OnClick` (EventCallback<MouseEventArgs>) - Activation handler.
+- `ChildContent` (RenderFragment) - Button content.
+
+## Data display
+
+### Badge
+
+Semantic inline status label.
+
+Example: `<Badge Variant="BadgeVariant.Success">Active</Badge>`
+
+Parameters:
+- `Variant` (BadgeVariant) [default: BadgeVariant.Neutral] - Semantic color.
+- `ChildContent` (RenderFragment) - Badge content.
+
+### Avatar
+
+User avatar: image when Src is set, initials circle otherwise.
+
+Example: `<Avatar Initials="SY" Alt="Saleh" Size="Size.Large" />`
+
+Parameters:
+- `Src` (string?) - Image URL.
+- `Alt` (string?) - Accessible name (alt or aria-label).
+- `Initials` (string?) - Initials shown without an image.
+- `Size` (Size) [default: Size.Medium] - Avatar size.
+
+### Kbd
+
+Semantic keyboard key hint styled as a keycap.
+
+Example: `<Kbd>Ctrl</Kbd> + <Kbd>K</Kbd>`
+
+Parameters:
+- `ChildContent` (RenderFragment) - The key text.
+
+### DataGrid
+
+Strongly-typed data grid with click-to-sort headers, an optional quick filter, paging or virtualization, row selection and an async items provider; declare <DataGridColumn> children.
+
+Example: `<DataGrid Items="people" Filterable="true" PageSize="10"><DataGridColumn Title="Name" Value="@(p => p.Name)" /></DataGrid>`
+
+Parameters:
+- `Items` (IReadOnlyList<TItem>?) - The in-memory rows; exactly one of Items/ItemsProvider must be set.
+- `ItemsProvider` (DataGridItemsProvider<TItem>?) - Async row loader (server-style paging/sorting/filtering); exactly one of Items/ItemsProvider must be set.
+- `ChildContent` (RenderFragment) - The <DataGridColumn> definitions.
+- `Filterable` (bool) [default: false] - Shows a quick-filter search box.
+- `FilterDebounceMs` (int) [default: 300] - Debounce (ms) before the quick filter reloads an ItemsProvider; in-memory filtering stays immediate.
+- `PageSize` (int?) - Rows per page; unset renders all rows. Ignored while Virtualize is on.
+- `SelectionMode` (DataGridSelectionMode) [default: DataGridSelectionMode.None] - Row selection: None, Single (row click) or Multiple (checkbox column).
+- `SelectedItems` (IReadOnlyCollection<TItem>?) - Selected rows (use @bind-SelectedItems).
+- `SelectedItem` (TItem?) - Selected row in Single mode (use @bind-SelectedItem).
+- `SelectionComparer` (IEqualityComparer<TItem>?) - Equality comparer for the selection set; supply one so selection survives an ItemsProvider reload of non-record rows.
+- `Virtualize` (bool) [default: false] - Renders rows through Blazor's <Virtualize> in a scroll viewport instead of paging.
+- `ItemSize` (float) [default: 40] - Expected row height in pixels used by virtualization.
+- `MaxHeight` (string?) - CSS max-height of the scroll viewport; defaults to 24rem while virtualizing.
+- `ResizableColumns` (bool) [default: false] - Enables user column resizing for every column (per-column Resizable also opts one in).
+- `ReorderableColumns` (bool) [default: false] - Enables user column reordering for every column (Ctrl+Arrow on a focused header).
+- `FilterableColumns` (bool) [default: false] - Enables the Excel-like value filter menu for every column (in-memory Items grids only).
+- `OnColumnReordered` (EventCallback<DataGridColumnReordered>) - Raised after a column is moved, with its old and new display index.
+- `OnStateChanged` (EventCallback<DataGridState>) - Raised when the persisted view changes (sort, filter, paging, or a column's order/width/pin/visibility).
+- `EmptyText` (string) [default: "No data"] - Text shown when there are no rows.
+- `LoadingText` (string) [default: "Loading…"] - Text announced/shown while an ItemsProvider request is in flight.
+- `ErrorText` (string) [default: "Failed to load data."] - Text shown when an ItemsProvider request fails.
+- `RetryText` (string) [default: "Retry"] - Label of the retry button in the error state.
+- `SelectRowLabel` (string) [default: "Select row"] - Accessible label of each row checkbox in Multiple mode.
+- `SelectAllLabel` (string) [default: "Select all rows on this page"] - Accessible label of the header select-all checkbox.
+- `SearchPlaceholder` (string) [default: "Search…"] - Placeholder of the quick-filter box.
+- `SearchLabel` (string) [default: "Search"] - Accessible label of the quick-filter box.
+- `PrevText` (string) [default: "Prev"] - Label of the previous-page button.
+- `NextText` (string) [default: "Next"] - Label of the next-page button.
+- `PaginationLabel` (string) [default: "Pagination"] - Accessible label of the pager landmark.
+- `PageStatusFormat` (string) [default: "Page {0} of {1}"] - Pager status format; {0} page, {1} page count.
+- `ItemCountSingularFormat` (string) [default: "{0} item"] - Row-count format for exactly one row; {0} count.
+- `ItemCountPluralFormat` (string) [default: "{0} items"] - Row-count format for zero or several rows; {0} count.
+- `ResizeColumnLabelFormat` (string) [default: "Resize {0}"] - Accessible label format of a resize handle; {0} is the column title.
+- `FilterColumnLabelFormat` (string) [default: "Filter {0}"] - Accessible label format of a filter trigger; {0} is the column title.
+- `FilterSelectAllLabel` (string) [default: "(Select all)"] - Label of the select-all checkbox in a column filter menu.
+- `FilterSearchPlaceholder` (string) [default: "Search values…"] - Placeholder of the search box in a column filter menu.
+- `FilterApplyText` (string) [default: "Apply"] - Label of the apply button in a column filter menu.
+- `FilterClearText` (string) [default: "Clear"] - Label of the clear button in a column filter menu.
+- `FilterBlanksText` (string) [default: "(Blanks)"] - Text shown for blank cell values in a column filter menu.
+- `MaxFilterValues` (int) [default: 500] - Maximum distinct values rendered in a column filter menu; the search narrows the full cached list.
+- `FilterTruncatedFormat` (string) [default: "Showing first {0} values"] - Truncation note format in a column filter menu; {0} is the number of values shown.
+
+### DataGridColumn
+
+A column definition; must be used inside a DataGrid. TItem/TValue are inferred from the Value selector.
+
+Example: `<DataGridColumn Title="Name" Value="@(p => p.Name)" />`
+
+Parameters:
+- `Title` (string?) - The column header text.
+- `Key` (string?) - Stable sort key sent to an ItemsProvider; defaults to Title.
+- `Value` (Func<TItem, TValue>) [required] - Selects the cell value; drives display and sorting.
+- `Format` (string?) - Format string applied to IFormattable values.
+- `Sortable` (bool) [default: true] - Whether the column is sortable.
+- `Resizable` (bool) [default: false] - Whether the user can resize this column (grid ResizableColumns enables all).
+- `Reorderable` (bool) [default: false] - Whether the user can reorder this column (grid ReorderableColumns enables all).
+- `Filterable` (bool) [default: false] - Whether this column shows an Excel-like value filter menu (in-memory grids only).
+- `Pinned` (DataGridPinPosition) [default: DataGridPinPosition.None] - Where the column is initially frozen: None, Left or Right.
+- `MinWidth` (double?) - Minimum pixel width the column may be resized to; defaults to the grid minimum (48).
+- `Width` (double?) - Initial explicit pixel width, or null for auto width.
+- `ChildContent` (RenderFragment<TItem>) - Custom cell template replacing the value text.
+
+### Table
+
+Styled semantic table primitive (not the DataGrid); wrap native thead/tbody markup as ChildContent.
+
+Example: `<Table Striped="true" Hoverable="true" Caption="Users"><thead>...</thead><tbody>...</tbody></Table>`
+
+Parameters:
+- `Striped` (bool) [default: false] - Shades alternate body rows.
+- `Hoverable` (bool) [default: false] - Highlights the hovered row.
+- `StickyHeader` (bool) [default: false] - Pins the thead while the container scrolls (pair with MaxHeight).
+- `Caption` (string?) - Optional table caption.
+- `MaxHeight` (string?) - CSS max-height of the scroll container (enables the sticky header).
+- `Size` (Size) [default: Size.Medium] - Row density.
+- `ChildContent` (RenderFragment) - The table markup (thead, tbody, rows, cells).
+
+## Layout
+
+### Card
+
+Composable surface with optional header and footer slots.
+
+Example: `<Card><Header>Title</Header><ChildContent>Body</ChildContent></Card>`
+
+Parameters:
+- `Header` (RenderFragment) - Optional header slot.
+- `Footer` (RenderFragment) - Optional footer slot.
+- `ChildContent` (RenderFragment) - Card body.
+
+### Separator
+
+Horizontal or vertical divider, decorative or semantic.
+
+Example: `<Separator />`
+
+Parameters:
+- `Orientation` (Orientation) [default: Orientation.Horizontal] - The axis.
+- `Decorative` (bool) [default: true] - role="none" when true; semantic separator otherwise.
+
+## Forms
+
+### Input
+
+Two-way bound text input with sizes, types and an invalid state.
+
+Example: `<Input @bind-Value="name" Placeholder="Name" />`
+
+Parameters:
+- `Value` (string?) - Bound value (use @bind-Value).
+- `Type` (InputType) [default: InputType.Text] - Input kind.
+- `Size` (Size) [default: Size.Medium] - Control size.
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Placeholder` (string?) - Placeholder text.
+- `Disabled` (bool) [default: false] - Disables the input.
+- `ReadOnly` (bool) [default: false] - Makes the input read-only.
+- `Required` (bool) [default: false] - Renders required/aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+
+### Checkbox
+
+Accessible checkbox with two-way binding.
+
+Example: `<Checkbox @bind-Value="agree">I agree</Checkbox>`
+
+Parameters:
+- `Value` (bool) - Checked state (use @bind-Value).
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Disabled` (bool) [default: false] - Disables the checkbox.
+- `Required` (bool) [default: false] - Renders required/aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+- `Indeterminate` (bool) [default: false] - Shows the visually mixed state.
+- `ChildContent` (RenderFragment) - Label content.
+
+### Select
+
+Typed dropdown with two-way binding and a placeholder.
+
+Example: `<Select Items="roles" @bind-Value="role" Placeholder="Choose" />`
+
+Parameters:
+- `Items` (IReadOnlyList<TValue>) - Available options.
+- `Value` (TValue?) - Selected value (use @bind-Value).
+- `TextSelector` (Func<TValue, string>?) - Projects an option to its display text.
+- `Placeholder` (string?) - Empty-selection placeholder.
+- `Size` (Size) [default: Size.Medium] - Control size.
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Disabled` (bool) [default: false] - Disables the select.
+- `Required` (bool) [default: false] - Renders required/aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+
+### Combobox
+
+WAI-ARIA autocomplete: an editable input that filters an anchored listbox; supports custom values and an async items provider.
+
+Example: `<Combobox Items="cities" @bind-Value="city" Placeholder="Search a city" />`
+
+Parameters:
+- `Items` (IReadOnlyList<TValue>) - Options filtered as the user types; ignored when ItemsProvider is set.
+- `Value` (TValue?) - Selected value (use @bind-Value).
+- `TextSelector` (Func<TValue, string>?) - Projects an option to its display text (used for the input text and default filter).
+- `Filter` (Func<TValue, string, bool>?) - Match predicate; defaults to a case-insensitive Contains on the display text.
+- `ItemsProvider` (Func<string, ValueTask<IReadOnlyList<TValue>>>?) - Async, debounced source of options; when set Items and Filter are ignored.
+- `DebounceMs` (int) [default: 250] - Debounce before an ItemsProvider query runs.
+- `AllowCustomValue` (bool) [default: false] - Keeps unmatched typed text on Enter/blur instead of reverting.
+- `CustomValueConverter` (Func<string, TValue?>?) - Turns unmatched typed text into a value when AllowCustomValue is on.
+- `Placeholder` (string?) - Placeholder shown when empty.
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Disabled` (bool) [default: false] - Disables the combobox.
+- `Invalid` (bool) [default: false] - Applies the error state.
+- `Required` (bool) [default: false] - Renders required/aria-required.
+- `NoResultsText` (string) [default: "No results"] - Text shown when no option matches.
+- `LoadingText` (string) [default: "Loading…"] - Text shown while an ItemsProvider query is in flight.
+
+### Calendar
+
+WAI-ARIA APG date grid with roving-tabindex keyboard navigation, min/max and disabled dates, and culture-aware month/weekday names.
+
+Example: `<Calendar @bind-Value="date" Min="@DateOnly.FromDateTime(DateTime.Today)" />`
+
+Parameters:
+- `Value` (DateOnly?) - Selected date (use @bind-Value).
+- `OnSelected` (EventCallback<DateOnly>) - Raised whenever a day is activated (Enter/Space/click), even when it re-selects the current value.
+- `Min` (DateOnly?) - Earliest selectable date (inclusive).
+- `Max` (DateOnly?) - Latest selectable date (inclusive).
+- `DisabledDates` (Func<DateOnly, bool>?) - Predicate marking individual dates non-selectable.
+- `Culture` (CultureInfo?) [default: CultureInfo.CurrentCulture] - Culture for month/weekday names and first day of week.
+- `FirstDayOfWeek` (DayOfWeek?) - Overrides the first day of week; defaults to the culture's.
+- `ShowAdjacentMonths` (bool) [default: true] - Shows dimmed, non-selectable days from the adjacent months.
+- `DisplayMonth` (DateOnly?) - The month shown in the grid (use @bind-DisplayMonth for controlled navigation).
+- `PreviousLabel` (string) [default: "Previous month"] - Accessible label of the previous-month button.
+- `NextLabel` (string) [default: "Next month"] - Accessible label of the next-month button.
+
+### DatePicker
+
+A text input with a popup calendar: typed entry parsed against the culture's short-date pattern plus an accessible role="dialog" calendar, dismissed by Escape or clicking outside.
+
+Example: `<DatePicker @bind-Value="date" Placeholder="MM/dd/yyyy" />`
+
+Parameters:
+- `Value` (DateOnly?) - Selected date (use @bind-Value).
+- `Min` (DateOnly?) - Earliest selectable date (inclusive).
+- `Max` (DateOnly?) - Latest selectable date (inclusive).
+- `DisabledDates` (Func<DateOnly, bool>?) - Predicate marking individual dates non-selectable in the calendar.
+- `Culture` (CultureInfo?) [default: CultureInfo.CurrentCulture] - Culture for parsing, formatting and calendar names.
+- `FirstDayOfWeek` (DayOfWeek?) - Overrides the calendar's first day of week; defaults to the culture's.
+- `Placeholder` (string?) - Placeholder; defaults to the culture's short-date pattern (e.g. MM/dd/yyyy).
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Disabled` (bool) [default: false] - Disables the input and toggle.
+- `Invalid` (bool) [default: false] - Applies the error state.
+- `Required` (bool) [default: false] - Renders required/aria-required.
+- `Clearable` (bool) [default: true] - Shows a clear button that resets the value.
+- `CloseOnSelect` (bool) [default: true] - Closes the popup when a day is selected.
+- `ToggleLabel` (string) [default: "Choose date"] - Accessible label of the calendar toggle button.
+- `ClearLabel` (string) [default: "Clear date"] - Accessible label of the clear button.
+- `DialogLabel` (string) [default: "Choose date"] - Accessible label of the calendar dialog.
+
+### Switch
+
+Accessible toggle switch (role="switch") with two-way binding.
+
+Example: `<Switch @bind-Value="notifications">Email notifications</Switch>`
+
+Parameters:
+- `Value` (bool) - On/off state (use @bind-Value).
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Disabled` (bool) [default: false] - Disables the switch.
+- `Required` (bool) [default: false] - Renders aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+- `ChildContent` (RenderFragment) - Label content.
+
+### RadioGroup
+
+Accessible radio group with typed two-way binding; declare <Radio> children.
+
+Example: `<RadioGroup TValue="string" Label="Plan" @bind-Value="plan"><Radio Value="@("pro")">Pro</Radio></RadioGroup>`
+
+Parameters:
+- `Value` (TValue?) - Selected value (use @bind-Value).
+- `Label` (string?) - Accessible group label (aria-label).
+- `Id` (string?) - The id attribute of the group element.
+- `Disabled` (bool) [default: false] - Disables every radio in the group.
+- `Required` (bool) [default: false] - Renders aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+- `ChildContent` (RenderFragment) - The <Radio> options.
+
+### Textarea
+
+Two-way bound multi-line text input with sizes and an invalid state.
+
+Example: `<Textarea @bind-Value="bio" Rows="4" Placeholder="Tell us about you" />`
+
+Parameters:
+- `Value` (string?) - Bound value (use @bind-Value).
+- `Rows` (int) [default: 3] - Visible text rows.
+- `Size` (Size) [default: Size.Medium] - Control size.
+- `Id` (string?) - The id attribute (e.g. to pair with FormField's For).
+- `Placeholder` (string?) - Placeholder text.
+- `Disabled` (bool) [default: false] - Disables the textarea.
+- `ReadOnly` (bool) [default: false] - Makes the textarea read-only.
+- `Required` (bool) [default: false] - Renders required/aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+
+### FormField
+
+Accessible field wrapper: label, hint and error message around a control.
+
+Example: `<FormField Label="Email" For="email"><Input Id="email" /></FormField>`
+
+Parameters:
+- `Label` (string?) - The field label text.
+- `For` (string?) - The id of the labelled control.
+- `Hint` (string?) - Helper text shown when there is no error.
+- `Error` (string?) - Error message; replaces the hint.
+- `Required` (bool) [default: false] - Renders a required asterisk.
+- `ChildContent` (RenderFragment) - The wrapped control.
+
+### Radio
+
+A single radio option; must be used inside a RadioGroup.
+
+Example: `<Radio Value="@("pro")">Pro</Radio>`
+
+Parameters:
+- `Value` (TValue?) - The value this radio represents.
+- `Disabled` (bool) [default: false] - Disables this radio.
+- `ChildContent` (RenderFragment) - Label content.
+
+### Slider
+
+Accessible single-thumb slider (role="slider") with keyboard, click and drag; two-way bound.
+
+Example: `<Slider @bind-Value="volume" Min="0" Max="100" Step="5" AriaLabel="Volume" />`
+
+Parameters:
+- `Value` (double) - Current value (use @bind-Value).
+- `Min` (double) [default: 0] - Minimum value.
+- `Max` (double) [default: 100] - Maximum value.
+- `Step` (double) [default: 1] - Step the value snaps to.
+- `LargeStep` (double) [default: 0] - PageUp/PageDown increment; 0 means ten steps.
+- `Disabled` (bool) [default: false] - Disables the slider.
+- `Orientation` (Orientation) [default: Orientation.Horizontal] - The axis.
+- `ValueFormat` (Func<double, string>?) - Formats the value for aria-valuetext/tooltip.
+- `AriaLabel` (string?) - Accessible label for the thumb.
+- `Id` (string?) - The id of the thumb (defaults to FormField's control id).
+- `Required` (bool) [default: false] - Renders aria-required.
+- `Invalid` (bool) [default: false] - Applies the error state.
+
+### RangeSlider
+
+Accessible two-thumb range slider (role="slider" per thumb); the thumbs cannot cross.
+
+Example: `<RangeSlider @bind-LowValue="min" @bind-HighValue="max" Min="0" Max="1000" Step="50" AriaLabel="Price" />`
+
+Parameters:
+- `LowValue` (double) - Lower bound (use @bind-LowValue).
+- `HighValue` (double) [default: 100] - Upper bound (use @bind-HighValue).
+- `Min` (double) [default: 0] - Minimum value.
+- `Max` (double) [default: 100] - Maximum value.
+- `Step` (double) [default: 1] - Step each thumb snaps to.
+- `LargeStep` (double) [default: 0] - PageUp/PageDown increment; 0 means ten steps.
+- `Disabled` (bool) [default: false] - Disables the slider.
+- `Orientation` (Orientation) [default: Orientation.Horizontal] - The axis.
+- `ValueFormat` (Func<double, string>?) - Formats each value for aria-valuetext/tooltip.
+- `AriaLabel` (string?) - Accessible base label; thumbs announce "{label} minimum/maximum".
+- `Id` (string?) - The id of the lower thumb (defaults to FormField's control id).
+- `Required` (bool) [default: false] - Renders aria-required on the lower thumb.
+- `Invalid` (bool) [default: false] - Applies the error state.
+
+### Toggle
+
+A single two-state toggle button (aria-pressed), distinct from Switch; two-way bound.
+
+Example: `<Toggle @bind-Pressed="bold" aria-label="Bold"><Icon Name="@IconNames.Bold" /></Toggle>`
+
+Parameters:
+- `Pressed` (bool) - Pressed state (use @bind-Pressed).
+- `Disabled` (bool) [default: false] - Disables the toggle.
+- `ChildContent` (RenderFragment) - Button content (text or icon).
+
+### ToggleGroup
+
+Segmented control / toggle group; a radiogroup single-select (@bind-Value) or a multi-select group (@bind-Values). Declare <ToggleGroupItem> children.
+
+Example: `<ToggleGroup TValue="string" @bind-Value="view" Label="View"><ToggleGroupItem Value="@("list")">List</ToggleGroupItem><ToggleGroupItem Value="@("grid")">Grid</ToggleGroupItem></ToggleGroup>`
+
+Parameters:
+- `Value` (TValue?) - Selected value in single-select mode (use @bind-Value).
+- `Values` (IReadOnlyCollection<TValue>?) - Selected values in multi-select mode (use @bind-Values).
+- `Multiple` (bool) [default: false] - Allows several items pressed at once (role="group").
+- `Disabled` (bool) [default: false] - Disables every item.
+- `Orientation` (Orientation) [default: Orientation.Horizontal] - The axis.
+- `Label` (string?) - Accessible group label (aria-label).
+- `ChildContent` (RenderFragment) - The <ToggleGroupItem> children.
+
+### ToggleGroupItem
+
+One item in a ToggleGroup (a radio or an aria-pressed button); must be used inside a ToggleGroup.
+
+Example: `<ToggleGroupItem Value="@("grid")">Grid</ToggleGroupItem>`
+
+Parameters:
+- `Value` (TValue?) - The value this item represents.
+- `Disabled` (bool) [default: false] - Disables this item.
+- `ChildContent` (RenderFragment) - Item content (text or icon).
+
+## Overlay
+
+### Dialog
+
+Modal dialog rendered through the overlay portal; Escape/backdrop to close.
+
+Example: `<Dialog @bind-Visible="open" Title="Confirm">...</Dialog>`
+
+Parameters:
+- `Visible` (bool) - Open state (use @bind-Visible).
+- `Title` (string?) - Heading and accessible label.
+- `CloseOnBackdrop` (bool) [default: true] - Close when the backdrop is clicked.
+- `CloseOnEscape` (bool) [default: true] - Close when Escape is pressed.
+- `CloseLabel` (string) [default: "Close"] - Accessible label of the close button.
+- `ChildContent` (RenderFragment) - Dialog body.
+- `Footer` (RenderFragment) - Footer actions.
+
+### Tooltip
+
+APG tooltip: opens on hover (with delay) or focus, anchored to its trigger. Plain text only - never interactive content.
+
+Example: `<Tooltip Text="Save your changes"><Button>Save</Button></Tooltip>`
+
+Parameters:
+- `Text` (string) [required] - The tooltip text (plain, non-interactive).
+- `Side` (FloatingSide) [default: FloatingSide.Top] - Preferred side of the trigger.
+- `OpenDelayMs` (int) [default: 500] - Hover open delay in milliseconds; focus opens instantly.
+- `ChildContent` (RenderFragment) - The trigger content.
+
+### Popover
+
+Non-modal anchored popover (role="dialog", no focus trap) dismissed by Escape or clicking outside.
+
+Example: `<Popover @bind-Open="open"><TriggerContent><Button>Details</Button></TriggerContent><ChildContent>...</ChildContent></Popover>`
+
+Parameters:
+- `Open` (bool) - Open state (use @bind-Open).
+- `Side` (FloatingSide) [default: FloatingSide.Bottom] - Preferred side of the trigger.
+- `Align` (FloatingAlign) [default: FloatingAlign.Center] - Alignment along the trigger edge.
+- `TriggerContent` (RenderFragment) - The trigger (should contain a button).
+- `ChildContent` (RenderFragment) - The panel content.
+
+### Drawer
+
+Edge-anchored modal panel (Sheet) rendered through the overlay portal; slides in from a logical side, with an optional non-modal slide-over mode. Escape/backdrop to close.
+
+Example: `<Drawer @bind-Open="open" Side="DrawerSide.End" Title="Filters">...</Drawer>`
+
+Parameters:
+- `Open` (bool) - Open state (use @bind-Open).
+- `Side` (DrawerSide) [default: DrawerSide.End] - The edge the drawer is anchored to (Start/End are RTL-aware).
+- `Size` (Size) [default: Size.Medium] - Panel width (Start/End) or height (Top/Bottom).
+- `Title` (string?) - Heading and accessible label.
+- `Modal` (bool) [default: true] - Renders a backdrop, traps focus and locks scroll; false is a non-modal slide-over.
+- `CloseOnBackdrop` (bool) [default: true] - Close when the backdrop is clicked (modal only).
+- `CloseOnEscape` (bool) [default: true] - Close when Escape is pressed.
+- `CloseLabel` (string) [default: "Close"] - Accessible label of the close button.
+- `ChildContent` (RenderFragment) - Drawer body.
+- `Footer` (RenderFragment) - Footer actions.
+
+### CommandPalette
+
+Modal command menu (⌘K) rendered through the overlay portal: a search combobox filtering a grouped listbox, driven by aria-activedescendant, with a configurable global Ctrl/Cmd hotkey. Pass a list of CommandItem.
+
+Example: `<CommandPalette @bind-Open="open" Items="commands" />`
+
+Parameters:
+- `Open` (bool) - Open state (use @bind-Open).
+- `Items` (IReadOnlyList<CommandItem>) - The available commands (Label, Action, optional Group/Icon/Keywords).
+- `Placeholder` (string) [default: "Type a command or search…"] - Search input placeholder.
+- `EmptyText` (string) [default: "No results"] - Text shown when no command matches.
+- `Label` (string) [default: "Command palette"] - Accessible label for the palette dialog.
+- `HotKey` (string) [default: "k"] - The character of the global hotkey (with Ctrl/Cmd).
+- `EnableHotKey` (bool) [default: true] - Registers the global Ctrl/Cmd+HotKey shortcut.
+
+## Navigation
+
+### Tabs
+
+Accessible tabs (WAI-ARIA) with keyboard navigation; declare <Tab> children.
+
+Example: `<Tabs><Tab Title="One">...</Tab></Tabs>`
+
+Parameters:
+- `ChildContent` (RenderFragment) - The <Tab> definitions.
+
+### Breadcrumb
+
+Accessible breadcrumb trail; declare <BreadcrumbItem> children.
+
+Example: `<Breadcrumb><BreadcrumbItem Href="/">Home</BreadcrumbItem><BreadcrumbItem>Settings</BreadcrumbItem></Breadcrumb>`
+
+Parameters:
+- `Label` (string) [default: "Breadcrumb"] - Accessible landmark label.
+- `ChildContent` (RenderFragment) - The <BreadcrumbItem> entries.
+
+### Tab
+
+A single tab definition; must be used inside Tabs.
+
+Example: `<Tab Title="One">Panel content</Tab>`
+
+Parameters:
+- `Title` (string?) - The tab label shown in the tab strip.
+- `Disabled` (bool) [default: false] - Disables the tab.
+- `ChildContent` (RenderFragment) - The panel content.
+
+### BreadcrumbItem
+
+One breadcrumb entry; a link with Href, plain text otherwise.
+
+Example: `<BreadcrumbItem Href="/">Home</BreadcrumbItem>`
+
+Parameters:
+- `Href` (string?) - The link target.
+- `Current` (bool) [default: false] - Marks the current page (aria-current).
+- `ChildContent` (RenderFragment) - The item content.
+
+### Pagination
+
+Standalone accessible pager: a nav landmark of page buttons with ellipsis and first/prev/next/last; two-way bound with @bind-Page.
+
+Example: `<Pagination @bind-Page="page" TotalItems="240" PageSize="10" />`
+
+Parameters:
+- `Page` (int) [default: 1] - Current 1-based page (use @bind-Page).
+- `TotalPages` (int) [default: 1] - Total pages; ignored when TotalItems is set.
+- `TotalItems` (int?) - Total items; the page count is ceil(TotalItems / PageSize).
+- `PageSize` (int) [default: 10] - Items per page, used with TotalItems.
+- `SiblingCount` (int) [default: 1] - Page numbers shown on each side of the current page.
+- `ShowFirstLast` (bool) [default: true] - Shows the jump-to-first/last buttons.
+- `HrefBuilder` (Func<int, string>?) - When set, renders page controls as real <a href> links (zero-JS, works under static SSR) instead of buttons; PageChanged is not raised in this mode.
+- `Label` (string) [default: "Pagination"] - Accessible label of the nav landmark.
+- `PrevLabel` (string) [default: "Previous page"] - Accessible label of the previous-page button.
+- `NextLabel` (string) [default: "Next page"] - Accessible label of the next-page button.
+- `FirstLabel` (string) [default: "First page"] - Accessible label of the first-page button.
+- `LastLabel` (string) [default: "Last page"] - Accessible label of the last-page button.
+- `PageLabelFormat` (string) [default: "Page {0}"] - Accessible label format per page; {0} is the page number.
+- `Disabled` (bool) [default: false] - Disables the whole pager.
+
+### Sidebar
+
+Collapsible application navigation landmark (a <nav>) with a mini icon-rail mode; declare <SidebarItem> and <SidebarGroup> children. For a mobile off-canvas pattern, place it inside a Drawer.
+
+Example: `<Sidebar @bind-Collapsed="collapsed" Label="Main"><SidebarItem Href="/" Icon="@IconNames.Home" Label="Home" Active="true" /></Sidebar>`
+
+Parameters:
+- `Collapsed` (bool) - Whether the sidebar is collapsed to its icon rail (use @bind-Collapsed).
+- `Collapsible` (bool) [default: true] - Shows the built-in collapse toggle button.
+- `Side` (SidebarSide) [default: SidebarSide.Start] - Which edge the sidebar sits on (RTL-aware).
+- `Label` (string) [default: "Main"] - Accessible label for the nav landmark.
+- `ToggleLabel` (string) [default: "Toggle sidebar"] - Accessible label of the collapse toggle button.
+- `ChildContent` (RenderFragment) - The <SidebarItem> and <SidebarGroup> children.
+
+### SidebarItem
+
+A navigation entry inside a Sidebar: an <a href> (aria-current when Active) or an inert span when Disabled. The label stays accessible when the sidebar is collapsed.
+
+Example: `<SidebarItem Href="/settings" Icon="@IconNames.Settings" Label="Settings" />`
+
+Parameters:
+- `Href` (string?) - The link target.
+- `Icon` (string?) - Icon name (IconNames) shown before the label.
+- `Label` (string?) - The link label; kept visually-hidden (still read) when collapsed.
+- `Active` (bool) [default: false] - Marks the current page (aria-current="page").
+- `Disabled` (bool) [default: false] - Renders an inert, non-focusable item.
+- `ChildContent` (RenderFragment) - Custom item content, replacing the label text.
+
+### SidebarGroup
+
+A collapsible section within a Sidebar (the Collapsible disclosure pattern); its items always show when the sidebar is collapsed to icons.
+
+Example: `<SidebarGroup Label="Workspace" @bind-Open="open"><SidebarItem Href="/team" Label="Team" /></SidebarGroup>`
+
+Parameters:
+- `Open` (bool) [default: true] - Whether the section is expanded (use @bind-Open).
+- `Label` (string?) - The group heading text.
+- `Icon` (string?) - Icon name (IconNames) shown before the heading.
+- `ChildContent` (RenderFragment) - The nested <SidebarItem> children.
+
+## Disclosure
+
+### Accordion
+
+Accessible disclosure sections; declare <AccordionItem> children.
+
+Example: `<Accordion><AccordionItem Title="Q">A</AccordionItem></Accordion>`
+
+Parameters:
+- `Multiple` (bool) [default: false] - Allow multiple sections open.
+- `Native` (bool) [default: false] - Render sections as native <details>/<summary> (zero-JS, works under static SSR); single-open mode uses an HTML exclusive accordion.
+- `ChildContent` (RenderFragment) - The <AccordionItem> sections.
+
+### AccordionItem
+
+A single accordion section; must be used inside an Accordion.
+
+Example: `<AccordionItem Title="Question">Answer</AccordionItem>`
+
+Parameters:
+- `Title` (string?) - The header text.
+- `Disabled` (bool) [default: false] - Disables the section.
+- `InitiallyOpen` (bool) [default: false] - Starts expanded.
+- `ChildContent` (RenderFragment) - The section body.
+
+### Collapsible
+
+A single accessible disclosure: a trigger button over an animated region; two-way bound with @bind-Open.
+
+Example: `<Collapsible Title="Details" @bind-Open="open">Hidden content</Collapsible>`
+
+Parameters:
+- `Open` (bool) - Whether the region is expanded (use @bind-Open).
+- `Disabled` (bool) [default: false] - Disables the trigger.
+- `Native` (bool) [default: false] - Render as a native <details>/<summary> disclosure (zero-JS, works under static SSR); the open state is then uncontrolled.
+- `Title` (string?) - Trigger label used when TriggerContent is not set.
+- `TriggerContent` (RenderFragment) - Custom trigger content (wins over Title).
+- `ChildContent` (RenderFragment) - The collapsible body.
+
+## Feedback
+
+### Progress
+
+Accessible progress bar; indeterminate when Value is null.
+
+Example: `<Progress Value="60" Label="Uploading" />`
+
+Parameters:
+- `Value` (double?) - Current value; null renders the indeterminate state.
+- `Max` (double) [default: 100] - Maximum value.
+- `Label` (string?) - Accessible label (aria-label).
+- `Indeterminate` (bool) [default: false] - Forces the indeterminate animation.
+
+### Skeleton
+
+Shimmering loading placeholder, hidden from assistive tech.
+
+Example: `<Skeleton Width="200px" Height="1rem" />`
+
+Parameters:
+- `Width` (string?) - CSS width (e.g. "120px").
+- `Height` (string?) - CSS height (e.g. "1rem").
+- `Rounded` (bool) [default: false] - Renders a circle instead of a bar.
+
+### Alert
+
+Inline callout with semantic variants, icon and optional dismiss.
+
+Example: `<Alert Variant="AlertVariant.Success" Title="Saved">Your changes are safe.</Alert>`
+
+Parameters:
+- `Variant` (AlertVariant) [default: AlertVariant.Info] - Semantic style.
+- `Title` (string?) - Optional bold title above the body.
+- `Dismissible` (bool) [default: false] - Shows a close button.
+- `Visible` (bool) [default: true] - Visibility (use @bind-Visible).
+- `OnDismiss` (EventCallback) - Raised when the close button dismisses the alert.
+- `ChildContent` (RenderFragment) - Alert body.
+
+### Spinner
+
+Accessible, CSS-only loading indicator.
+
+Example: `<Spinner Label="Loading users" />`
+
+Parameters:
+- `Size` (Size) [default: Size.Medium] - Spinner size.
+- `Label` (string) [default: "Loading"] - Accessible label.
+- `Decorative` (bool) [default: false] - Hides the spinner from assistive tech.
+
+### ToastHost
+
+Renders toasts from IToastService; place once at the app root.
+
+Example: `<ToastHost MaxVisible="3" />`
+
+Parameters:
+- `MaxVisible` (int) [default: 5] - Maximum toasts shown at once; extras queue.
+
+## Menus
+
+### DropdownMenu
+
+APG menu button: anchored command menu with full keyboard navigation; declare <MenuItem> children.
+
+Example: `<DropdownMenu TriggerText="Options"><MenuItem OnClick="Rename">Rename</MenuItem><MenuSeparator /><MenuItem Destructive="true" OnClick="Delete">Delete</MenuItem></DropdownMenu>`
+
+Parameters:
+- `Open` (bool) - Open state (use @bind-Open).
+- `TriggerText` (string?) - Trigger button label.
+- `TriggerContent` (RenderFragment) - Custom trigger content (wins over TriggerText).
+- `Side` (FloatingSide) [default: FloatingSide.Bottom] - Preferred side of the trigger.
+- `Align` (FloatingAlign) [default: FloatingAlign.Start] - Alignment along the trigger edge.
+- `ChildContent` (RenderFragment) - The <MenuItem>/<MenuSeparator> children.
+
+### MenuItem
+
+One command in a DropdownMenu (role="menuitem").
+
+Example: `<MenuItem OnClick="Rename">Rename</MenuItem>`
+
+Parameters:
+- `OnClick` (EventCallback) - Activation handler; the menu closes afterwards.
+- `Disabled` (bool) [default: false] - Makes the item inert but still focusable.
+- `Destructive` (bool) [default: false] - Applies danger styling.
+- `ChildContent` (RenderFragment) - The item content.
+
+### MenuSeparator
+
+Decorative divider between groups of menu items.
+
+Example: `<MenuSeparator />`
+
+Parameters:
+- `Class` (string?) - Extra CSS classes.
+
+## Charts
+
+### BarChart
+
+Native SVG bar chart (no JavaScript) with single- or multi-series data (grouped or stacked), a legend, axis titles and an accessible data table.
+
+Example: `<BarChart Series="series" Labels="months" Stacked="true" Title="Revenue" />`
+
+Parameters:
+- `Values` (IReadOnlyList<double>) - Bar values for a single unnamed series (mutually exclusive with Series).
+- `Series` (IReadOnlyList<ChartSeries>?) - Named series for grouped/stacked bars (mutually exclusive with Values).
+- `Labels` (IReadOnlyList<string>?) - X-axis category labels.
+- `Stacked` (bool) [default: false] - Stacks series per category instead of grouping them side-by-side.
+- `ShowLegend` (bool?) - Shows the legend; defaults to on when there is more than one series.
+- `AccessibleTable` (bool) [default: true] - Renders a visually-hidden data table as the text alternative.
+- `XAxisTitle` (string?) - X axis title.
+- `YAxisTitle` (string?) - Y axis title.
+- `Title` (string?) - Accessible title.
+- `Width` (int) [default: 640] - SVG view width.
+- `Height` (int) [default: 240] - SVG view height.
+
+### LineChart
+
+Native SVG line chart (no JavaScript) with single- or multi-series polylines, an optional legend, axis titles, dash-pattern differentiation and an accessible data table.
+
+Example: `<LineChart Series="series" Labels="months" UsePatterns="true" Title="Active users" />`
+
+Parameters:
+- `Values` (IReadOnlyList<double>) - Values for a single unnamed series (mutually exclusive with Series).
+- `Series` (IReadOnlyList<ChartSeries>?) - Named series, each drawn as its own polyline (mutually exclusive with Values).
+- `Labels` (IReadOnlyList<string>?) - X-axis category labels.
+- `ShowLegend` (bool?) - Shows the legend; defaults to on when there is more than one series.
+- `UsePatterns` (bool) [default: false] - Varies the stroke-dash pattern per series so lines differ without color.
+- `AccessibleTable` (bool) [default: true] - Renders a visually-hidden data table as the text alternative.
+- `XAxisTitle` (string?) - X axis title.
+- `YAxisTitle` (string?) - Y axis title.
+- `Title` (string?) - Accessible title/summary.
+- `Width` (int) [default: 640] - SVG view width.
+- `Height` (int) [default: 240] - SVG view height.
+
+### PieChart
+
+Native SVG pie / donut chart (no JavaScript) with per-slice tooltips, an optional legend, percentage labels and an accessible data table.
+
+Example: `<PieChart Values="data" Labels="regions" Donut="true" ShowPercentages="true" Title="Traffic by region" />`
+
+Parameters:
+- `Values` (IReadOnlyList<double>) - Slice values for a single dataset (mutually exclusive with Series).
+- `Series` (IReadOnlyList<ChartSeries>?) - Named series; each contributes one slice sized by the sum of its values (mutually exclusive with Values).
+- `Labels` (IReadOnlyList<string>?) - Slice labels for the Values path.
+- `Donut` (bool) [default: false] - Renders a donut (a hole in the middle) instead of a full pie.
+- `InnerRadius` (double) [default: 0.6] - Donut hole radius as a fraction (0..1) of the outer radius.
+- `ShowPercentages` (bool) [default: false] - Draws the percentage inside each slice.
+- `ShowLegend` (bool?) [default: true] - Shows the legend.
+- `AccessibleTable` (bool) [default: true] - Renders a visually-hidden data table as the text alternative.
+- `Title` (string?) - Accessible title/summary.
+- `Width` (int) [default: 260] - SVG view width.
+- `Height` (int) [default: 260] - SVG view height.
+

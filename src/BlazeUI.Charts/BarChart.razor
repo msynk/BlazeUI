@@ -1,38 +1,119 @@
 @namespace BlazeUI.Charts
+@using System.Globalization
 
-@* Native SVG bar chart - no JavaScript. Colors come from theme tokens; the whole
-   chart is exposed as an image with an accessible summary. *@
+@* Native SVG bar chart - no JavaScript. Supports one or many series (grouped or
+   stacked), a legend, axis titles and a visually-hidden data table so the whole
+   chart is exposed as an accessible image with a text alternative. *@
 
-<svg class="blaze-chart @Class" viewBox="0 0 @Width @Height" width="100%" role="img" aria-label="@AriaLabel"
-     preserveAspectRatio="xMidYMid meet" @attributes="AdditionalAttributes">
-    <title>@AriaLabel</title>
+<div class="blaze-chart-figure @Class">
+    <svg class="blaze-chart" viewBox="0 0 @Width @Height" width="100%" role="img" aria-label="@AriaLabel"
+         preserveAspectRatio="xMidYMid meet" @attributes="AdditionalAttributes">
+        <title>@AriaLabel</title>
 
-    @* Y gridlines + tick labels *@
-    @foreach (var tick in _ticks)
-    {
-        <line class="blaze-chart__grid" x1="@_plotLeft" y1="@tick.Y" x2="@_plotRight" y2="@tick.Y" />
-        <SvgText X="@(_plotLeft - 6)" Y="@(tick.Y + 4)" Anchor="end" Text="@tick.Text" />
-    }
-
-    @* Bars *@
-    @foreach (var bar in _bars)
-    {
-        <rect class="blaze-chart__bar" x="@bar.X" y="@bar.Y" width="@bar.Width" height="@bar.Height" rx="3">
-            <title>@bar.Label: @bar.Value</title>
-        </rect>
-        @if (bar.Label is not null)
+        @* Y gridlines + tick labels *@
+        @foreach (var tick in _ticks)
         {
-            <SvgText X="@bar.CenterX" Y="@(Height - 8)" Anchor="middle" Text="@bar.Label" />
+            <line class="blaze-chart__grid" x1="@_plotLeft" y1="@tick.Y" x2="@_plotRight" y2="@tick.Y" />
+            <SvgText X="@(_plotLeft - 6)" Y="@(tick.Y + 4)" Anchor="end" Text="@tick.Text" />
         }
+
+        @* Bars *@
+        @foreach (var bar in _bars)
+        {
+            <rect class="blaze-chart__bar" x="@bar.X" y="@bar.Y" width="@bar.Width" height="@bar.Height" rx="3"
+                  style="fill: @bar.Color">
+                <title>@bar.Tooltip</title>
+            </rect>
+        }
+
+        @* Category labels *@
+        @foreach (var label in _categoryLabels)
+        {
+            <SvgText X="@label.CenterX" Y="@(_plotBottom + 18)" Anchor="middle" Text="@label.Text" />
+        }
+
+        @if (!string.IsNullOrEmpty(XAxisTitle))
+        {
+            <SvgText X="@((_plotLeft + _plotRight) / 2)" Y="@(Height - 4)" Anchor="middle"
+                     Fill="var(--blaze-color-fg)" Text="@XAxisTitle" />
+        }
+
+        @if (!string.IsNullOrEmpty(YAxisTitle))
+        {
+            <g transform="translate(12 @((_plotTop + _plotBottom) / 2)) rotate(-90)">
+                <SvgText X="0" Y="0" Anchor="middle" Fill="var(--blaze-color-fg)" Text="@YAxisTitle" />
+            </g>
+        }
+    </svg>
+
+    @if (_showLegend)
+    {
+        <ul class="blaze-chart__legend" role="list">
+            @for (var i = 0; i < _series.Count; i++)
+            {
+                <li class="blaze-chart__legend-item">
+                    <span class="blaze-chart__swatch" style="background: @ColorAt(i)" aria-hidden="true"></span>
+                    <span>@LegendName(i)</span>
+                </li>
+            }
+        </ul>
     }
-</svg>
+
+    @if (AccessibleTable && _series.Count > 0)
+    {
+        <div class="blaze-sr-only">
+            <table>
+                <caption>@AriaLabel</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Category</th>
+                        @for (var i = 0; i < _series.Count; i++)
+                        {
+                            <th scope="col">@LegendName(i)</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var c = 0; c < _categoryCount; c++)
+                    {
+                        <tr>
+                            <th scope="row">@CategoryName(c)</th>
+                            @for (var i = 0; i < _series.Count; i++)
+                            {
+                                <td>@(c < _series[i].Values.Count ? FormatTick(_series[i].Values[c]) : "")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
 
 @code {
-    /// <summary>The bar values.</summary>
+    /// <summary>The bar values for a single unnamed series. Mutually exclusive with <see cref="Series"/>.</summary>
     [Parameter] public IReadOnlyList<double> Values { get; set; } = [];
 
-    /// <summary>Optional labels shown under each bar.</summary>
+    /// <summary>Multiple named series (grouped or stacked). Mutually exclusive with <see cref="Values"/>.</summary>
+    [Parameter] public IReadOnlyList<ChartSeries>? Series { get; set; }
+
+    /// <summary>Optional category labels shown under the X axis.</summary>
     [Parameter] public IReadOnlyList<string>? Labels { get; set; }
+
+    /// <summary>Renders bars stacked per category instead of grouped side-by-side.</summary>
+    [Parameter] public bool Stacked { get; set; }
+
+    /// <summary>Shows the legend. Defaults to on when there is more than one series.</summary>
+    [Parameter] public bool? ShowLegend { get; set; }
+
+    /// <summary>Renders a visually-hidden data table as the text alternative. Defaults to on.</summary>
+    [Parameter] public bool AccessibleTable { get; set; } = true;
+
+    /// <summary>An optional X axis title, rendered as SVG text.</summary>
+    [Parameter] public string? XAxisTitle { get; set; }
+
+    /// <summary>An optional Y axis title, rendered as rotated SVG text.</summary>
+    [Parameter] public string? YAxisTitle { get; set; }
 
     /// <summary>An accessible title/summary for the chart.</summary>
     [Parameter] public string? Title { get; set; }
@@ -43,7 +124,7 @@
     /// <summary>The SVG view height. Defaults to 240.</summary>
     [Parameter] public int Height { get; set; } = 240;
 
-    /// <summary>Extra CSS classes appended to the chart.</summary>
+    /// <summary>Extra CSS classes appended to the chart wrapper.</summary>
     [Parameter] public string? Class { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
@@ -51,61 +132,187 @@
 
     private const int PadTop = 12;
     private const int PadRight = 12;
-    private const int PadBottom = 28;
-    private const int PadLeft = 44;
+    private const int BasePadBottom = 28;
+    private const int BasePadLeft = 44;
 
     private int _plotLeft;
     private int _plotRight;
     private int _plotTop;
     private int _plotBottom;
+    private int _categoryCount;
+    private bool _showLegend;
+    private IReadOnlyList<ChartSeries> _series = [];
     private List<Bar> _bars = [];
     private List<Tick> _ticks = [];
+    private List<CategoryLabel> _categoryLabels = [];
 
-    private string AriaLabel => Title ?? $"Bar chart with {Values.Count} values";
+    private bool SingleUnnamed => _series.Count == 1 && string.IsNullOrEmpty(_series[0].Name);
 
-    private sealed record Bar(int X, int Y, int Width, int Height, int CenterX, double Value, string? Label);
+    private string AriaLabel => Title ?? (_series.Count > 1
+        ? $"Bar chart with {_series.Count} series across {_categoryCount} categories"
+        : $"Bar chart with {_categoryCount} values");
+
+    private sealed record Bar(int X, int Y, int Width, int Height, string Color, string Tooltip);
 
     private sealed record Tick(int Y, string Text);
 
+    private sealed record CategoryLabel(int CenterX, string Text);
+
     protected override void OnParametersSet()
     {
-        _plotLeft = PadLeft;
+        _series = ChartData.Resolve(Values, Series);
+
+        _plotLeft = BasePadLeft + (string.IsNullOrEmpty(YAxisTitle) ? 0 : 18);
         _plotRight = Width - PadRight;
         _plotTop = PadTop;
-        _plotBottom = Height - PadBottom;
+        _plotBottom = Height - BasePadBottom - (string.IsNullOrEmpty(XAxisTitle) ? 0 : 18);
 
         _bars = [];
         _ticks = [];
+        _categoryLabels = [];
+        _categoryCount = _series.Count == 0 ? 0 : _series.Max(s => s.Values.Count);
+        _showLegend = ShowLegend ?? _series.Count > 1;
 
-        if (Values.Count == 0)
+        if (_categoryCount == 0)
         {
             return;
         }
 
-        var dataMax = Math.Max(0, Values.Max());
-        var tickValues = ChartScale.Ticks(0, dataMax <= 0 ? 1 : dataMax, 4);
-        var top = Math.Max(tickValues[^1], dataMax <= 0 ? 1 : dataMax);
+        double dataMin, dataMax;
+        if (Stacked)
+        {
+            var totals = ChartData.StackedTotals(_series);
+            dataMin = totals.DefaultIfEmpty(0).Min();
+            dataMax = totals.DefaultIfEmpty(0).Max();
+        }
+        else
+        {
+            (dataMin, dataMax) = ChartData.Extent(_series);
+        }
+
+        // Bars are measured from a zero baseline, so the domain always spans zero;
+        // negative data extends it below the baseline. When every value is >= 0 the
+        // domain stays [0, niceMax], keeping the original all-positive look intact.
+        var lo = Math.Min(0, dataMin);
+        var hi = Math.Max(0, dataMax);
+        if (hi <= lo)
+        {
+            hi = lo + 1;
+        }
+
+        var tickValues = ChartScale.Ticks(lo, hi, 4);
+        var domainMin = Math.Min(tickValues[0], lo);
+        var domainMax = Math.Max(tickValues[^1], hi);
+        if (domainMax <= domainMin)
+        {
+            domainMax = domainMin + 1;
+        }
 
         foreach (var value in tickValues)
         {
-            var y = (int)Math.Round(ChartScale.MapValue(value, 0, top, _plotBottom, _plotTop));
+            var y = (int)Math.Round(ChartScale.MapValue(value, domainMin, domainMax, _plotBottom, _plotTop));
             _ticks.Add(new Tick(y, FormatTick(value)));
         }
 
-        var slot = (double)(_plotRight - _plotLeft) / Values.Count;
-        var barWidth = (int)Math.Round(slot * 0.6);
+        var slot = (double)(_plotRight - _plotLeft) / _categoryCount;
 
-        for (var i = 0; i < Values.Count; i++)
+        for (var c = 0; c < _categoryCount; c++)
         {
-            var value = Values[i];
-            var centerX = (int)Math.Round(_plotLeft + (slot * i) + (slot / 2));
-            var yTop = (int)Math.Round(ChartScale.MapValue(value, 0, top, _plotBottom, _plotTop));
-            var height = Math.Max(0, _plotBottom - yTop);
-            var label = Labels is not null && i < Labels.Count ? Labels[i] : null;
-            _bars.Add(new Bar(centerX - (barWidth / 2), yTop, barWidth, height, centerX, value, label));
+            var slotLeft = _plotLeft + (slot * c);
+            var centerX = (int)Math.Round(slotLeft + (slot / 2));
+            _categoryLabels.Add(new CategoryLabel(centerX, CategoryName(c)));
+
+            if (Stacked)
+            {
+                AddStackedBars(c, slotLeft, slot, domainMin, domainMax);
+            }
+            else
+            {
+                AddGroupedBars(c, slotLeft, slot, domainMin, domainMax);
+            }
         }
     }
 
+    private void AddGroupedBars(int category, double slotLeft, double slot, double domainMin, double domainMax)
+    {
+        var groupInner = slot * 0.8;
+        var groupLeft = slotLeft + ((slot - groupInner) / 2);
+        var subWidth = groupInner / _series.Count;
+        var barWidth = Math.Max(1, (int)Math.Round(subWidth * 0.85));
+        var yZero = (int)Math.Round(ChartScale.MapValue(0, domainMin, domainMax, _plotBottom, _plotTop));
+
+        for (var i = 0; i < _series.Count; i++)
+        {
+            if (category >= _series[i].Values.Count)
+            {
+                continue;
+            }
+
+            var value = _series[i].Values[category];
+            var x = (int)Math.Round(groupLeft + (subWidth * i) + ((subWidth - barWidth) / 2));
+            var yValue = (int)Math.Round(ChartScale.MapValue(value, domainMin, domainMax, _plotBottom, _plotTop));
+            // Positive bars grow up from the zero line, negatives grow down.
+            var yTop = Math.Min(yZero, yValue);
+            var height = Math.Abs(yValue - yZero);
+            _bars.Add(new Bar(x, yTop, barWidth, height, ColorAt(i), Tooltip(i, category, value)));
+        }
+    }
+
+    private void AddStackedBars(int category, double slotLeft, double slot, double domainMin, double domainMax)
+    {
+        var barWidth = Math.Max(1, (int)Math.Round(slot * 0.6));
+        var x = (int)Math.Round(slotLeft + ((slot - barWidth) / 2));
+        var cumulative = 0.0;
+
+        for (var i = 0; i < _series.Count; i++)
+        {
+            if (category >= _series[i].Values.Count)
+            {
+                continue;
+            }
+
+            var value = _series[i].Values[category];
+            // Each segment spans [cumulative, cumulative + value]; a negative value
+            // grows the stack downward from the running total.
+            var yFrom = (int)Math.Round(ChartScale.MapValue(cumulative, domainMin, domainMax, _plotBottom, _plotTop));
+            var yTo = (int)Math.Round(ChartScale.MapValue(cumulative + value, domainMin, domainMax, _plotBottom, _plotTop));
+            var yTop = Math.Min(yFrom, yTo);
+            var height = Math.Abs(yFrom - yTo);
+            cumulative += value;
+            _bars.Add(new Bar(x, yTop, barWidth, height, ColorAt(i), Tooltip(i, category, value)));
+        }
+    }
+
+    private string ColorAt(int index)
+    {
+        var series = _series[index];
+        if (!string.IsNullOrWhiteSpace(series.Color))
+        {
+            return series.Color!;
+        }
+
+        return SingleUnnamed ? "var(--blaze-color-accent)" : ChartPalette.Color(index);
+    }
+
+    private string LegendName(int index)
+    {
+        var name = _series[index].Name;
+        return string.IsNullOrEmpty(name) ? "Value" : name;
+    }
+
+    private string CategoryName(int category)
+        => Labels is not null && category < Labels.Count ? Labels[category] : (category + 1).ToString();
+
+    private string Tooltip(int series, int category, double value)
+    {
+        var label = CategoryName(category);
+        return _series.Count > 1
+            ? $"{_series[series].Name}, {label}: {FormatTick(value)}"
+            : $"{label}: {FormatTick(value)}";
+    }
+
     private static string FormatTick(double value)
-        => value == Math.Floor(value) ? ((long)value).ToString() : value.ToString("0.##");
+        => value == Math.Floor(value)
+            ? ((long)value).ToString(CultureInfo.InvariantCulture)
+            : value.ToString("0.##", CultureInfo.InvariantCulture);
 }

@@ -11,27 +11,34 @@
             var tab = _tabs[index];
             <button type="button"
                     role="tab"
-                    class="blaze-tabs__tab @(index == _active ? "is-active" : null)"
+                    class="blaze-tabs__tab @(tab == _active ? "is-active" : null)"
                     id="@TabId(index)"
                     aria-controls="@PanelId(index)"
-                    aria-selected="@(index == _active ? "true" : "false")"
-                    tabindex="@(index == _active ? 0 : -1)"
+                    aria-selected="@(tab == _active ? "true" : "false")"
+                    tabindex="@(tab == _active ? 0 : -1)"
                     disabled="@tab.Disabled"
-                    @ref="_buttonRefs[index]"
-                    @onclick="() => Activate(index)">
+                    @key="tab"
+                    @ref="tab.ButtonRef"
+                    @onclick="() => Activate(tab)">
                 @tab.Title
             </button>
         }
     </div>
 
-    @if (_active >= 0 && _active < _tabs.Count)
+    @* All panels stay in the DOM so every tab's aria-controls resolves; inactive
+       panels are hidden instead of removed. *@
+    @for (var i = 0; i < _tabs.Count; i++)
     {
+        var index = i;
+        var tab = _tabs[index];
         <div class="blaze-tabs__panel"
              role="tabpanel"
-             id="@PanelId(_active)"
-             aria-labelledby="@TabId(_active)"
-             tabindex="0">
-            @_tabs[_active].ChildContent
+             id="@PanelId(index)"
+             aria-labelledby="@TabId(index)"
+             tabindex="0"
+             hidden="@(tab != _active)"
+             @key="tab">
+            @tab.ChildContent
         </div>
     }
 </div>
@@ -48,8 +55,13 @@
     [Parameter] public string? Class { get; set; }
 
     private readonly List<Tab> _tabs = [];
-    private ElementReference[] _buttonRefs = [];
-    private int _active;
+
+    // The active tab is tracked by reference (not index) so adding or removing
+    // a tab before it never silently shifts the selection. Each Tab also owns
+    // its button ElementReference: @key ties the rendered button to the Tab
+    // instance, so surviving tabs keep a valid ref after dynamic add/remove
+    // (Blazor only re-fires @ref capture for newly created elements).
+    private Tab? _active;
     private bool _focusRequested;
     private readonly string _baseId = "blaze-tabs-" + Guid.NewGuid().ToString("N")[..8];
 
@@ -58,37 +70,57 @@
         if (!_tabs.Contains(tab))
         {
             _tabs.Add(tab);
-            _buttonRefs = new ElementReference[_tabs.Count];
+            _active ??= tab;
             StateHasChanged();
         }
+    }
+
+    internal void RemoveTab(Tab tab)
+    {
+        var index = _tabs.IndexOf(tab);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _tabs.RemoveAt(index);
+        if (tab == _active)
+        {
+            // The active tab itself disappeared: fall back to the tab now at
+            // its position (or the last remaining one).
+            _active = _tabs.Count > 0 ? _tabs[Math.Min(index, _tabs.Count - 1)] : null;
+        }
+
+        StateHasChanged();
     }
 
     private string TabId(int index) => $"{_baseId}-tab-{index}";
 
     private string PanelId(int index) => $"{_baseId}-panel-{index}";
 
-    private void Activate(int index)
+    private void Activate(Tab tab)
     {
-        if (index >= 0 && index < _tabs.Count && !_tabs[index].Disabled)
+        if (!tab.Disabled)
         {
-            _active = index;
+            _active = tab;
         }
     }
 
     private Task OnKeyDownAsync(KeyboardEventArgs args)
     {
+        var activeIndex = _active is null ? -1 : _tabs.IndexOf(_active);
         var next = args.Key switch
         {
-            "ArrowRight" or "ArrowDown" => NextEnabled(_active, +1),
-            "ArrowLeft" or "ArrowUp" => NextEnabled(_active, -1),
+            "ArrowRight" or "ArrowDown" => NextEnabled(activeIndex, +1),
+            "ArrowLeft" or "ArrowUp" => NextEnabled(activeIndex, -1),
             "Home" => NextEnabled(-1, +1),
             "End" => NextEnabled(_tabs.Count, -1),
-            _ => _active,
+            _ => activeIndex,
         };
 
-        if (next != _active)
+        if (next >= 0 && next != activeIndex)
         {
-            _active = next;
+            _active = _tabs[next];
             _focusRequested = true;
             StateHasChanged();
         }
@@ -100,7 +132,7 @@
     {
         if (_tabs.Count == 0)
         {
-            return _active;
+            return -1;
         }
 
         var i = from;
@@ -122,15 +154,18 @@
             }
         }
 
-        return _active;
+        return -1;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focusRequested && _active >= 0 && _active < _buttonRefs.Length)
+        if (_focusRequested)
         {
             _focusRequested = false;
-            await _buttonRefs[_active].FocusAsync();
+            if (_active is { } active && !string.IsNullOrEmpty(active.ButtonRef.Id))
+            {
+                await active.ButtonRef.FocusAsync();
+            }
         }
     }
 }

@@ -1,0 +1,125 @@
+.blaze-calendar {
+    display: inline-block;
+    padding: 0.75rem;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-bg);
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius, 10px);
+}
+
+.blaze-calendar__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.blaze-calendar__label {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.blaze-calendar__nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: 1rem;
+    color: var(--blaze-color-fg);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--blaze-radius-sm, 6px);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.blaze-calendar__nav:hover:not(:disabled) {
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-calendar__nav:focus-visible {
+    outline: none;
+    border-color: var(--blaze-focus-ring, #c2410c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-focus-ring, #c2410c) 30%, transparent);
+}
+
+.blaze-calendar__nav:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.blaze-calendar__grid {
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.blaze-calendar__weekday {
+    width: 2.25rem;
+    padding: 0.25rem 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--blaze-color-muted);
+    text-align: center;
+}
+
+.blaze-calendar__cell {
+    padding: 1px;
+    text-align: center;
+}
+
+.blaze-calendar__day {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    font-family: inherit;
+    font-size: 0.875rem;
+    color: var(--blaze-color-fg);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--blaze-radius-sm, 6px);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.blaze-calendar__day:hover:not(.is-disabled):not(.is-selected) {
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-calendar__day:focus-visible {
+    outline: none;
+    border-color: var(--blaze-focus-ring, #c2410c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blaze-focus-ring, #c2410c) 30%, transparent);
+}
+
+.blaze-calendar__day.is-today {
+    font-weight: 700;
+    border-color: var(--blaze-color-border);
+}
+
+.blaze-calendar__day.is-selected {
+    color: var(--blaze-color-accent-contrast);
+    background: var(--blaze-color-accent);
+    border-color: var(--blaze-color-accent);
+}
+
+.blaze-calendar__day.is-disabled {
+    color: var(--blaze-color-muted);
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Dimmed, non-interactive days spilling in from the adjacent months. */
+span.blaze-calendar__day.is-adjacent {
+    color: var(--blaze-color-muted);
+    opacity: 0.5;
+    cursor: default;
+}

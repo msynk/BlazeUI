@@ -1,0 +1,17 @@
+.blaze-toggle-group {
+    display: inline-flex;
+    box-sizing: border-box;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: var(--blaze-color-surface);
+}
+
+.blaze-toggle-group--vertical {
+    flex-direction: column;
+}
+
+.blaze-toggle-group.is-disabled {
+    opacity: 0.5;
+}

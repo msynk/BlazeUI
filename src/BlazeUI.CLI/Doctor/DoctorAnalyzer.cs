@@ -54,6 +54,16 @@ public static class DoctorAnalyzer
             diagnostics.Add(new Diagnostic(DiagnosticLevel.Ok,
                 $"{snapshot.VendoredComponentCount} vendored component file(s)",
                 "Under Components/BlazeUI - this is your code, edit freely."));
+
+            diagnostics.Add(snapshot.VendoredHasImports
+                ? new Diagnostic(DiagnosticLevel.Ok, "Vendored _Imports.razor present")
+                : new Diagnostic(DiagnosticLevel.Warning, "Vendored _Imports.razor missing",
+                    "Vendored components need Components/BlazeUI/_Imports.razor for their @using directives - re-run 'blaze add <component>' to create it."));
+
+            diagnostics.Add(snapshot.ReferencesBlazeUICore
+                ? new Diagnostic(DiagnosticLevel.Ok, "BlazeUI.Core is referenced")
+                : new Diagnostic(DiagnosticLevel.Warning, "BlazeUI.Core reference missing",
+                    "Vendored components build on BlazeUI.Core primitives - run 'dotnet add package BlazeUI.Core'."));
         }
 
         return diagnostics;

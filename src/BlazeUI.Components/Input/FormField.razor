@@ -1,12 +1,14 @@
 @namespace BlazeUI.Components
 
 @* Composable field wrapper: label + control slot + hint/error. Associates the
-   label and description with the control via @For for accessibility. *@
+   label and description with the control via @For for accessibility, and
+   cascades a FormFieldContext so the wrapped control picks up its id,
+   aria-describedby, required and invalid state automatically. *@
 
 <div class="blaze-field @Class">
     @if (!string.IsNullOrEmpty(Label))
     {
-        <label class="blaze-field__label" for="@For">
+        <label class="blaze-field__label" for="@For" id="@LabelId">
             @Label
             @if (Required)
             {
@@ -16,16 +18,18 @@
     }
 
     <div class="blaze-field__control">
-        @ChildContent
+        <CascadingValue Value="_context">
+            @ChildContent
+        </CascadingValue>
     </div>
 
     @if (!string.IsNullOrEmpty(Error))
     {
-        <p class="blaze-field__error" id="@(For is null ? null : $"{For}-error")" role="alert">@Error</p>
+        <p class="blaze-field__error" id="@ErrorId" role="alert">@Error</p>
     }
     else if (!string.IsNullOrEmpty(Hint))
     {
-        <p class="blaze-field__hint" id="@(For is null ? null : $"{For}-hint")">@Hint</p>
+        <p class="blaze-field__hint" id="@HintId">@Hint</p>
     }
 </div>
 
@@ -50,4 +54,27 @@
 
     /// <summary>The control (e.g. an <see cref="Input"/>).</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private FormFieldContext? _context;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    // The hint is only rendered (and thus referenceable) when there is no error.
+    private string? HintId => For is not null && !HasError && !string.IsNullOrEmpty(Hint) ? $"{For}-hint" : null;
+
+    private string? ErrorId => For is not null && HasError ? $"{For}-error" : null;
+
+    // A stable id for the rendered label, so non-labelable controls (RadioGroup,
+    // Slider, RangeSlider) can associate with it via aria-labelledby. Only meaningful
+    // when there is both a label and a For to anchor the id.
+    private string? LabelId => For is not null && !string.IsNullOrEmpty(Label) ? $"{For}-label" : null;
+
+    protected override void OnParametersSet() => _context = new FormFieldContext
+    {
+        ControlId = For,
+        LabelId = LabelId,
+        DescribedBy = ErrorId ?? HintId,
+        Invalid = HasError,
+        Required = Required,
+    };
 }

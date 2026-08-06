@@ -1,0 +1,77 @@
+.blaze-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    color: var(--blaze-color-fg);
+    user-select: none;
+}
+
+.blaze-switch:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.blaze-switch:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring, #c2410c);
+    outline-offset: 2px;
+    border-radius: var(--blaze-radius-sm, 6px);
+}
+
+/* The visual track; the real state lives on the button's aria-checked. */
+.blaze-switch__track {
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: 999px;
+    background: var(--blaze-color-surface);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.blaze-switch__thumb {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 2px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: var(--blaze-color-muted);
+    transform: translate(0, -50%);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.blaze-switch.is-invalid .blaze-switch__track {
+    border-color: var(--blaze-color-danger);
+}
+
+.blaze-switch[aria-checked="true"] .blaze-switch__track {
+    background: var(--blaze-color-accent);
+    border-color: var(--blaze-color-accent);
+}
+
+.blaze-switch[aria-checked="true"] .blaze-switch__thumb {
+    background: var(--blaze-color-accent-contrast);
+    transform: translate(1rem, -50%);
+}
+
+/* In RTL the thumb rests at the inline-start (right) edge, so the checked slide goes the other way. */
+.blaze-switch[aria-checked="true"]:dir(rtl) .blaze-switch__thumb {
+    transform: translate(-1rem, -50%);
+}
+
+/* Respect users who prefer reduced motion: state still changes, just without sliding. */
+@media (prefers-reduced-motion: reduce) {
+    .blaze-switch__track,
+    .blaze-switch__thumb {
+        transition: none;
+    }
+}

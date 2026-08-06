@@ -28,7 +28,9 @@ public sealed class DoctorAnalyzerTests
             ProgramContents = "builder.Services.AddBlazeUI();",
             HasThemeTokens = true,
             VendoredComponentCount = 6,
+            VendoredHasImports = true,
             ReferencesBlazeUIPackages = false,
+            ReferencesBlazeUICore = true,
         };
 
         var diagnostics = DoctorAnalyzer.Analyze(snapshot);
@@ -38,6 +40,47 @@ public sealed class DoctorAnalyzerTests
         Assert.Equal(DiagnosticLevel.Ok, Find(diagnostics, "BlazeUI is set up").Level);
         Assert.Equal(DiagnosticLevel.Ok, Find(diagnostics, "Theme tokens").Level);
         Assert.Contains(diagnostics, d => d.Title.Contains("vendored", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(DiagnosticLevel.Ok, Find(diagnostics, "_Imports.razor").Level);
+        Assert.Equal(DiagnosticLevel.Ok, Find(diagnostics, "BlazeUI.Core").Level);
+        Assert.DoesNotContain(diagnostics, d => d.Level == DiagnosticLevel.Warning);
+    }
+
+    [Fact]
+    public void VendoredComponents_WithoutImportsOrCoreReference_Warn()
+    {
+        var snapshot = new ProjectSnapshot
+        {
+            ProjectFiles = ["<Project Sdk=\"Microsoft.NET.Sdk.Web\"></Project>"],
+            VendoredComponentCount = 3,
+            VendoredHasImports = false,
+            ReferencesBlazeUICore = false,
+        };
+
+        var diagnostics = DoctorAnalyzer.Analyze(snapshot);
+
+        Assert.Equal(0, DoctorAnalyzer.CountErrors(diagnostics));
+        var imports = Find(diagnostics, "_Imports.razor");
+        Assert.Equal(DiagnosticLevel.Warning, imports.Level);
+        Assert.Contains("@using", imports.Hint!, StringComparison.Ordinal);
+        var core = Find(diagnostics, "BlazeUI.Core");
+        Assert.Equal(DiagnosticLevel.Warning, core.Level);
+        Assert.Contains("BlazeUI.Core", core.Hint!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NoVendoredComponents_SkipsTheVendoringChecks()
+    {
+        var snapshot = new ProjectSnapshot
+        {
+            ProjectFiles = ["<Project Sdk=\"Microsoft.NET.Sdk.Web\"></Project>"],
+            VendoredComponentCount = 0,
+            ReferencesBlazeUICore = false,
+        };
+
+        var diagnostics = DoctorAnalyzer.Analyze(snapshot);
+
+        Assert.DoesNotContain(diagnostics, d => d.Title.Contains("_Imports.razor", StringComparison.Ordinal));
+        Assert.DoesNotContain(diagnostics, d => d.Title.Contains("BlazeUI.Core", StringComparison.Ordinal));
     }
 
     [Fact]

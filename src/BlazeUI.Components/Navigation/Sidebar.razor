@@ -1,0 +1,79 @@
+@namespace BlazeUI.Components
+
+@* A collapsible application navigation region: a <nav> landmark holding
+   <SidebarItem> links and <SidebarGroup> sections. Two-way bind @@bind-Collapsed
+   to drive the mini "rail" mode - when collapsed the CSS narrows the region and
+   hides item labels, leaving icon-only affordances (the labels stay in the DOM,
+   visually hidden, so screen readers still read them). It cascades itself so
+   items and groups can react to the collapsed state. For a mobile off-canvas
+   pattern, place this Sidebar inside a <Drawer>. Persistence of the collapsed
+   choice is left to the consumer (e.g. save it to localStorage). *@
+
+<nav class="blaze-sidebar blaze-sidebar--@(Side == SidebarSide.End ? "end" : "start") @(Collapsed ? "is-collapsed" : null) @Class"
+     aria-label="@Label"
+     data-collapsed="@(Collapsed ? "true" : "false")"
+     @attributes="AdditionalAttributes">
+    @if (Collapsible)
+    {
+        <button type="button"
+                class="blaze-sidebar__toggle"
+                aria-expanded="@(Collapsed ? "false" : "true")"
+                aria-label="@ToggleLabel"
+                @onclick="ToggleCollapsedAsync">
+            <span class="blaze-sidebar__toggle-icon" aria-hidden="true">@(Collapsed ? "»" : "«")</span>
+        </button>
+    }
+    <CascadingValue Value="this" IsFixed="false">
+        @ChildContent
+    </CascadingValue>
+</nav>
+
+@code {
+    /// <summary>Whether the sidebar is collapsed to its icon rail. Use with <c>@bind-Collapsed</c>.</summary>
+    [Parameter] public bool Collapsed { get; set; }
+
+    /// <summary>Raised when the collapsed state changes (enables <c>@bind-Collapsed</c>).</summary>
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+
+    /// <summary>Whether the built-in collapse toggle button is shown. Defaults to <see langword="true"/>.</summary>
+    [Parameter] public bool Collapsible { get; set; } = true;
+
+    /// <summary>Which edge the sidebar sits on. Defaults to <see cref="SidebarSide.Start"/>.</summary>
+    [Parameter] public SidebarSide Side { get; set; } = SidebarSide.Start;
+
+    /// <summary>Accessible label for the navigation landmark. Defaults to "Main".</summary>
+    /// <remarks>
+    /// Each Sidebar is a <c>&lt;nav&gt;</c> landmark. When a page exposes more than
+    /// one navigation landmark, give each a distinct <see cref="Label"/> (e.g.
+    /// "Main", "Secondary") so assistive tech can tell them apart - two navs both
+    /// labelled "Main" are ambiguous to screen-reader landmark navigation.
+    /// </remarks>
+    [Parameter] public string Label { get; set; } = "Main";
+
+    /// <summary>Accessible label for the collapse toggle button. Defaults to "Toggle sidebar".</summary>
+    [Parameter] public string ToggleLabel { get; set; } = "Toggle sidebar";
+
+    /// <summary>The <see cref="SidebarItem"/> and <see cref="SidebarGroup"/> children.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS classes appended to the nav element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>) are splatted onto the nav element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>Whether the sidebar is currently collapsed; read by nested items and groups.</summary>
+    internal bool IsCollapsed => Collapsed;
+
+    private Task ToggleCollapsedAsync() => CollapsedChanged.HasDelegate
+        ? CollapsedChanged.InvokeAsync(!Collapsed)
+        : SetUncontrolledAsync(!Collapsed);
+
+    private Task SetUncontrolledAsync(bool value)
+    {
+        Collapsed = value;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+}

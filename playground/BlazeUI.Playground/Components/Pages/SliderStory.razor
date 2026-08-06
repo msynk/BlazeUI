@@ -1,0 +1,53 @@
+@page "/components/slider"
+
+<PageTitle>Slider · BlazeUI Playground</PageTitle>
+
+<h1>Slider</h1>
+<p class="muted">Accessible sliders (role="slider"). Focus a thumb and use ← → ↑ ↓, Home, End, PageUp/PageDown - or click and drag the track.</p>
+
+<section class="story">
+    <h2>Single value</h2>
+    <div class="row" style="align-items: center; max-width: 420px;">
+        <Slider @bind-Value="_volume" Min="0" Max="100" Step="5" AriaLabel="Volume" />
+        <span class="count-pill">@_volume</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Formatted value &amp; custom step</h2>
+    <div class="row" style="align-items: center; max-width: 420px;">
+        <Slider @bind-Value="_price" Min="0" Max="1000" Step="50" AriaLabel="Budget"
+                ValueFormat="@(v => $"${v:N0}")" />
+        <span class="count-pill">$@_price.ToString("N0")</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Range (two thumbs)</h2>
+    <div class="row" style="align-items: center; max-width: 420px;">
+        <RangeSlider @bind-LowValue="_low" @bind-HighValue="_high" Min="0" Max="1000" Step="25"
+                     AriaLabel="Price range" ValueFormat="@(v => $"${v:N0}")" />
+        <span class="count-pill">$@_low.ToString("N0") – $@_high.ToString("N0")</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>States</h2>
+    <div class="row" style="max-width: 420px;">
+        <Slider Value="40" Disabled="true" AriaLabel="Disabled" />
+        <Slider Value="60" Invalid="true" AriaLabel="Invalid" />
+    </div>
+</section>
+
+@code {
+    private double _volume = 30;
+    private double _price = 250;
+    private double _low = 200;
+    private double _high = 750;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Slider" />
+    <PropsTable Component="RangeSlider" />
+</section>

@@ -1,0 +1,47 @@
+@namespace BlazeUI.Components
+
+@* Accessible progress bar (role="progressbar"). Determinate when Value is set;
+   with a null Value (or Indeterminate) it shows a sliding animation and omits
+   aria-valuenow, per the WAI-ARIA progressbar pattern. *@
+
+<div class="blaze-progress @(IsIndeterminate ? "is-indeterminate" : null) @Class"
+     role="progressbar"
+     aria-label="@Label"
+     aria-valuemin="0"
+     aria-valuemax="@Format(Max)"
+     aria-valuenow="@(IsIndeterminate ? null : Format(ClampedValue))"
+     @attributes="AdditionalAttributes">
+    <div class="blaze-progress__bar" style="@BarStyle"></div>
+</div>
+
+@code {
+    /// <summary>The current value, from 0 to <see cref="Max"/>. <see langword="null"/> renders the indeterminate state.</summary>
+    [Parameter] public double? Value { get; set; }
+
+    /// <summary>The maximum value. Defaults to 100.</summary>
+    [Parameter] public double Max { get; set; } = 100;
+
+    /// <summary>Accessible label announced by screen readers (rendered as <c>aria-label</c>).</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Forces the indeterminate animation even when a <see cref="Value"/> is supplied.</summary>
+    [Parameter] public bool Indeterminate { get; set; }
+
+    /// <summary>Extra CSS classes appended to the progress bar.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>aria-labelledby</c>, <c>data-*</c>) are splatted onto the element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool IsIndeterminate => Indeterminate || Value is null;
+
+    private double ClampedValue => Math.Clamp(Value ?? 0, 0, Math.Max(Max, 0));
+
+    private double Percent => Max > 0 ? ClampedValue / Max * 100 : 0;
+
+    private string? BarStyle => IsIndeterminate ? null : FormattableString.Invariant($"width: {Percent:0.###}%");
+
+    private static string Format(double value)
+        => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+}

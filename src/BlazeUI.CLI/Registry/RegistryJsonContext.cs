@@ -9,4 +9,5 @@ namespace BlazeUI.Cli.Registry;
     ReadCommentHandling = JsonCommentHandling.Skip,
     AllowTrailingCommas = true)]
 [JsonSerializable(typeof(ComponentRegistry))]
+[JsonSerializable(typeof(Dictionary<string, string>))] // the install manifest
 internal sealed partial class RegistryJsonContext : JsonSerializerContext;

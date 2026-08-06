@@ -1,0 +1,441 @@
+@namespace BlazeUI.Forms
+
+@* Multi-step form. Declare <BlazeStep> children; the wizard renders an ordered
+   step indicator, the active step's content and Back/Next/Finish navigation
+   (reusing the BlazeUI Button). Two-way bind the active step with
+   @bind-ActiveIndex. In a Linear wizard the user cannot jump ahead past an
+   invalid step; backward navigation never validates or blocks. *@
+
+<div class="blaze-wizard @Class">
+    <ol class="blaze-wizard__steps" @onkeydown="OnIndicatorKeyDownAsync">
+        @for (var i = 0; i < _steps.Count; i++)
+        {
+            var index = i;
+            var step = _steps[index];
+            var state = StateOf(index);
+            var current = index == Active;
+            <li class="blaze-wizard__step" @key="step"
+                aria-current="@(current ? "step" : null)"
+                data-state="@StateToken(state)">
+                <button type="button"
+                        class="blaze-wizard__indicator @(current ? "is-current" : null)"
+                        data-state="@StateToken(state)"
+                        disabled="@(!IsClickable(index))"
+                        tabindex="@(index == _focusIndex ? 0 : -1)"
+                        @ref="step.IndicatorRef"
+                        @onclick="() => GoToAsync(index)">
+                    <span class="blaze-wizard__marker" aria-hidden="true">
+                        @if (state == WizardStepState.Complete)
+                        {
+                            <span>✓</span>
+                        }
+                        else if (state == WizardStepState.Error)
+                        {
+                            <span>!</span>
+                        }
+                        else
+                        {
+                            <span>@(index + 1)</span>
+                        }
+                    </span>
+                    <span class="blaze-wizard__titles">
+                        <span class="blaze-wizard__title">@step.Title</span>
+                        @if (step.Optional)
+                        {
+                            <span class="blaze-wizard__optional">@OptionalText</span>
+                        }
+                    </span>
+                    @* Announce the state to assistive tech. *@
+                    <span class="blaze-visually-hidden">@StateLabel(state)</span>
+                </button>
+            </li>
+        }
+    </ol>
+
+    <div class="blaze-wizard__content">
+        @ActiveStep?.ChildContent
+    </div>
+
+    <div class="blaze-wizard__nav">
+        <Button Variant="ButtonVariant.Secondary"
+                Disabled="@(!CanGoBack)"
+                aria-label="@BackText"
+                OnClick="BackAsync">
+            @BackText
+        </Button>
+        @if (IsLast)
+        {
+            <Button Variant="ButtonVariant.Primary"
+                    aria-label="@FinishText"
+                    OnClick="FinishAsync">
+                @FinishText
+            </Button>
+        }
+        else
+        {
+            <Button Variant="ButtonVariant.Primary"
+                    aria-label="@NextText"
+                    OnClick="NextAsync">
+                @NextText
+            </Button>
+        }
+    </div>
+</div>
+
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    /// <summary>The <see cref="BlazeStep"/> definitions.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The active (0-based) step index. Use with <c>@bind-ActiveIndex</c>.</summary>
+    [Parameter] public int ActiveIndex { get; set; }
+
+    /// <summary>Raised when the active step changes (enables <c>@bind-ActiveIndex</c>).</summary>
+    [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
+
+    /// <summary>
+    /// When <see langword="true"/> (the default) the user cannot advance past an
+    /// invalid step, and the indicator only lets them jump back to steps already
+    /// visited. When <see langword="false"/> any enabled step can be selected.
+    /// </summary>
+    [Parameter] public bool Linear { get; set; } = true;
+
+    /// <summary>Raised when the last step is finished (Finish button).</summary>
+    [Parameter] public EventCallback OnCompleted { get; set; }
+
+    /// <summary>
+    /// Awaited, cancellable navigation guard raised for every step change (both
+    /// directions). Set <see cref="WizardStepChangingArgs.Cancel"/> to veto it.
+    /// </summary>
+    [Parameter] public EventCallback<WizardStepChangingArgs> OnStepChanging { get; set; }
+
+    /// <summary>Label of the Back button (also its accessible name).</summary>
+    [Parameter] public string BackText { get; set; } = "Back";
+
+    /// <summary>Label of the Next button (also its accessible name).</summary>
+    [Parameter] public string NextText { get; set; } = "Next";
+
+    /// <summary>Label of the Finish button (also its accessible name).</summary>
+    [Parameter] public string FinishText { get; set; } = "Finish";
+
+    /// <summary>Annotation shown next to an optional step's title.</summary>
+    [Parameter] public string OptionalText { get; set; } = "Optional";
+
+    /// <summary>Extra CSS classes appended to the wizard root.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private readonly List<BlazeStep> _steps = [];
+
+    // Steps the user has genuinely completed (validated and navigated forward
+    // past, or finished). Tracked by instance so it survives step (un)registration
+    // and index shifts. A step being merely earlier than the active one does NOT
+    // make it complete - a non-linear jump ahead leaves skipped steps upcoming.
+    private readonly HashSet<BlazeStep> _completed = [];
+
+    private int _focusIndex;
+    private bool _focusRequested;
+
+    // The wizard works both controlled (@bind-ActiveIndex) and uncontrolled.
+    // _index is the live position; it is synced from the ActiveIndex parameter
+    // only when the parameter actually changes, so internal navigation is not
+    // clobbered when the consumer does not bind the value back.
+    private int _index;
+    private int _lastParamIndex = int.MinValue;
+
+    /// <summary>The registered steps, in declaration order.</summary>
+    public IReadOnlyList<BlazeStep> Steps => _steps;
+
+    // The live index can momentarily point outside the registered range while
+    // steps are (un)registering, so it is always clamped for display.
+    private int Active => _steps.Count == 0 ? 0 : Math.Clamp(_index, 0, _steps.Count - 1);
+
+    private BlazeStep? ActiveStep => _steps.Count == 0 ? null : _steps[Active];
+
+    internal void AddStep(BlazeStep step)
+    {
+        if (!_steps.Contains(step))
+        {
+            _steps.Add(step);
+            StateHasChanged();
+        }
+    }
+
+    internal void RemoveStep(BlazeStep step)
+    {
+        if (_steps.Remove(step))
+        {
+            _completed.Remove(step);
+            StateHasChanged();
+        }
+    }
+
+    private WizardStepState StateOf(int index)
+    {
+        var step = _steps[index];
+        if (step.Disabled)
+        {
+            return WizardStepState.Disabled;
+        }
+
+        if (index == Active)
+        {
+            return step.HasError ? WizardStepState.Error : WizardStepState.Current;
+        }
+
+        if (step.HasError)
+        {
+            return WizardStepState.Error;
+        }
+
+        // Only genuinely completed steps show Complete; an earlier-but-never
+        // visited step (a non-linear jump ahead skips it) stays Upcoming.
+        return _completed.Contains(step) ? WizardStepState.Complete : WizardStepState.Upcoming;
+    }
+
+    private static string StateToken(WizardStepState state) => state switch
+    {
+        WizardStepState.Current => "current",
+        WizardStepState.Complete => "complete",
+        WizardStepState.Error => "error",
+        WizardStepState.Disabled => "disabled",
+        _ => "upcoming",
+    };
+
+    private string StateLabel(WizardStepState state) => state switch
+    {
+        WizardStepState.Current => CurrentStateLabel,
+        WizardStepState.Complete => CompleteStateLabel,
+        WizardStepState.Error => ErrorStateLabel,
+        WizardStepState.Disabled => DisabledStateLabel,
+        _ => UpcomingStateLabel,
+    };
+
+    /// <summary>Accessible state text for the active step.</summary>
+    [Parameter] public string CurrentStateLabel { get; set; } = "Current step";
+
+    /// <summary>Accessible state text for a completed step.</summary>
+    [Parameter] public string CompleteStateLabel { get; set; } = "Completed";
+
+    /// <summary>Accessible state text for an errored step.</summary>
+    [Parameter] public string ErrorStateLabel { get; set; } = "Has errors";
+
+    /// <summary>Accessible state text for a not-yet-reached step.</summary>
+    [Parameter] public string UpcomingStateLabel { get; set; } = "Not completed";
+
+    /// <summary>Accessible state text for a disabled step.</summary>
+    [Parameter] public string DisabledStateLabel { get; set; } = "Disabled";
+
+    private bool IsClickable(int index)
+    {
+        if (index >= _steps.Count || _steps[index].Disabled)
+        {
+            return false;
+        }
+
+        // Linear wizards only allow revisiting the current or earlier steps.
+        return !Linear || index <= Active;
+    }
+
+    private bool CanGoBack => PreviousEnabled(Active) >= 0;
+
+    private bool IsLast => NextEnabled(Active) < 0;
+
+    private Task BackAsync()
+    {
+        var previous = PreviousEnabled(Active);
+        return previous < 0 ? Task.CompletedTask : GoToAsync(previous);
+    }
+
+    private Task NextAsync()
+    {
+        var next = NextEnabled(Active);
+        return next < 0 ? Task.CompletedTask : GoToAsync(next);
+    }
+
+    private async Task FinishAsync()
+    {
+        // The final step is still validated in a Linear wizard.
+        if (Linear && !await ValidateStepAsync(Active))
+        {
+            StateHasChanged();
+            return;
+        }
+
+        // The last step is completed once the wizard finishes.
+        if (_steps.Count > 0)
+        {
+            _completed.Add(_steps[Active]);
+        }
+
+        await OnCompleted.InvokeAsync();
+    }
+
+    private async Task GoToAsync(int target)
+    {
+        var from = Active;
+        if (target == from || target < 0 || target >= _steps.Count || _steps[target].Disabled)
+        {
+            return;
+        }
+
+        var forward = target > from;
+
+        // Forward moves in a Linear wizard must pass the current step's validation.
+        if (forward && Linear && !await ValidateStepAsync(from))
+        {
+            StateHasChanged();
+            return;
+        }
+
+        // Awaited, cancellable guard for both directions.
+        if (OnStepChanging.HasDelegate)
+        {
+            var args = new WizardStepChangingArgs(from, target);
+            await OnStepChanging.InvokeAsync(args);
+            if (args.Cancel)
+            {
+                return;
+            }
+        }
+
+        if (forward)
+        {
+            // The step we validated and moved past is now genuinely completed.
+            _steps[from].HasError = false;
+            _completed.Add(_steps[from]);
+        }
+
+        // Follow the active step with the roving-focus anchor, but do not steal
+        // focus onto the indicator when navigating via the Back/Next buttons.
+        _index = target;
+        _focusIndex = target;
+        await ActiveIndexChanged.InvokeAsync(target);
+        StateHasChanged();
+    }
+
+    private async Task<bool> ValidateStepAsync(int index)
+    {
+        var step = _steps[index];
+        if (step.ValidateAsync is null)
+        {
+            step.HasError = false;
+            return true;
+        }
+
+        var ok = await step.ValidateAsync();
+        step.HasError = !ok;
+        return ok;
+    }
+
+    private int NextEnabled(int from)
+    {
+        for (var i = from + 1; i < _steps.Count; i++)
+        {
+            if (!_steps[i].Disabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private int PreviousEnabled(int from)
+    {
+        for (var i = from - 1; i >= 0; i--)
+        {
+            if (!_steps[i].Disabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    // Roving-tabindex arrow navigation across the indicator, active only when
+    // steps are clickable (non-linear or revisiting). Moves focus without
+    // committing the step; activation is via click/Enter/Space on the button.
+    private Task OnIndicatorKeyDownAsync(KeyboardEventArgs args)
+    {
+        var next = args.Key switch
+        {
+            "ArrowRight" or "ArrowDown" => NextClickable(_focusIndex, +1),
+            "ArrowLeft" or "ArrowUp" => NextClickable(_focusIndex, -1),
+            "Home" => NextClickable(-1, +1),
+            "End" => NextClickable(_steps.Count, -1),
+            _ => -1,
+        };
+
+        if (next >= 0 && next != _focusIndex)
+        {
+            _focusIndex = next;
+            _focusRequested = true;
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private int NextClickable(int from, int direction)
+    {
+        if (_steps.Count == 0)
+        {
+            return -1;
+        }
+
+        var i = from;
+        for (var step = 0; step < _steps.Count; step++)
+        {
+            i += direction;
+            if (i < 0 || i >= _steps.Count)
+            {
+                return -1;
+            }
+
+            if (IsClickable(i))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Sync from the parameter only when the consumer actually changed it,
+        // so uncontrolled navigation is preserved (see _index).
+        if (ActiveIndex != _lastParamIndex)
+        {
+            _lastParamIndex = ActiveIndex;
+            _index = ActiveIndex;
+        }
+
+        // Keep the roving-focus anchor on the active step unless the user has
+        // moved focus with the arrow keys this cycle.
+        if (!_focusRequested)
+        {
+            _focusIndex = Active;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusRequested)
+        {
+            _focusRequested = false;
+            if (_focusIndex >= 0 && _focusIndex < _steps.Count)
+            {
+                var reference = _steps[_focusIndex].IndicatorRef;
+                if (!string.IsNullOrEmpty(reference.Id) && IsClickable(_focusIndex))
+                {
+                    await reference.FocusAsync();
+                }
+            }
+        }
+    }
+}

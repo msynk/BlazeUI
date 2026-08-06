@@ -1,0 +1,60 @@
+.blaze-progress {
+    box-sizing: border-box;
+    width: 100%;
+    height: 0.5rem;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: 999px;
+    background: var(--blaze-color-surface);
+    overflow: hidden;
+}
+
+.blaze-progress__bar {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--blaze-color-accent);
+    transition: width 0.2s ease;
+}
+
+/* Indeterminate: a 40%-wide segment sweeps across the track. */
+.blaze-progress.is-indeterminate .blaze-progress__bar {
+    width: 40%;
+    animation: blaze-progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes blaze-progress-slide {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(250%);
+    }
+}
+
+/* In RTL the sweep runs the other way (translateX is physical, not logical). */
+.blaze-progress.is-indeterminate:dir(rtl) .blaze-progress__bar {
+    animation-name: blaze-progress-slide-rtl;
+}
+
+@keyframes blaze-progress-slide-rtl {
+    from {
+        transform: translateX(100%);
+    }
+
+    to {
+        transform: translateX(-250%);
+    }
+}
+
+/* Respect users who prefer reduced motion: show a static dimmed bar instead. */
+@media (prefers-reduced-motion: reduce) {
+    .blaze-progress__bar {
+        transition: none;
+    }
+
+    .blaze-progress.is-indeterminate .blaze-progress__bar {
+        width: 100%;
+        opacity: 0.5;
+        animation: none;
+    }
+}

@@ -1,0 +1,249 @@
+@namespace BlazeUI.Components
+@using BlazeUI.Core.Aria
+@using BlazeUI.Core.Positioning
+@implements IAsyncDisposable
+@inject IAnchoredPositioner Positioner
+@inject ITriggerAriaManager TriggerAria
+
+@* APG tooltip pattern. Wraps its trigger in an inline-block span; opens on
+   pointer hover (after OpenDelayMs) and immediately on keyboard focus; closes
+   on pointer leave, focus out, or Escape. While open a JS helper stamps
+   aria-describedby (pointing at the bubble) on the first focusable element
+   inside the wrapper - screen readers only announce the description from the
+   focused trigger itself, not from a non-focusable ancestor. The bubble stays
+   open while hovered (WCAG 1.4.13 hoverable) and is positioned next to the
+   trigger by the Core anchored positioner.
+   stopPropagation while open: the Escape that dismisses the tooltip must not
+   bubble on and also close an ancestor Dialog. *@
+
+<span class="blaze-tooltip @Class"
+      @ref="_wrapper"
+      @onpointerenter="OnPointerEnterAsync"
+      @onpointerleave="OnPointerLeaveAsync"
+      @onfocusin="OnFocusIn"
+      @onfocusout="OnFocusOut"
+      @onkeydown="OnKeyDown"
+      @onkeydown:stopPropagation="_open">
+    @ChildContent
+    @if (_open)
+    {
+        <div class="blaze-tooltip__bubble"
+             role="tooltip"
+             id="@_tooltipId"
+             @ref="_bubble"
+             @onpointerenter="OnBubblePointerEnter"
+             @onpointerleave="OnPointerLeaveAsync">
+            @Text
+        </div>
+    }
+</span>
+
+@code {
+    /// <summary>
+    /// The tooltip text. Tooltips are plain, non-interactive descriptions -
+    /// never put links, buttons or other interactive content in a tooltip;
+    /// use <see cref="Popover"/> for that.
+    /// </summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    /// <summary>The preferred side of the trigger the tooltip appears on. Defaults to <see cref="FloatingSide.Top"/>.</summary>
+    [Parameter] public FloatingSide Side { get; set; } = FloatingSide.Top;
+
+    /// <summary>Delay in milliseconds before the tooltip opens on hover. Keyboard focus opens it immediately. Defaults to 500.</summary>
+    [Parameter] public int OpenDelayMs { get; set; } = 500;
+
+    /// <summary>Extra CSS classes appended to the trigger wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The trigger content the tooltip describes.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Grace period before a pointer-leave close, so the pointer can travel
+    // from the trigger into the bubble (WCAG 1.4.13 hoverable).
+    private const int CloseDelayMs = 100;
+    private const double AnchorOffset = 8;
+
+    private static long _instanceCounter;
+    private readonly string _tooltipId = $"blaze-tooltip-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private ElementReference _wrapper;
+    private ElementReference _bubble;
+    private bool _open;
+    private long _positionHandle;
+    private bool _disposed;
+    private bool _describedByApplied;
+    private CancellationTokenSource? _openCts;
+    private CancellationTokenSource? _closeCts;
+
+    // Interop-setup bookkeeping: _openGeneration increments every time the
+    // bubble closes, invalidating any positioner start still in flight for the
+    // old bubble DOM; _setupGeneration marks the generation a setup has
+    // already started for, so each open runs exactly one setup.
+    private int _openGeneration;
+    private int _setupGeneration = -1;
+
+    private async Task OnPointerEnterAsync()
+    {
+        CancelPending(ref _closeCts);
+        if (_open)
+        {
+            return;
+        }
+
+        CancelPending(ref _openCts);
+        var cts = _openCts = new CancellationTokenSource();
+        try
+        {
+            if (OpenDelayMs > 0)
+            {
+                await Task.Delay(OpenDelayMs, cts.Token);
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (!cts.IsCancellationRequested)
+        {
+            OpenNow();
+        }
+    }
+
+    private async Task OnPointerLeaveAsync()
+    {
+        CancelPending(ref _openCts);
+        if (!_open)
+        {
+            return;
+        }
+
+        CancelPending(ref _closeCts);
+        var cts = _closeCts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(CloseDelayMs, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        if (!cts.IsCancellationRequested)
+        {
+            CloseNow();
+        }
+    }
+
+    // Re-entering the bubble cancels a pending pointer-leave close.
+    private void OnBubblePointerEnter() => CancelPending(ref _closeCts);
+
+    private void OnFocusIn()
+    {
+        CancelPending(ref _closeCts);
+        OpenNow();
+    }
+
+    private void OnFocusOut()
+    {
+        CancelPending(ref _openCts);
+        CloseNow();
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CancelPending(ref _openCts);
+            CloseNow();
+        }
+    }
+
+    private void OpenNow()
+    {
+        if (!_open)
+        {
+            _open = true;
+            StateHasChanged();
+        }
+    }
+
+    private void CloseNow()
+    {
+        if (_open)
+        {
+            _open = false;
+            StateHasChanged();
+        }
+    }
+
+    private static void CancelPending(ref CancellationTokenSource? cts)
+    {
+        if (cts is not null)
+        {
+            cts.Cancel();
+            cts.Dispose();
+            cts = null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _positionHandle == 0 && _setupGeneration != _openGeneration)
+        {
+            var generation = _setupGeneration = _openGeneration;
+            var handle = await Positioner.StartAsync(_wrapper, _bubble, Side.ToToken(), "center", AnchorOffset);
+
+            // The tooltip may have closed (and even reopened against fresh
+            // bubble DOM) or the component disposed while the interop call was
+            // in flight; stopping immediately avoids leaking scroll listeners
+            // bound to a detached bubble. A reopen bumped _openGeneration and
+            // runs its own setup.
+            if (!_disposed && _open && generation == _openGeneration)
+            {
+                _positionHandle = handle;
+            }
+            else
+            {
+                await Positioner.StopAsync(handle);
+            }
+        }
+        else if (!_open)
+        {
+            // Every observed close invalidates any setup still in flight: the
+            // bubble DOM it targeted is gone.
+            _openGeneration++;
+            if (_positionHandle != 0)
+            {
+                var handle = _positionHandle;
+                _positionHandle = 0;
+                await Positioner.StopAsync(handle);
+            }
+        }
+
+        // aria-describedby lives on the real focusable trigger inside the
+        // wrapper (screen readers announce descriptions from the focused
+        // element); stamp it while open, clear it on close.
+        if (!_disposed && _describedByApplied != _open)
+        {
+            _describedByApplied = _open;
+            await TriggerAria.SetTriggerDescribedByAsync(_wrapper, _open ? _tooltipId : null);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // Marks any in-flight positioner start stale so it stops (instead of
+        // stores) the handle it obtains after this point.
+        _disposed = true;
+        CancelPending(ref _openCts);
+        CancelPending(ref _closeCts);
+
+        if (_positionHandle != 0)
+        {
+            var handle = _positionHandle;
+            _positionHandle = 0;
+            await Positioner.StopAsync(handle);
+        }
+    }
+}

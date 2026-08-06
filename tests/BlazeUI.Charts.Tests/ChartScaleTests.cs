@@ -49,4 +49,54 @@ public sealed class ChartScaleTests
     [Fact]
     public void Ticks_DegenerateRange_ReturnsSingle()
         => Assert.Equal(new double[] { 7 }, ChartScale.Ticks(7, 7, 4));
+
+    [Fact]
+    public void Extent_SpansMinAndMaxAcrossAllSeries()
+    {
+        var series = new List<ChartSeries>
+        {
+            new("A", new double[] { 3, 8, 5 }),
+            new("B", new double[] { -2, 12, 4 }),
+        };
+
+        var (min, max) = ChartData.Extent(series);
+
+        Assert.Equal(-2, min);
+        Assert.Equal(12, max);
+    }
+
+    [Fact]
+    public void Extent_NoData_ReturnsZeroZero()
+        => Assert.Equal((0d, 0d), ChartData.Extent([]));
+
+    [Fact]
+    public void StackedTotals_SumsPerCategoryAcrossSeries()
+    {
+        var series = new List<ChartSeries>
+        {
+            new("A", new double[] { 1, 2, 3 }),
+            new("B", new double[] { 10, 20 }),
+        };
+
+        Assert.Equal(new double[] { 11, 22, 3 }, ChartData.StackedTotals(series));
+    }
+
+    [Fact]
+    public void Resolve_SingleValues_BecomesOneUnnamedSeries()
+    {
+        var resolved = ChartData.Resolve(new double[] { 1, 2, 3 }, null);
+
+        Assert.Single(resolved);
+        Assert.Equal(string.Empty, resolved[0].Name);
+        Assert.Equal(new double[] { 1, 2, 3 }, resolved[0].Values);
+    }
+
+    [Fact]
+    public void Resolve_BothValuesAndSeries_Throws()
+    {
+        var series = new List<ChartSeries> { new("A", new double[] { 1 }) };
+
+        Assert.Throws<InvalidOperationException>(
+            () => ChartData.Resolve(new double[] { 1, 2 }, series));
+    }
 }

@@ -1,0 +1,320 @@
+@namespace BlazeUI.Components
+@using BlazeUI.Core.Dismiss
+@using BlazeUI.Core.Positioning
+@implements IAsyncDisposable
+@implements IOutsideClickListener
+@inject IAnchoredPositioner Positioner
+@inject IOutsideClickDetector OutsideClicks
+
+@* APG menu-button pattern. A real <button> trigger opens a role="menu" popup
+   of <MenuItem> commands anchored by the Core positioner. Keyboard: ArrowDown/
+   ArrowUp (wrapping), Home/End move focus between items; Escape closes and
+   refocuses the trigger; Tab closes and lets focus move on. ArrowDown/ArrowUp
+   on the closed trigger open the menu focusing the first/last item; click,
+   Enter or Space open it focusing the first item. Activating an item runs its
+   OnClick, closes the menu and refocuses the trigger. Dismissed by clicking
+   outside. Declare <MenuItem> and <MenuSeparator> children. *@
+
+<span class="blaze-menu @Class">
+    <button type="button"
+            class="blaze-menu__trigger"
+            id="@TriggerId"
+            aria-haspopup="menu"
+            aria-expanded="@(Open ? "true" : "false")"
+            aria-controls="@MenuId"
+            @ref="_trigger"
+            @onclick="OnTriggerClickAsync"
+            @onkeydown="OnTriggerKeyDownAsync">
+        @if (TriggerContent is not null)
+        {
+            @TriggerContent
+        }
+        else
+        {
+            @TriggerText
+        }
+    </button>
+    @if (Open)
+    {
+        @* stopPropagation: keydowns inside the popup are menu-local. Without it
+           the Escape that closes the menu would bubble on and also close an
+           ancestor Dialog. Tab still moves focus (stopping propagation does
+           not preventDefault) - the Tab handler below closes the menu first. *@
+        <div class="blaze-menu__popup"
+             role="menu"
+             id="@MenuId"
+             aria-labelledby="@TriggerId"
+             @ref="_menu"
+             @onkeydown="OnMenuKeyDownAsync"
+             @onkeydown:stopPropagation="true">
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+        </div>
+    }
+</span>
+
+@code {
+    /// <summary>Whether the menu is open. Use with <c>@bind-Open</c>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Raised when the menu requests to open/close (enables <c>@bind-Open</c>).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The trigger button label. Ignored when <see cref="TriggerContent"/> is set.</summary>
+    [Parameter] public string? TriggerText { get; set; }
+
+    /// <summary>Custom trigger button content; takes precedence over <see cref="TriggerText"/>.</summary>
+    [Parameter] public RenderFragment? TriggerContent { get; set; }
+
+    /// <summary>The preferred side of the trigger the menu appears on. Defaults to <see cref="FloatingSide.Bottom"/>.</summary>
+    [Parameter] public FloatingSide Side { get; set; } = FloatingSide.Bottom;
+
+    /// <summary>How the menu aligns along the trigger edge. Defaults to <see cref="FloatingAlign.Start"/>.</summary>
+    [Parameter] public FloatingAlign Align { get; set; } = FloatingAlign.Start;
+
+    /// <summary>Extra CSS classes appended to the menu wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The <see cref="MenuItem"/> and <see cref="MenuSeparator"/> children.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private const double AnchorOffset = 4;
+    private const int FocusLast = -1;
+
+    private static long _instanceCounter;
+    private readonly string _baseId = $"blaze-menu-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private string TriggerId => _baseId + "-trigger";
+
+    private string MenuId => _baseId + "-menu";
+
+    // Items register in render order via the cascaded parent (Tabs pattern);
+    // each MenuItem owns its button ElementReference so refs survive updates.
+    private readonly List<MenuItem> _items = [];
+
+    private ElementReference _trigger;
+    private ElementReference _menu;
+    private long _positionHandle;
+    private long _outsideHandle;
+    private bool _refocusTrigger;
+    private int? _pendingFocus;
+    private int _activeIndex;
+    private bool _disposed;
+
+    // Interop-setup bookkeeping: _openGeneration increments every time the
+    // popup closes, invalidating any setup still in flight for the old popup
+    // DOM; _setupGeneration marks the generation a setup has already started
+    // for, so each open runs exactly one setup.
+    private int _openGeneration;
+    private int _setupGeneration = -1;
+
+    // Called by every MenuItem on each of its parameter passes. The parent
+    // assigns parameters to children in markup order on every render, so
+    // moving the item to the end of the list keeps _items in visual order
+    // even when items are removed and re-added while the menu is open.
+    internal void RegisterItemRender(MenuItem item)
+    {
+        _items.Remove(item);
+        _items.Add(item);
+    }
+
+    internal void RemoveItem(MenuItem item)
+    {
+        var index = _items.IndexOf(item);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _items.RemoveAt(index);
+
+        // Keep the roving focus anchored: removing an item at or before the
+        // active one would otherwise make _activeIndex point one item too far.
+        if (index <= _activeIndex)
+        {
+            _activeIndex = Math.Max(0, _activeIndex - 1);
+        }
+    }
+
+    // Item activation (click / Enter / Space on the item button): the item has
+    // already run its OnClick; close and hand focus back to the trigger.
+    internal Task NotifyItemActivatedAsync() => CloseAsync(refocusTrigger: true);
+
+    private Task OnTriggerClickAsync()
+        => Open ? CloseAsync(refocusTrigger: false) : OpenAsync(focusIndex: 0);
+
+    private async Task OnTriggerKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (!Open)
+        {
+            if (args.Key == "ArrowDown")
+            {
+                await OpenAsync(focusIndex: 0);
+            }
+            else if (args.Key == "ArrowUp")
+            {
+                await OpenAsync(focusIndex: FocusLast);
+            }
+        }
+        else if (args.Key == "Escape")
+        {
+            await CloseAsync(refocusTrigger: true);
+        }
+    }
+
+    // Known limitation (consciously deferred, same as Accordion): the browser
+    // default for ArrowUp/ArrowDown/Home/End (page scroll) is not suppressed.
+    // Blazor cannot preventDefault conditionally per key without JS, and an
+    // unconditional @onkeydown:preventDefault would also swallow Tab/Enter/
+    // Space. FocusAsync scrolls the newly focused item into view natively
+    // (helped by the scroll-margin on .blaze-menu-item), which keeps the
+    // visual jump acceptable until a shared JS keyboard-manager primitive
+    // exists in BlazeUI.Core.
+    private async Task OnMenuKeyDownAsync(KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                await FocusItemAsync(_activeIndex + 1);
+                break;
+            case "ArrowUp":
+                await FocusItemAsync(_activeIndex - 1);
+                break;
+            case "Home":
+                await FocusItemAsync(0);
+                break;
+            case "End":
+                await FocusItemAsync(_items.Count - 1);
+                break;
+            case "Escape":
+                await CloseAsync(refocusTrigger: true);
+                break;
+            case "Tab":
+                // Close but do not preventDefault: focus moves on naturally.
+                await CloseAsync(refocusTrigger: false);
+                break;
+        }
+    }
+
+    private async Task FocusItemAsync(int index)
+    {
+        if (_items.Count == 0)
+        {
+            return;
+        }
+
+        // Wrap around both ends.
+        index = ((index % _items.Count) + _items.Count) % _items.Count;
+        _activeIndex = index;
+        await _items[index].ButtonRef.FocusAsync();
+    }
+
+    private Task OpenAsync(int focusIndex)
+    {
+        _pendingFocus = focusIndex;
+        _activeIndex = 0;
+        return SetOpenAsync(true);
+    }
+
+    private Task CloseAsync(bool refocusTrigger)
+    {
+        _refocusTrigger = refocusTrigger;
+        return SetOpenAsync(false);
+    }
+
+    private async Task SetOpenAsync(bool value)
+    {
+        if (Open == value)
+        {
+            return;
+        }
+
+        if (OpenChanged.HasDelegate)
+        {
+            await OpenChanged.InvokeAsync(value);
+            return;
+        }
+
+        // Uncontrolled fallback: manage our own visibility.
+        Open = value;
+        StateHasChanged();
+    }
+
+    // Outside pointerdown (via IOutsideClickDetector): close without moving
+    // focus - the user is already interacting elsewhere.
+    Task IOutsideClickListener.OnOutsidePointerDownAsync()
+        => InvokeAsync(() => CloseAsync(refocusTrigger: false));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && _positionHandle == 0 && _outsideHandle == 0 && _setupGeneration != _openGeneration)
+        {
+            var generation = _setupGeneration = _openGeneration;
+            var position = await Positioner.StartAsync(_trigger, _menu, Side.ToToken(), Align.ToToken(), AnchorOffset);
+            var outside = await OutsideClicks.WatchAsync(this, _trigger, _menu);
+
+            // The menu may have closed (and even reopened against fresh popup
+            // DOM) or the component disposed while interop was in flight;
+            // storing the handles then would leak watchers bound to detached
+            // elements. A reopen bumped _openGeneration and runs its own setup.
+            if (!_disposed && Open && generation == _openGeneration)
+            {
+                _positionHandle = position;
+                _outsideHandle = outside;
+            }
+            else
+            {
+                await Positioner.StopAsync(position);
+                await OutsideClicks.StopAsync(outside);
+            }
+        }
+        else if (!Open)
+        {
+            // Every observed close invalidates any setup still in flight: the
+            // popup DOM it targeted is gone.
+            _openGeneration++;
+            if (_positionHandle != 0 || _outsideHandle != 0)
+            {
+                await TeardownAsync();
+            }
+        }
+
+        if (Open && _pendingFocus is { } pending)
+        {
+            _pendingFocus = null;
+            await FocusItemAsync(pending == FocusLast ? _items.Count - 1 : pending);
+        }
+
+        if (!Open && _refocusTrigger)
+        {
+            _refocusTrigger = false;
+            await _trigger.FocusAsync();
+        }
+    }
+
+    private async ValueTask TeardownAsync()
+    {
+        if (_positionHandle != 0)
+        {
+            var handle = _positionHandle;
+            _positionHandle = 0;
+            await Positioner.StopAsync(handle);
+        }
+
+        if (_outsideHandle != 0)
+        {
+            var handle = _outsideHandle;
+            _outsideHandle = 0;
+            await OutsideClicks.StopAsync(handle);
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        // Marks any in-flight setup stale so it stops (instead of stores) the
+        // interop handles it obtains after this point.
+        _disposed = true;
+        return TeardownAsync();
+    }
+}

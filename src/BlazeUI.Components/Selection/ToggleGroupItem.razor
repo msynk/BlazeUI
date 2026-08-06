@@ -1,0 +1,65 @@
+@namespace BlazeUI.Components
+@typeparam TValue
+@implements IDisposable
+
+@* One item in a ToggleGroup. Renders a native <button>: a radio in single-select
+   groups (aria-checked, roving tabindex) or an aria-pressed toggle in multi-select
+   groups. Must be used inside a <ToggleGroup>. *@
+
+<button type="button"
+        class="blaze-toggle-group__item @(Selected ? "is-selected" : null) @Class"
+        role="@(Group.Multiple ? null : "radio")"
+        aria-checked="@(Group.Multiple ? null : Bool(Selected))"
+        aria-pressed="@(Group.Multiple ? Bool(Selected) : null)"
+        tabindex="@(Group.IsTabStop(this) ? 0 : -1)"
+        disabled="@IsDisabled"
+        @ref="ButtonRef"
+        @onclick="OnClickAsync"
+        @attributes="AdditionalAttributes">
+    @ChildContent
+</button>
+
+@code {
+    [CascadingParameter] internal ToggleGroup<TValue> Group { get; set; } = default!;
+
+    /// <summary>The value this item represents within the group.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Disables this item (the group's <c>Disabled</c> also applies).</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Extra CSS classes appended to the item.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The item content (text or icon).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>aria-label</c>, <c>title</c>, <c>data-*</c>) are splatted onto the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Captured by this item's own @ref so the group can move roving focus to it
+    // (mirrors the Tab/AccordionItem pattern) without an index-based ref array.
+    internal ElementReference ButtonRef { get; set; }
+
+    internal bool IsDisabled => Disabled || Group.Disabled;
+
+    private bool Selected => Group.IsSelected(Value);
+
+    private static string Bool(bool value) => value ? "true" : "false";
+
+    protected override void OnInitialized()
+    {
+        if (Group is null)
+        {
+            throw new InvalidOperationException($"{nameof(ToggleGroupItem<TValue>)} must be used inside a {nameof(ToggleGroup<TValue>)}.");
+        }
+
+        Group.Register(this);
+    }
+
+    private Task OnClickAsync() => Group.ToggleAsync(this);
+
+    /// <inheritdoc />
+    public void Dispose() => Group?.Unregister(this);
+}

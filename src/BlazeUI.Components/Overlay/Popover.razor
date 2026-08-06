@@ -1,0 +1,198 @@
+@namespace BlazeUI.Components
+@using BlazeUI.Core.Aria
+@using BlazeUI.Core.Dismiss
+@using BlazeUI.Core.Positioning
+@implements IAsyncDisposable
+@implements IOutsideClickListener
+@inject IAnchoredPositioner Positioner
+@inject IOutsideClickDetector OutsideClicks
+@inject ITriggerAriaManager TriggerAria
+
+@* Non-modal popover anchored to its trigger. The panel is role="dialog"
+   without aria-modal - the rest of the page stays interactive and focus is
+   NOT trapped. Opens on trigger click; dismissed by Escape (focus returns to
+   the trigger) or by clicking outside (focus is left where the user clicked).
+   The trigger content should be a focusable control such as a button; a JS
+   helper stamps aria-haspopup/aria-expanded/aria-controls on the first
+   focusable element inside the trigger so screen readers announce the state
+   from the focused control itself. The trigger wrapper has tabindex="-1" so
+   it can receive programmatic focus for restore without entering the tab
+   order. *@
+
+<span class="blaze-popover @Class" @onkeydown="OnKeyDownAsync">
+    <span class="blaze-popover__trigger"
+          tabindex="-1"
+          @ref="_trigger"
+          @onclick="ToggleAsync">
+        @TriggerContent
+    </span>
+    @if (Open)
+    {
+        @* stopPropagation: keydowns inside the panel are popover-local. Without
+           it the Escape that closes the popover would bubble on and also close
+           an ancestor Dialog. *@
+        <div class="blaze-popover__panel"
+             role="dialog"
+             id="@_panelId"
+             tabindex="-1"
+             @ref="_panel"
+             @onkeydown="OnKeyDownAsync"
+             @onkeydown:stopPropagation="true">
+            @ChildContent
+        </div>
+    }
+</span>
+
+@code {
+    /// <summary>Whether the popover is open. Use with <c>@bind-Open</c>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Raised when the popover requests to open/close (enables <c>@bind-Open</c>).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The preferred side of the trigger the panel appears on. Defaults to <see cref="FloatingSide.Bottom"/>.</summary>
+    [Parameter] public FloatingSide Side { get; set; } = FloatingSide.Bottom;
+
+    /// <summary>How the panel aligns along the trigger edge. Defaults to <see cref="FloatingAlign.Center"/>.</summary>
+    [Parameter] public FloatingAlign Align { get; set; } = FloatingAlign.Center;
+
+    /// <summary>The trigger content; should contain a focusable control such as a button.</summary>
+    [Parameter] public RenderFragment? TriggerContent { get; set; }
+
+    /// <summary>The panel content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra CSS classes appended to the popover wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    private const double AnchorOffset = 8;
+
+    private static long _instanceCounter;
+    private readonly string _panelId = $"blaze-popover-panel-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private ElementReference _trigger;
+    private ElementReference _panel;
+    private long _positionHandle;
+    private long _outsideHandle;
+    private bool _refocusTrigger;
+    private bool _disposed;
+    private bool? _announcedExpanded;
+
+    // Interop-setup bookkeeping: _openGeneration increments every time the
+    // panel closes, invalidating any setup still in flight for the old panel
+    // DOM; _setupGeneration marks the generation a setup has already started
+    // for, so each open runs exactly one setup.
+    private int _openGeneration;
+    private int _setupGeneration = -1;
+
+    private Task ToggleAsync() => SetOpenAsync(!Open);
+
+    private async Task SetOpenAsync(bool value)
+    {
+        if (Open == value)
+        {
+            return;
+        }
+
+        if (OpenChanged.HasDelegate)
+        {
+            await OpenChanged.InvokeAsync(value);
+            return;
+        }
+
+        // Uncontrolled fallback: manage our own visibility.
+        Open = value;
+        StateHasChanged();
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape" && Open)
+        {
+            _refocusTrigger = true;
+            await SetOpenAsync(false);
+        }
+    }
+
+    // Outside pointerdown (via IOutsideClickDetector): close without moving
+    // focus - the user is already interacting elsewhere.
+    Task IOutsideClickListener.OnOutsidePointerDownAsync()
+        => InvokeAsync(() => SetOpenAsync(false));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && _positionHandle == 0 && _outsideHandle == 0 && _setupGeneration != _openGeneration)
+        {
+            var generation = _setupGeneration = _openGeneration;
+            var position = await Positioner.StartAsync(_trigger, _panel, Side.ToToken(), Align.ToToken(), AnchorOffset);
+            var outside = await OutsideClicks.WatchAsync(this, _trigger, _panel);
+
+            // The popover may have closed (and even reopened against fresh
+            // panel DOM) or the component disposed while interop was in
+            // flight; storing the handles then would leak watchers bound to
+            // detached elements. A reopen bumped _openGeneration and runs its
+            // own setup.
+            if (!_disposed && Open && generation == _openGeneration)
+            {
+                _positionHandle = position;
+                _outsideHandle = outside;
+                await _panel.FocusAsync();
+            }
+            else
+            {
+                await Positioner.StopAsync(position);
+                await OutsideClicks.StopAsync(outside);
+            }
+        }
+        else if (!Open)
+        {
+            // Every observed close invalidates any setup still in flight: the
+            // panel DOM it targeted is gone.
+            _openGeneration++;
+            if (_positionHandle != 0 || _outsideHandle != 0)
+            {
+                await TeardownAsync();
+            }
+        }
+
+        // aria-haspopup/aria-expanded/aria-controls live on the real focusable
+        // trigger control (screen readers announce them from the focused
+        // element, and the wrapper span never takes focus).
+        if (!_disposed && _announcedExpanded != Open)
+        {
+            _announcedExpanded = Open;
+            await TriggerAria.SetPopoverTriggerStateAsync(_trigger, Open, Open ? _panelId : null);
+        }
+
+        if (!Open && _refocusTrigger)
+        {
+            _refocusTrigger = false;
+            await _trigger.FocusAsync();
+        }
+    }
+
+    private async ValueTask TeardownAsync()
+    {
+        if (_positionHandle != 0)
+        {
+            var handle = _positionHandle;
+            _positionHandle = 0;
+            await Positioner.StopAsync(handle);
+        }
+
+        if (_outsideHandle != 0)
+        {
+            var handle = _outsideHandle;
+            _outsideHandle = 0;
+            await OutsideClicks.StopAsync(handle);
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        // Marks any in-flight setup stale so it stops (instead of stores) the
+        // interop handles it obtains after this point.
+        _disposed = true;
+        return TeardownAsync();
+    }
+}

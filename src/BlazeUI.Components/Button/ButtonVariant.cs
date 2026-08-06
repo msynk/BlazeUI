@@ -18,5 +18,5 @@ public enum ButtonVariant
     Ghost,
 
     /// <summary>Destructive action, filled with the danger color.</summary>
-    Destructive,
+    Danger,
 }

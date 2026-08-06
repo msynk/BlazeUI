@@ -39,6 +39,48 @@ public sealed class ProjectInspectorTests : IDisposable
     }
 
     [Fact]
+    public void Inspect_DetectsTheVendoredImportsFile()
+    {
+        Write("Components/BlazeUI/Button.razor", "<button></button>");
+
+        Assert.False(ProjectInspector.Inspect(_dir).VendoredHasImports);
+
+        Write("Components/BlazeUI/_Imports.razor", "@using BlazeUI.Core");
+
+        Assert.True(ProjectInspector.Inspect(_dir).VendoredHasImports);
+    }
+
+    [Fact]
+    public void Inspect_DetectsABlazeUICorePackageReference()
+    {
+        Write("MyApp.csproj",
+            "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><ItemGroup><PackageReference Include=\"BlazeUI.Core\" /></ItemGroup></Project>");
+
+        Assert.True(ProjectInspector.Inspect(_dir).ReferencesBlazeUICore);
+    }
+
+    [Fact]
+    public void Inspect_DetectsABlazeUICoreProjectReference()
+    {
+        Write("MyApp.csproj",
+            "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><ItemGroup><ProjectReference Include=\"..\\BlazeUI.Core\\BlazeUI.Core.csproj\" /></ItemGroup></Project>");
+
+        Assert.True(ProjectInspector.Inspect(_dir).ReferencesBlazeUICore);
+    }
+
+    [Fact]
+    public void Inspect_OtherBlazeUIPackages_DoNotCountAsACoreReference()
+    {
+        Write("MyApp.csproj",
+            "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><ItemGroup><PackageReference Include=\"BlazeUI.Components\" /></ItemGroup></Project>");
+
+        var snapshot = ProjectInspector.Inspect(_dir);
+
+        Assert.True(snapshot.ReferencesBlazeUIPackages);
+        Assert.False(snapshot.ReferencesBlazeUICore);
+    }
+
+    [Fact]
     public void Inspect_MissingDirectory_ReturnsEmptySnapshot()
     {
         var snapshot = ProjectInspector.Inspect(Path.Combine(_dir, "does-not-exist"));

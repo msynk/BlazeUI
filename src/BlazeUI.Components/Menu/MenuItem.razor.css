@@ -1,0 +1,43 @@
+.blaze-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.45rem 0.7rem;
+    font: inherit;
+    font-family: var(--blaze-font-sans);
+    text-align: start;
+    color: var(--blaze-color-fg);
+    background: transparent;
+    border: none;
+    border-radius: var(--blaze-radius-sm, 6px);
+    cursor: pointer;
+
+    /* Arrow/Home/End move focus in C# without preventDefault (see the menu's
+       keydown handler); when the browser scrolls the focused item into view,
+       keep a comfortable gap above/below it. */
+    scroll-margin-block: 0.75rem;
+}
+
+.blaze-menu-item:hover:not(.is-disabled),
+.blaze-menu-item:focus {
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-menu-item:focus {
+    outline: none;
+}
+
+.blaze-menu-item:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: -2px;
+}
+
+.blaze-menu-item.is-destructive {
+    color: var(--blaze-color-danger);
+}
+
+.blaze-menu-item.is-disabled {
+    color: var(--blaze-color-muted);
+    cursor: default;
+}

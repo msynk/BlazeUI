@@ -7,7 +7,10 @@ internal sealed class OverlayService : IOverlayService
 {
     private readonly List<OverlayHandle> _overlays = [];
 
-    public IReadOnlyList<OverlayHandle> Overlays => _overlays;
+    // Snapshot: consumers (e.g. OverlayHost) enumerate while overlays may be
+    // added/removed by components rendering in the same batch. Returning the
+    // live list caused "Collection was modified" during enumeration.
+    public IReadOnlyList<OverlayHandle> Overlays => [.. _overlays];
 
     public event Action? Changed;
 

@@ -1,0 +1,71 @@
+.blaze-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    color: var(--blaze-color-fg);
+    user-select: none;
+}
+
+.blaze-radio.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Keep the native input accessible/focusable but visually replaced by the dot. */
+.blaze-radio__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.blaze-radio__control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: 50%;
+    background: var(--blaze-color-bg);
+    transition: border-color 0.15s ease;
+}
+
+.blaze-radio__control::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--blaze-color-accent);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.blaze-radio__input:checked ~ .blaze-radio__control {
+    border-color: var(--blaze-color-accent);
+}
+
+.blaze-radio__input:checked ~ .blaze-radio__control::after {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.blaze-radio__input:focus-visible ~ .blaze-radio__control {
+    outline: 2px solid var(--blaze-focus-ring, #c2410c);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-radio__control,
+    .blaze-radio__control::after {
+        transition: none;
+    }
+}

@@ -1,0 +1,45 @@
+.blaze-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    box-sizing: border-box;
+    min-inline-size: 2.25rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--blaze-color-border);
+    border-radius: var(--blaze-radius-sm, 6px);
+    background: var(--blaze-color-bg);
+    color: var(--blaze-color-fg);
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.blaze-toggle:hover:not(:disabled) {
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-toggle:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-toggle.is-pressed {
+    background: var(--blaze-color-accent);
+    border-color: var(--blaze-color-accent);
+    color: var(--blaze-color-accent-contrast);
+}
+
+.blaze-toggle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-toggle {
+        transition: none;
+    }
+}

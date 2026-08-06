@@ -1,0 +1,58 @@
+@page "/components/collapsible"
+
+<PageTitle>Collapsible · BlazeUI Playground</PageTitle>
+
+<h1>Collapsible</h1>
+<p class="muted">A single disclosure: a trigger button (aria-expanded/aria-controls) over a region that animates open and is inert while collapsed.</p>
+
+<section class="story">
+    <h2>Basic</h2>
+    <div style="max-width: 480px;">
+        <Collapsible Title="What is BlazeUI?" @bind-Open="_open">
+            <p style="margin:0;">BlazeUI is one cohesive, opinionated ecosystem for building Blazor apps: components, blocks, charts, theming and a CLI.</p>
+        </Collapsible>
+        <p class="muted" style="margin-top:.5rem;">open: @_open</p>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Custom trigger</h2>
+    <div style="max-width: 480px;">
+        <Collapsible @bind-Open="_open2">
+            <TriggerContent>
+                <span style="display:flex; align-items:center; gap:.5rem;">
+                    <Icon Name="@IconNames.Settings" Title="Settings" />
+                    Advanced settings
+                </span>
+                <span aria-hidden="true">@(_open2 ? "−" : "+")</span>
+            </TriggerContent>
+            <ChildContent>
+                <div style="display:flex; flex-direction:column; gap:.5rem;">
+                    <Checkbox @bind-Value="_analytics">Share anonymous analytics</Checkbox>
+                    <Checkbox @bind-Value="_beta">Join the beta channel</Checkbox>
+                </div>
+            </ChildContent>
+        </Collapsible>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Disabled</h2>
+    <div style="max-width: 480px;">
+        <Collapsible Title="Unavailable section" Disabled="true">
+            <p style="margin:0;">You should not be able to open this.</p>
+        </Collapsible>
+    </div>
+</section>
+
+@code {
+    private bool _open = true;
+    private bool _open2;
+    private bool _analytics = true;
+    private bool _beta;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Collapsible" />
+</section>

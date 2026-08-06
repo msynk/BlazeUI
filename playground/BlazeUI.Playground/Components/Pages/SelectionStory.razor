@@ -20,8 +20,8 @@
 <section class="story">
     <h2>Select</h2>
     <div style="max-width:280px; display:flex; flex-direction:column; gap:.75rem;">
-        <Select Items="_roles" @bind-Value="_role" Placeholder="Choose a role…" />
-        <Select Items="_sizes" @bind-Value="_size" Size="Size.Small" />
+        <Select Items="_roles" @bind-Value="_role" Placeholder="Choose a role…" aria-label="Role" />
+        <Select Items="_sizes" @bind-Value="_size" Size="Size.Small" aria-label="Size" />
     </div>
     <p class="muted" style="margin-top:.75rem;">
         role: <strong>@(_role ?? "-")</strong> · size: <strong>@_size</strong>
@@ -38,3 +38,9 @@
     private readonly Size[] _sizes = [Size.Small, Size.Medium, Size.Large];
     private Size _size = Size.Medium;
 }
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Checkbox" />
+    <PropsTable Component="Select" />
+</section>

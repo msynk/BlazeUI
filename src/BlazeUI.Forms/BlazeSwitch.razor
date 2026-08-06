@@ -1,0 +1,42 @@
+@namespace BlazeUI.Forms
+@inherits InputBase<bool>
+
+@* Form-aware toggle switch. Composes BlazeUI.Components.Switch and binds
+   through the EditContext, so it participates in validation like any Blazor
+   input; the invalid state is driven by the field's validation messages. *@
+
+<Switch Value="CurrentValue"
+        ValueChanged="OnValueChangedAsync"
+        Disabled="Disabled"
+        Invalid="HasFieldErrors"
+        @attributes="AdditionalAttributes">
+    @ChildContent
+</Switch>
+
+@code {
+    /// <summary>Disables the switch.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The label content shown beside the track.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // EditContext is null when the wrapper is used standalone (outside an
+    // EditForm); there are no validation messages to surface in that case.
+    private bool HasFieldErrors => EditContext?.GetValidationMessages(FieldIdentifier).Any() ?? false;
+
+    private Task OnValueChangedAsync(bool value)
+    {
+        CurrentValue = value; // updates the bound value and notifies the EditContext
+        return Task.CompletedTask;
+    }
+
+    protected override bool TryParseValueFromString(
+        string? value,
+        out bool result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = bool.TryParse(value, out var parsed) && parsed;
+        validationErrorMessage = null;
+        return true;
+    }
+}

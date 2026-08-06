@@ -1,0 +1,16 @@
+.blaze-separator {
+    background: var(--blaze-color-border);
+    flex-shrink: 0;
+}
+
+.blaze-separator--horizontal {
+    width: 100%;
+    height: 1px;
+}
+
+.blaze-separator--vertical {
+    display: inline-block;
+    width: 1px;
+    height: 1rem;
+    align-self: stretch;
+}

@@ -8,8 +8,19 @@ namespace BlazeUI.Components;
 /// </summary>
 public interface IToastService
 {
-    /// <summary>The currently visible toasts, oldest first.</summary>
+    /// <summary>Every live toast (visible first, then queued), oldest first.</summary>
     IReadOnlyList<Toast> Toasts { get; }
+
+    /// <summary>The toasts currently shown, oldest first (at most <see cref="MaxVisible"/>).</summary>
+    IReadOnlyList<Toast> Visible { get; }
+
+    /// <summary>
+    /// Maximum number of toasts shown at once; extras queue and appear as older
+    /// ones dismiss. A queued toast's auto-dismiss countdown only starts once it
+    /// becomes visible. Defaults to 5; <see cref="ToastHost"/> keeps it in sync
+    /// with its own <c>MaxVisible</c> parameter.
+    /// </summary>
+    int MaxVisible { get; set; }
 
     /// <summary>Raised whenever the set of toasts changes.</summary>
     event Action? Changed;
@@ -22,8 +33,21 @@ public interface IToastService
     /// <param name="durationMs">Auto-dismiss delay in ms; <c>0</c> keeps it until dismissed.</param>
     void Show(string message, ToastVariant variant = ToastVariant.Info, int durationMs = 4000);
 
-    /// <summary>Dismisses a toast by id.</summary>
+    /// <summary>Dismisses a toast by id (cancelling its pending auto-dismiss timer).</summary>
     void Dismiss(int id);
+
+    /// <summary>
+    /// Suspends all auto-dismiss timers, e.g. while the pointer is over the
+    /// toast region.
+    /// </summary>
+    void PauseTimers();
+
+    /// <summary>
+    /// Resumes auto-dismissal after <see cref="PauseTimers"/>. Each pending
+    /// toast gets its full duration again (timers restart; they do not resume
+    /// mid-countdown).
+    /// </summary>
+    void ResumeTimers();
 }
 
 /// <summary>Convenience helpers for <see cref="IToastService"/>.</summary>

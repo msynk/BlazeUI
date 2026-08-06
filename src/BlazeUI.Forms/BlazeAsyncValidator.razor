@@ -1,0 +1,189 @@
+@namespace BlazeUI.Forms
+@implements IDisposable
+
+@* Additive async validation for an EditContext. Layered on top of the existing
+   synchronous validation (e.g. DataAnnotationsValidator): on field change it
+   debounces, runs an async validator, shows a per-field "validating" state,
+   cancels any superseded in-flight validation and pushes the resulting messages
+   into the EditContext's ValidationMessageStore. Query IsValidating / the
+   IsValidationPending shim (the .NET 11 EditContext naming) for pending state. *@
+
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    [CascadingParameter] private EditContext? CurrentEditContext { get; set; }
+
+    /// <summary>
+    /// The async validator. Given the changed field and a cancellation token
+    /// (cancelled when the field changes again), returns the field's error
+    /// messages (empty when valid). Switch on the <see cref="FieldIdentifier"/>
+    /// to validate different fields.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<FieldIdentifier, CancellationToken, Task<IEnumerable<string>>> Validator { get; set; } = default!;
+
+    /// <summary>Debounce, in milliseconds, before a field's validator runs. Defaults to 300.</summary>
+    [Parameter] public int ValidationDelay { get; set; } = 300;
+
+    /// <summary>Optional content; cascades this validator so nested indicators discover it.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private EditContext? _subscribed;
+    private ValidationMessageStore? _store;
+    private readonly Dictionary<FieldIdentifier, CancellationTokenSource> _running = [];
+    private readonly HashSet<FieldIdentifier> _validating = [];
+    private bool _disposed;
+
+    /// <summary>Raised whenever a field's validating state changes (for indicators).</summary>
+    internal event Action? ValidatingStateChanged;
+
+    /// <summary>Whether the given field currently has an async validation in flight.</summary>
+    public bool IsValidating(FieldIdentifier field) => _validating.Contains(field);
+
+    /// <summary>Whether any field currently has an async validation in flight.</summary>
+    public bool IsAnyValidating => _validating.Count > 0;
+
+    /// <summary>
+    /// Alias of <see cref="IsAnyValidating"/> using the naming of .NET 11's native
+    /// <c>EditContext.IsValidationPending</c>, so this shim becomes a pass-through later.
+    /// </summary>
+    public bool IsValidationPending => IsAnyValidating;
+
+    protected override void OnParametersSet()
+    {
+        if (CurrentEditContext is null)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(BlazeAsyncValidator)} requires a cascading {nameof(EditContext)} (place it inside an EditForm).");
+        }
+
+        if (!ReferenceEquals(_subscribed, CurrentEditContext))
+        {
+            Unsubscribe();
+            _subscribed = CurrentEditContext;
+            _store = new ValidationMessageStore(CurrentEditContext);
+            CurrentEditContext.OnFieldChanged += OnFieldChanged;
+        }
+    }
+
+    private void OnFieldChanged(object? sender, FieldChangedEventArgs e)
+        => _ = RunAsync(e.FieldIdentifier, immediate: false);
+
+    /// <summary>
+    /// Validates a single field immediately (no debounce) and completes when the
+    /// messages have been applied. A thin shim toward the .NET 11 async EditContext.
+    /// </summary>
+    public Task ValidateAsync(FieldIdentifier field) => RunAsync(field, immediate: true);
+
+    private async Task RunAsync(FieldIdentifier field, bool immediate)
+    {
+        if (_store is null || _subscribed is null)
+        {
+            return;
+        }
+
+        // Supersede any in-flight validation for this field (also cancels its
+        // debounce). The superseded run releases its own source in its finally.
+        if (_running.TryGetValue(field, out var previous))
+        {
+            previous.Cancel();
+        }
+
+        var cts = new CancellationTokenSource();
+        _running[field] = cts;
+        var token = cts.Token;
+
+        _validating.Add(field);
+        ValidatingStateChanged?.Invoke();
+
+        try
+        {
+            if (!immediate && ValidationDelay > 0)
+            {
+                await Task.Delay(ValidationDelay, token);
+            }
+
+            var messages = await Validator(field, token);
+            token.ThrowIfCancellationRequested();
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            _store.Clear(field);
+            foreach (var message in messages)
+            {
+                _store.Add(field, message);
+            }
+
+            _subscribed.NotifyValidationStateChanged();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Genuinely superseded: a newer run cancelled our token and now owns
+            // this field's state, so leave the validating flag alone (the finally
+            // skips clearing it) - only our CTS is released.
+        }
+        catch (Exception)
+        {
+            // The validator faulted for its own reasons (e.g. a network error) or
+            // threw an OperationCanceledException while OUR token was NOT cancelled.
+            // This run still owns the field, so clear any stale error and let the
+            // finally below drop the validating state. Swallow so the task is not
+            // left faulted/unobserved and the spinner/submit gate never locks.
+            if (!_disposed)
+            {
+                _store.Clear(field);
+                _subscribed.NotifyValidationStateChanged();
+            }
+        }
+        finally
+        {
+            // Always release the validating state UNLESS this run was superseded
+            // (our token was cancelled), in which case the newer run owns it.
+            if (!token.IsCancellationRequested)
+            {
+                _validating.Remove(field);
+                ValidatingStateChanged?.Invoke();
+            }
+
+            CleanUp(field, cts);
+        }
+    }
+
+    private void CleanUp(FieldIdentifier field, CancellationTokenSource cts)
+    {
+        // Only remove the map entry if it still points at this run's source.
+        if (_running.TryGetValue(field, out var current) && ReferenceEquals(current, cts))
+        {
+            _running.Remove(field);
+        }
+
+        cts.Dispose();
+    }
+
+    private void Unsubscribe()
+    {
+        if (_subscribed is not null)
+        {
+            _subscribed.OnFieldChanged -= OnFieldChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Unsubscribe();
+        foreach (var cts in _running.Values)
+        {
+            cts.Cancel();
+            cts.Dispose();
+        }
+
+        _running.Clear();
+        _validating.Clear();
+    }
+}

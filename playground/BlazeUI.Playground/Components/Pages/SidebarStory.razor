@@ -1,0 +1,45 @@
+@page "/components/sidebar"
+
+<PageTitle>Sidebar · BlazeUI Playground</PageTitle>
+
+<h1>Sidebar</h1>
+<p class="muted">
+    A collapsible <code>&lt;nav&gt;</code> landmark for app navigation. Toggle the
+    rail to see the mini icon-only mode; labels stay in the DOM (visually hidden)
+    so screen readers still read them. Compose <code>SidebarItem</code> links and
+    collapsible <code>SidebarGroup</code> sections.
+</p>
+
+<section class="story">
+    <h2>Collapsible rail</h2>
+    <div style="display:flex; gap:1rem; align-items:flex-start; min-height:22rem; border:1px solid var(--blaze-color-border); border-radius:var(--blaze-radius); overflow:hidden;">
+        <Sidebar @bind-Collapsed="_collapsed" Label="Main">
+            <SidebarItem Href="#" Icon="@IconNames.Home" Label="Dashboard" Active="true" />
+            <SidebarItem Href="#" Icon="@IconNames.Search" Label="Explore" />
+            <SidebarItem Href="#" Icon="@IconNames.Bell" Label="Notifications" />
+            <SidebarGroup Label="Workspace" Icon="@IconNames.Folder" @bind-Open="_workspaceOpen">
+                <SidebarItem Href="#" Icon="@IconNames.Users" Label="Team" />
+                <SidebarItem Href="#" Icon="@IconNames.File" Label="Documents" />
+                <SidebarItem Href="#" Icon="@IconNames.Settings" Label="Settings" />
+            </SidebarGroup>
+            <SidebarItem Href="#" Icon="@IconNames.LogOut" Label="Unavailable" Disabled="true" />
+        </Sidebar>
+        <div style="padding:1rem;">
+            <p class="muted" style="margin-top:0;">collapsed: @_collapsed</p>
+            <p style="margin:0;">The main content area sits beside the sidebar. On small
+            screens, wrap the Sidebar in a <code>Drawer</code> for an off-canvas menu.</p>
+        </div>
+    </div>
+</section>
+
+@code {
+    private bool _collapsed;
+    private bool _workspaceOpen = true;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Sidebar" />
+    <PropsTable Component="SidebarItem" />
+    <PropsTable Component="SidebarGroup" />
+</section>

@@ -1,0 +1,53 @@
+@page "/components/textarea"
+
+<PageTitle>Textarea · BlazeUI Playground</PageTitle>
+
+<h1>Textarea</h1>
+<p class="muted">Two-way bound multi-line text input with sizes and an invalid state. Composes with FormField.</p>
+
+<section class="story">
+    <h2>Binding</h2>
+    <div class="row">
+        <div style="max-width: 320px; flex: 1;">
+            <Textarea @bind-Value="_bio" Placeholder="Tell us about you…" />
+        </div>
+        <span class="count-pill">chars: @(_bio?.Length ?? 0)</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Sizes &amp; rows</h2>
+    <div class="row" style="align-items: flex-start;">
+        <Textarea Size="Size.Small" Rows="2" Placeholder="Small, 2 rows" />
+        <Textarea Size="Size.Medium" Placeholder="Medium, 3 rows" />
+        <Textarea Size="Size.Large" Rows="4" Placeholder="Large, 4 rows" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>States</h2>
+    <div class="row" style="align-items: flex-start;">
+        <Textarea Placeholder="Disabled" Disabled="true" />
+        <Textarea Value="read-only value" ReadOnly="true" />
+        <Textarea Value="too short" Invalid="true" />
+    </div>
+</section>
+
+<section class="story">
+    <h2>With FormField</h2>
+    <div style="max-width: 360px;">
+        <FormField Label="Feedback" For="feedback-1" Hint="Markdown is supported.">
+            <Textarea @bind-Value="_feedback" Rows="4" Placeholder="What could be better?" />
+        </FormField>
+    </div>
+</section>
+
+@code {
+    private string? _bio;
+    private string? _feedback;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Textarea" />
+</section>

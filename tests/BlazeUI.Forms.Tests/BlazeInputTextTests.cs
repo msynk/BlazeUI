@@ -14,8 +14,8 @@ public sealed class BlazeInputTextTests
         public string? Name { get; set; }
     }
 
-    private IRenderedComponent<BlazeInputText> Render(TestContext ctx, Model model, EditContext editContext)
-        => ctx.RenderComponent<BlazeInputText>(ps => ps
+    private IRenderedComponent<BlazeInputText> Render(BunitContext ctx, Model model, EditContext editContext)
+        => ctx.Render<BlazeInputText>(ps => ps
             .AddCascadingValue(editContext)
             .Add(p => p.Value, model.Name)
             .Add(p => p.ValueExpression, () => model.Name)
@@ -24,7 +24,7 @@ public sealed class BlazeInputTextTests
     [Fact]
     public void Renders_BoundValue_WithInputClass()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var model = new Model { Name = "Ada" };
         var cut = Render(ctx, model, new EditContext(model));
 
@@ -36,7 +36,7 @@ public sealed class BlazeInputTextTests
     [Fact]
     public void Typing_UpdatesBoundValue()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var model = new Model { Name = string.Empty };
         var cut = Render(ctx, model, new EditContext(model));
 
@@ -48,7 +48,7 @@ public sealed class BlazeInputTextTests
     [Fact]
     public async Task ValidationError_MarksInputInvalid()
     {
-        using var ctx = new TestContext();
+        using var ctx = new BunitContext();
         var model = new Model { Name = string.Empty };
         var editContext = new EditContext(model);
         var cut = Render(ctx, model, editContext);

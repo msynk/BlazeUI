@@ -1,0 +1,33 @@
+@page "/components/progress"
+
+<PageTitle>Progress · BlazeUI Playground</PageTitle>
+
+<h1>Progress</h1>
+<p class="muted">Accessible progress bar (role="progressbar"). Indeterminate when no value is known.</p>
+
+<section class="story">
+    <h2>Determinate</h2>
+    <div class="row">
+        <div style="max-width: 320px; flex: 1;">
+            <Progress Value="_value" Label="Upload progress" />
+        </div>
+        <Button Size="Size.Small" OnClick="() => _value = Math.Min(100, _value + 10)">+10%</Button>
+        <span class="count-pill">@_value%</span>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Indeterminate</h2>
+    <div style="max-width: 320px;">
+        <Progress Label="Loading" />
+    </div>
+</section>
+
+@code {
+    private double _value = 40;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Progress" />
+</section>

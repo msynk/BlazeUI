@@ -1,0 +1,624 @@
+@namespace BlazeUI.Components
+@typeparam TValue
+@using BlazeUI.Core.Dismiss
+@using BlazeUI.Core.Positioning
+@implements IAsyncDisposable
+@implements IOutsideClickListener
+@inject IAnchoredPositioner Positioner
+@inject IOutsideClickDetector OutsideClicks
+
+@* WAI-ARIA APG combobox (editable single-select autocomplete). An
+   <input role="combobox"> owns focus and text entry; typing filters a popup
+   <ul role="listbox"> of <li role="option"> anchored under the input by the
+   Core positioner. ArrowDown/ArrowUp move a *visual* active option
+   (aria-activedescendant) without moving DOM focus - focus never leaves the
+   input. Enter selects the active option; Escape closes an open list, else
+   clears the input; clicking an option selects it. Dismissed by Escape or
+   clicking outside. By default the typed text must match an item (it reverts
+   on blur otherwise); AllowCustomValue relaxes that. An optional ItemsProvider
+   turns filtering async (debounced, out-of-order-guarded). Inside a FormField
+   it picks up id/aria-describedby/required/invalid from the cascaded
+   FormFieldContext; explicit parameters win.
+
+   stopPropagation while the component will handle the key: the Escape that closes
+   the open list - or the Escape that clears leftover text while collapsed - must
+   not bubble on and also close an ancestor Dialog. *@
+
+<div class="blaze-combobox @Class">
+    <input type="text"
+           class="@InputCssClass"
+           role="combobox"
+           id="@EffectiveId"
+           value="@_text"
+           placeholder="@Placeholder"
+           disabled="@Disabled"
+           required="@EffectiveRequired"
+           autocomplete="off"
+           aria-autocomplete="list"
+           aria-expanded="@(_open ? "true" : "false")"
+           aria-controls="@_listboxId"
+           aria-activedescendant="@ActiveOptionId"
+           aria-haspopup="listbox"
+           aria-required="@(EffectiveRequired ? "true" : null)"
+           aria-invalid="@(EffectiveInvalid ? "true" : null)"
+           aria-describedby="@Field?.DescribedBy"
+           @ref="_input"
+           @oninput="OnInputAsync"
+           @onkeydown="OnKeyDownAsync"
+           @onkeydown:stopPropagation="StopKeydownPropagation"
+           @onblur="OnBlurAsync"
+           @onclick="OnInputClickAsync"
+           @attributes="AdditionalAttributes" />
+
+    @if (_open)
+    {
+        @* mousedown:preventDefault keeps focus in the input when an option is
+           clicked, so the click selects without first blurring (which would
+           close the list before the click lands). Options are not focusable;
+           the roving "active" state is purely visual via aria-activedescendant. *@
+        <ul class="blaze-combobox__listbox"
+            role="listbox"
+            id="@_listboxId"
+            aria-busy="@(_loading ? "true" : null)"
+            @ref="_listbox"
+            @onmousedown:preventDefault="true">
+            @if (_loading)
+            {
+                <li class="blaze-combobox__status" role="status">@LoadingText</li>
+            }
+            else if (_filtered.Count == 0)
+            {
+                <li class="blaze-combobox__status">@NoResultsText</li>
+            }
+            else
+            {
+                @for (var i = 0; i < _filtered.Count; i++)
+                {
+                    var index = i;
+                    var item = _filtered[index];
+                    <li class="blaze-combobox__option @(index == _activeIndex ? "is-active" : null)"
+                        role="option"
+                        id="@OptionId(index)"
+                        aria-selected="@(IsSelected(item) ? "true" : "false")"
+                        @onclick="@(() => SelectAsync(item))">
+                        @Text(item)
+                    </li>
+                }
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
+    /// <summary>The available options filtered as the user types. Ignored when <see cref="ItemsProvider"/> is set.</summary>
+    [Parameter] public IReadOnlyList<TValue> Items { get; set; } = [];
+
+    /// <summary>The selected value. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public TValue? Value { get; set; }
+
+    /// <summary>Raised when the selection changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+    /// <summary>Projects an option to its display text (used for the input text and the default filter). Defaults to <c>ToString()</c>.</summary>
+    [Parameter] public Func<TValue, string>? TextSelector { get; set; }
+
+    /// <summary>
+    /// Optional predicate deciding whether an item matches the typed text.
+    /// Defaults to a case-insensitive <c>Contains</c> on the item's display text.
+    /// Ignored when <see cref="ItemsProvider"/> is set (the provider filters).
+    /// </summary>
+    [Parameter] public Func<TValue, string, bool>? Filter { get; set; }
+
+    /// <summary>
+    /// Optional async source of options for the typed text. When set,
+    /// <see cref="Items"/> and <see cref="Filter"/> are ignored: each keystroke
+    /// queries the provider (debounced by <see cref="DebounceMs"/>), the newest
+    /// response wins, and <see cref="LoadingText"/> shows while a query is in flight.
+    /// </summary>
+    [Parameter] public Func<string, ValueTask<IReadOnlyList<TValue>>>? ItemsProvider { get; set; }
+
+    /// <summary>Debounce, in milliseconds, before an <see cref="ItemsProvider"/> query runs. Defaults to 250.</summary>
+    [Parameter] public int DebounceMs { get; set; } = 250;
+
+    /// <summary>
+    /// When <see langword="true"/>, text that matches no item is kept on Enter/blur:
+    /// <see cref="CustomValueConverter"/> (if set) turns it into a value, otherwise
+    /// the text is kept but <see cref="Value"/> is left unchanged. Defaults to
+    /// <see langword="false"/> (the input reverts to the selected value's text).
+    /// </summary>
+    [Parameter] public bool AllowCustomValue { get; set; }
+
+    /// <summary>Turns unmatched typed text into a value when <see cref="AllowCustomValue"/> is on.</summary>
+    [Parameter] public Func<string, TValue?>? CustomValueConverter { get; set; }
+
+    /// <summary>Placeholder shown when the input is empty.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>The element <c>id</c>. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Disables the combobox.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Applies the invalid visual state and sets <c>aria-invalid</c>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>Marks the combobox as required (renders <c>required</c> and <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Text shown when no option matches the typed text. Defaults to <c>"No results"</c>.</summary>
+    [Parameter] public string NoResultsText { get; set; } = "No results";
+
+    /// <summary>Text shown while an <see cref="ItemsProvider"/> query is in flight. Defaults to <c>"Loading…"</c>.</summary>
+    [Parameter] public string LoadingText { get; set; } = "Loading…";
+
+    /// <summary>Extra CSS classes appended to the combobox wrapper.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private const double AnchorOffset = 4;
+
+    private static long _instanceCounter;
+    private readonly string _baseId = $"blaze-combobox-{Interlocked.Increment(ref _instanceCounter)}";
+
+    private string _listboxId => _baseId + "-listbox";
+
+    private ElementReference _input;
+    private ElementReference _listbox;
+
+    private bool _open;
+    private string _text = string.Empty;
+    private IReadOnlyList<TValue> _filtered = [];
+    private int _activeIndex = -1;
+    private bool _loading;
+
+    // The internal selected value (the render source of truth for the input text
+    // and aria-selected). We never write back to the Value parameter; changes flow
+    // out via ValueChanged and, under @bind-Value, the parent echoes them back
+    // through Value. Mirrors DatePicker's controlled/uncontrolled handling.
+    private TValue? _current;
+
+    // Tracks the last externally-applied Value so an external change re-syncs the
+    // input text and _current. Updated only from the parent's Value (never from our
+    // own edits), so an uncontrolled selection is not reverted on parent re-render.
+    private TValue? _lastValue;
+    private bool _valueSynced;
+
+    // Async filtering: the debounce timer is cancelled by each keystroke; the
+    // sequence number discards a provider response that a newer query superseded.
+    private CancellationTokenSource? _debounceCts;
+    private int _querySeq;
+
+    private long _positionHandle;
+    private long _outsideHandle;
+    private bool _disposed;
+
+    // Interop-setup bookkeeping (mirrors Popover/DropdownMenu): _openGeneration
+    // increments every time the list closes, invalidating any setup still in
+    // flight for the old listbox DOM; _setupGeneration marks the generation a
+    // setup has already started for, so each open runs exactly one setup.
+    private int _openGeneration;
+    private int _setupGeneration = -1;
+
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    private string InputCssClass => EffectiveInvalid
+        ? "blaze-combobox__input is-invalid"
+        : "blaze-combobox__input";
+
+    private string OptionId(int index) => $"{_baseId}-option-{index}";
+
+    private string? ActiveOptionId =>
+        _activeIndex >= 0 && _activeIndex < _filtered.Count ? OptionId(_activeIndex) : null;
+
+    // Swallow keydown propagation whenever the component will act on the key: while
+    // the list is open (Escape closes it, arrows/Enter drive it) or while collapsed
+    // with text still present (Escape clears it). Otherwise an ancestor Dialog would
+    // also see the Escape and close. Propagation is stopped, not the default action,
+    // so Tab still moves focus.
+    private bool StopKeydownPropagation => _open || !string.IsNullOrEmpty(_text);
+
+    private string Text(TValue item) => TextSelector?.Invoke(item) ?? item?.ToString() ?? string.Empty;
+
+    private string SelectedText() => _current is null ? string.Empty : Text(_current);
+
+    private bool IsSelected(TValue item) => EqualityComparer<TValue>.Default.Equals(item, _current);
+
+    protected override void OnParametersSet()
+    {
+        // Re-sync the input text and _current when Value changes from the outside
+        // (initial value or a parent write). _lastValue is updated only here, so an
+        // uncontrolled selection (no @bind-Value) is never reverted on a parent
+        // re-render, while a bound parent's echo keeps them aligned.
+        if (!_valueSynced || !EqualityComparer<TValue>.Default.Equals(Value, _lastValue))
+        {
+            _valueSynced = true;
+            _lastValue = Value;
+            _current = Value;
+            _text = SelectedText();
+        }
+    }
+
+    private async Task OnInputAsync(ChangeEventArgs args)
+    {
+        _text = args.Value?.ToString() ?? string.Empty;
+        _open = true;
+
+        if (ItemsProvider is not null)
+        {
+            _ = QueryProviderAsync(_text);
+        }
+        else
+        {
+            ApplyFilter();
+        }
+
+        // Provider path re-renders itself when the query resolves; render now so
+        // the list opens immediately (showing the loading/previous state).
+        StateHasChanged();
+        await Task.CompletedTask;
+    }
+
+    private Task OnInputClickAsync() => Disabled ? Task.CompletedTask : OpenAsync(moveActive: false);
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "ArrowDown" when !_open:
+                await OpenAsync(moveActive: !args.AltKey);
+                break;
+            case "ArrowDown":
+                MoveActive(1);
+                break;
+            case "ArrowUp" when !_open:
+                await OpenAsync(moveActive: true);
+                break;
+            case "ArrowUp":
+                MoveActive(-1);
+                break;
+            case "Enter" when _open:
+                await CommitActiveAsync();
+                break;
+            case "Escape" when _open:
+                CloseList();
+                break;
+            case "Escape":
+                ClearInput();
+                break;
+        }
+    }
+
+    // Blur commits the typed text: an exact-text match is selected, otherwise a
+    // custom value is applied (AllowCustomValue) or the text reverts. The
+    // roving active option is intentionally ignored - tabbing away must not
+    // pick whatever happened to be highlighted.
+    private Task OnBlurAsync() => CommitTextAsync(useActive: false);
+
+    // Enter commits the active option first, then falls back to text matching.
+    private Task CommitActiveAsync() => CommitTextAsync(useActive: true);
+
+    private async Task CommitTextAsync(bool useActive)
+    {
+        if (useActive && _activeIndex >= 0 && _activeIndex < _filtered.Count)
+        {
+            await SelectAsync(_filtered[_activeIndex]);
+            return;
+        }
+
+        if (TryMatchByText(_text, out var match))
+        {
+            await SelectAsync(match);
+            return;
+        }
+
+        if (AllowCustomValue && _text.Length > 0)
+        {
+            await ApplyCustomValueAsync();
+            return;
+        }
+
+        // Unmatched and custom values disallowed: revert to the selected text.
+        _text = SelectedText();
+        CloseList();
+    }
+
+    private async Task SelectAsync(TValue item)
+    {
+        // Idempotent commit: a single outside-click gesture fires both the JS
+        // outside-pointerdown (CommitTextAsync) and the native blur (CommitTextAsync)
+        // for one interaction. Only raise ValueChanged when the value actually
+        // changes, so the second commit of the pair is a no-op instead of a
+        // duplicate selection / double ValueChanged. _current is the source of
+        // truth; we never write the Value parameter.
+        var changed = !_valueSynced || !EqualityComparer<TValue>.Default.Equals(item, _current);
+        _current = item;
+        _valueSynced = true;
+        _text = Text(item);
+        CloseList();
+        if (changed)
+        {
+            await ValueChanged.InvokeAsync(item);
+        }
+    }
+
+    private async Task ApplyCustomValueAsync()
+    {
+        if (CustomValueConverter is not null)
+        {
+            var converted = CustomValueConverter(_text);
+            // Idempotent: don't re-raise ValueChanged if the pair's second commit
+            // (outside-pointerdown then blur) converts to the same value again.
+            var changed = !_valueSynced || !EqualityComparer<TValue>.Default.Equals(converted, _current);
+            _current = converted;
+            _valueSynced = true;
+            CloseList();
+            if (changed)
+            {
+                await ValueChanged.InvokeAsync(converted);
+            }
+
+            return;
+        }
+
+        // No converter: keep the typed text, leave Value unchanged.
+        CloseList();
+    }
+
+    private async Task OpenAsync(bool moveActive)
+    {
+        if (!_open)
+        {
+            _open = true;
+            if (ItemsProvider is not null)
+            {
+                if (_filtered.Count == 0 && !_loading)
+                {
+                    _ = QueryProviderAsync(_text);
+                }
+            }
+            else
+            {
+                ApplyFilter();
+            }
+        }
+
+        if (moveActive && _filtered.Count > 0 && _activeIndex < 0)
+        {
+            _activeIndex = 0;
+        }
+
+        StateHasChanged();
+        await Task.CompletedTask;
+    }
+
+    private void CloseList()
+    {
+        if (!_open)
+        {
+            return;
+        }
+
+        _open = false;
+        _activeIndex = -1;
+        StateHasChanged();
+    }
+
+    private void ClearInput()
+    {
+        _text = string.Empty;
+        _activeIndex = -1;
+        if (_current is not null)
+        {
+            _current = default;
+            _ = ValueChanged.InvokeAsync(default);
+        }
+
+        StateHasChanged();
+    }
+
+    private void MoveActive(int delta)
+    {
+        if (_filtered.Count == 0)
+        {
+            return;
+        }
+
+        var next = _activeIndex + delta;
+        // Wrap around both ends so ArrowUp from the top lands on the last option.
+        next = ((next % _filtered.Count) + _filtered.Count) % _filtered.Count;
+        _activeIndex = next;
+
+        // Zero-JS: the active option is only visually highlighted; there is no
+        // programmatic scroll-into-view (that would require a shared JS helper).
+        // With short lists every option is already visible; long lists rely on
+        // the CSS max-height scroll and the user's typing to narrow results.
+        StateHasChanged();
+    }
+
+    private void ApplyFilter()
+    {
+        _filtered = ComputeFiltered(_text);
+        _activeIndex = _filtered.Count > 0 ? 0 : -1;
+    }
+
+    private IReadOnlyList<TValue> ComputeFiltered(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return Items;
+        }
+
+        var match = Filter ?? DefaultFilter;
+        var result = new List<TValue>();
+        foreach (var item in Items)
+        {
+            if (match(item, text))
+            {
+                result.Add(item);
+            }
+        }
+
+        return result;
+    }
+
+    private bool DefaultFilter(TValue item, string text)
+        => Text(item).Contains(text, StringComparison.OrdinalIgnoreCase);
+
+    private bool TryMatchByText(string text, out TValue match)
+    {
+        var source = ItemsProvider is not null ? _filtered : Items;
+        foreach (var item in source)
+        {
+            if (string.Equals(Text(item), text, StringComparison.OrdinalIgnoreCase))
+            {
+                match = item;
+                return true;
+            }
+        }
+
+        match = default!;
+        return false;
+    }
+
+    private async Task QueryProviderAsync(string text)
+    {
+        CancelDebounce();
+        var cts = _debounceCts = new CancellationTokenSource();
+        var seq = ++_querySeq;
+
+        try
+        {
+            if (DebounceMs > 0)
+            {
+                await Task.Delay(DebounceMs, cts.Token);
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Superseded by a newer keystroke before the debounce elapsed.
+            return;
+        }
+
+        if (_disposed || seq != _querySeq)
+        {
+            return;
+        }
+
+        _loading = true;
+        StateHasChanged();
+
+        IReadOnlyList<TValue> results;
+        try
+        {
+            results = await ItemsProvider!(text);
+        }
+        catch
+        {
+            if (!_disposed && seq == _querySeq)
+            {
+                _loading = false;
+                _filtered = [];
+                _activeIndex = -1;
+                StateHasChanged();
+            }
+
+            return;
+        }
+
+        // Out-of-order guard: a newer query started while this one awaited.
+        if (_disposed || seq != _querySeq)
+        {
+            return;
+        }
+
+        _filtered = results;
+        _activeIndex = results.Count > 0 ? 0 : -1;
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private void CancelDebounce()
+    {
+        if (_debounceCts is not null)
+        {
+            _debounceCts.Cancel();
+            _debounceCts.Dispose();
+            _debounceCts = null;
+        }
+    }
+
+    // Outside pointerdown (via IOutsideClickDetector): commit and close, exactly
+    // like a blur - the user is interacting elsewhere.
+    Task IOutsideClickListener.OnOutsidePointerDownAsync()
+        => InvokeAsync(() => CommitTextAsync(useActive: false));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _positionHandle == 0 && _outsideHandle == 0 && _setupGeneration != _openGeneration)
+        {
+            var generation = _setupGeneration = _openGeneration;
+            var position = await Positioner.StartAsync(_input, _listbox, "bottom", "start", AnchorOffset);
+            var outside = await OutsideClicks.WatchAsync(this, _input, _listbox);
+
+            // The list may have closed (and even reopened against fresh listbox
+            // DOM) or the component disposed while interop was in flight;
+            // storing the handles then would leak watchers bound to detached
+            // elements. A reopen bumped _openGeneration and runs its own setup.
+            if (!_disposed && _open && generation == _openGeneration)
+            {
+                _positionHandle = position;
+                _outsideHandle = outside;
+            }
+            else
+            {
+                await Positioner.StopAsync(position);
+                await OutsideClicks.StopAsync(outside);
+            }
+        }
+        else if (!_open)
+        {
+            // Every observed close invalidates any setup still in flight: the
+            // listbox DOM it targeted is gone.
+            _openGeneration++;
+            if (_positionHandle != 0 || _outsideHandle != 0)
+            {
+                await TeardownAsync();
+            }
+        }
+    }
+
+    private async ValueTask TeardownAsync()
+    {
+        if (_positionHandle != 0)
+        {
+            var handle = _positionHandle;
+            _positionHandle = 0;
+            await Positioner.StopAsync(handle);
+        }
+
+        if (_outsideHandle != 0)
+        {
+            var handle = _outsideHandle;
+            _outsideHandle = 0;
+            await OutsideClicks.StopAsync(handle);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // Marks any in-flight setup/query stale so it stops (instead of stores)
+        // the interop handles / results it obtains after this point.
+        _disposed = true;
+        CancelDebounce();
+        await TeardownAsync();
+    }
+}

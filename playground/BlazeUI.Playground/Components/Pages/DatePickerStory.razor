@@ -1,0 +1,62 @@
+@page "/components/datepicker"
+
+<PageTitle>DatePicker · BlazeUI Playground</PageTitle>
+
+<h1>DatePicker</h1>
+<p class="muted">
+    A text input with a popup calendar. Type a date in the culture's short-date
+    format, or press the toggle (or ArrowDown) to open the calendar. Escape closes
+    it and returns focus to the input; clicking outside dismisses it. Selecting a
+    day fills the input and closes the popup.
+</p>
+
+<section class="story">
+    <h2>Basic</h2>
+    <div class="row">
+        <div style="width: 16rem;">
+            <DatePicker @bind-Value="_date" />
+        </div>
+        @if (_date is not null)
+        {
+            <Badge Variant="BadgeVariant.Neutral">Value: @_date.Value.ToString("yyyy-MM-dd")</Badge>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Inside a FormField</h2>
+    <div style="max-width: 22rem;">
+        <FormField Label="Start date" For="start" Hint="Pick any weekday from today onward.">
+            <DatePicker Id="start"
+                        @bind-Value="_start"
+                        Min="_today"
+                        DisabledDates="IsWeekend"
+                        Required="true" />
+        </FormField>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Not clearable, stays open on select</h2>
+    <div class="row">
+        <div style="width: 16rem;">
+            <DatePicker @bind-Value="_sticky" Clearable="false" CloseOnSelect="false" />
+        </div>
+    </div>
+</section>
+
+@code {
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+
+    private DateOnly? _date;
+    private DateOnly? _start;
+    private DateOnly? _sticky;
+
+    private static bool IsWeekend(DateOnly date)
+        => date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="DatePicker" />
+</section>

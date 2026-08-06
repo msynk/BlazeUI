@@ -1,0 +1,48 @@
+@page "/components/popover"
+
+<PageTitle>Popover · BlazeUI Playground</PageTitle>
+
+<h1>Popover</h1>
+<p class="muted">
+    A non-modal panel anchored to its trigger - the rest of the page stays
+    interactive (no focus trap, no backdrop). Dismiss it with Escape (focus
+    returns to the trigger) or by clicking anywhere outside.
+</p>
+
+<section class="story">
+    <div class="row">
+        <Popover @bind-Open="_open">
+            <TriggerContent>
+                <Button OnClick="() => _open = !_open">Share project</Button>
+            </TriggerContent>
+            <ChildContent>
+                <h3 style="margin:0 0 .5rem;">Share "Project Blaze"</h3>
+                <p style="margin:0 0 .75rem;" class="muted">
+                    Anyone with the link can view this project.
+                </p>
+                <div class="row">
+                    <Input Value="https://blazeui.dev/p/blaze" />
+                    <Button Variant="ButtonVariant.Secondary" OnClick="() => _open = false">Copy</Button>
+                </div>
+            </ChildContent>
+        </Popover>
+
+        <Popover Side="FloatingSide.Right" Align="FloatingAlign.Start">
+            <TriggerContent>
+                <Button Variant="ButtonVariant.Outline">Right / start</Button>
+            </TriggerContent>
+            <ChildContent>
+                <p style="margin:0;">This one opens to the right, aligned to the top edge.</p>
+            </ChildContent>
+        </Popover>
+    </div>
+</section>
+
+@code {
+    private bool _open;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Popover" />
+</section>

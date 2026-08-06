@@ -1,0 +1,83 @@
+@page "/render-modes"
+
+<PageTitle>Render modes · BlazeUI Playground</PageTitle>
+
+<h1>Render modes</h1>
+<p class="muted">
+    BlazeUI renders correct, accessible HTML under <strong>static SSR</strong> / prerendering,
+    not only interactive Blazor. JS interop is confined to <code>OnAfterRenderAsync</code>
+    (which never runs under static SSR), native form controls POST inside a plain
+    <code>&lt;form method="post"&gt;</code>, and disclosure/paging offer zero-JS fallbacks.
+    Full matrix: <a href="https://github.com/blazeui/blazeui/blob/main/docs/render-modes.md">docs/render-modes.md</a>.
+</p>
+
+<section class="story">
+    <h2>Accordion - native fallback (<code>Native="true"</code>)</h2>
+    <p class="muted">Renders as native <code>&lt;details&gt;/&lt;summary&gt;</code>; single-open mode is an HTML exclusive accordion. Expands and collapses with zero JavaScript.</p>
+    <div style="max-width: 520px;">
+        <Accordion Native="true">
+            <AccordionItem Title="Does it work without JavaScript?" InitiallyOpen="true">
+                Yes - this section is a native &lt;details&gt; element. Its InitiallyOpen maps to the open attribute.
+            </AccordionItem>
+            <AccordionItem Title="What about single-open behavior?">
+                The sections share a name, so the browser keeps only one open at a time - no script involved.
+            </AccordionItem>
+            <AccordionItem Title="And multiple-open?">
+                Set Multiple to drop the shared name and let sections open independently.
+            </AccordionItem>
+        </Accordion>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Collapsible - native fallback (<code>Native="true"</code>)</h2>
+    <div style="max-width: 520px;">
+        <Collapsible Native="true" Title="Static disclosure" Open="true">
+            <p style="margin:0;">A native &lt;details&gt; disclosure. The open state is uncontrolled - the browser owns it.</p>
+        </Collapsible>
+    </div>
+</section>
+
+<section class="story">
+    <h2>Pagination - anchor fallback (<code>HrefBuilder</code>)</h2>
+    <p class="muted">With <code>HrefBuilder</code>, page controls become real <code>&lt;a href&gt;</code> links for zero-JS URL paging (QuickGrid-style).</p>
+    <Pagination Page="3" TotalPages="8" HrefBuilder="@(p => $"?page={p}")" />
+</section>
+
+<section class="story">
+    <h2>Native form controls (POST without JavaScript)</h2>
+    <p class="muted">Input, Textarea, Select, Checkbox and Radio are real form elements. Give them a <code>name</code> and they POST inside a plain form.</p>
+    <form method="post" style="display:flex; flex-direction:column; gap:.75rem; max-width: 360px;" @onsubmit:preventDefault>
+        <Input name="fullName" Placeholder="Full name" />
+        <Select name="role" Items="_roles" Placeholder="Choose a role" />
+        <Checkbox name="agree">I agree to the terms</Checkbox>
+    </form>
+</section>
+
+<section class="story">
+    <h2>Matrix summary</h2>
+    <div style="overflow-x:auto;">
+        <table class="rm-table">
+            <thead>
+                <tr><th>Category</th><th>Static SSR</th><th>Examples</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Content / display</td><td>Full</td><td>Badge, Card, Alert, Table, Charts, Progress, Skeleton, Avatar</td></tr>
+                <tr><td>Native form controls</td><td>Full (POST)</td><td>Input, Textarea, Select, Checkbox, Radio/RadioGroup</td></tr>
+                <tr><td>Disclosure / paging</td><td>Fallback</td><td>Accordion &amp; Collapsible (Native), Pagination (HrefBuilder)</td></tr>
+                <tr><td>Partly static</td><td>Content</td><td>Tabs, DataGrid (read-only), Slider, Switch, Sidebar, Calendar</td></tr>
+                <tr><td>Interactive-only</td><td>Trigger only</td><td>Dialog, Drawer, Popover, Tooltip, DropdownMenu, Combobox, DatePicker, CommandPalette</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<style>
+    .rm-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+    .rm-table th, .rm-table td { border: 1px solid var(--blaze-color-border); padding: .5rem .75rem; text-align: start; vertical-align: top; }
+    .rm-table th { background: var(--blaze-color-surface); }
+</style>
+
+@code {
+    private readonly string[] _roles = ["Admin", "Editor", "Viewer"];
+}

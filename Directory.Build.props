@@ -30,6 +30,10 @@
   </PropertyGroup>
 
   <PropertyGroup Label="PackageMetadata">
+    <!-- Single source of truth for the BlazeUI version. Runtime code reads the
+         informational version back via AssemblyInformationalVersionAttribute. -->
+    <Version>0.1.0</Version>
+    <InformationalVersion>0.1.0-dev</InformationalVersion>
     <Authors>BlazeUI</Authors>
     <Company>BlazeUI</Company>
     <Product>BlazeUI</Product>

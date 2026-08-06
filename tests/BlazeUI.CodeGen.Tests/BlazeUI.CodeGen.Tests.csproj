@@ -8,6 +8,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BlazeUI.CodeGen\BlazeUI.CodeGen.csproj" />
+    <!-- Referenced (reflection-only) so the drift test can verify the
+         hand-written catalog against the real component types. -->
+    <ProjectReference Include="..\..\src\BlazeUI.Components\BlazeUI.Components.csproj" />
+    <ProjectReference Include="..\..\src\BlazeUI.Charts\BlazeUI.Charts.csproj" />
+    <ProjectReference Include="..\..\src\BlazeUI.DataGrid\BlazeUI.DataGrid.csproj" />
   </ItemGroup>
 
 </Project>

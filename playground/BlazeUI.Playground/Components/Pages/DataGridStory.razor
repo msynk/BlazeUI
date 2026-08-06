@@ -3,9 +3,10 @@
 <PageTitle>DataGrid · BlazeUI Playground</PageTitle>
 
 <h1>DataGrid</h1>
-<p class="muted">Strongly-typed, composable columns with click-to-sort headers, a quick filter and paging. Try searching or sorting.</p>
+<p class="muted">Strongly-typed, composable columns with click-to-sort headers, a quick filter, paging, row selection, virtualization and async loading. Try searching or sorting.</p>
 
 <section class="story">
+    <h2>In-memory with filter and paging</h2>
     <Card>
         <ChildContent>
             <DataGrid Items="_people" Filterable="true" PageSize="4">
@@ -24,8 +25,128 @@
     </Card>
 </section>
 
+<section class="story">
+    <h2>Single selection</h2>
+    <p class="muted">Click a row (or focus it and press Enter/Space) to select it.</p>
+    <Card>
+        <ChildContent>
+            <DataGrid TItem="Person"
+                      Items="_people"
+                      PageSize="4"
+                      SelectionMode="DataGridSelectionMode.Single"
+                      @bind-SelectedItem="_selectedPerson">
+                <DataGridColumn Title="Name" Value="@(p => p.Name)" />
+                <DataGridColumn Title="Role" Value="@(p => p.Role)" />
+                <DataGridColumn Title="Age" Value="@(p => p.Age)" />
+            </DataGrid>
+            <p class="muted">Selected: <strong>@(_selectedPerson?.Name ?? "none")</strong></p>
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Multiple selection</h2>
+    <p class="muted">Checkboxes toggle rows; the header checkbox selects the current page and shows a mixed state when only some rows are selected. Selection survives paging.</p>
+    <Card>
+        <ChildContent>
+            <DataGrid Items="_people"
+                      PageSize="4"
+                      SelectionMode="DataGridSelectionMode.Multiple"
+                      @bind-SelectedItems="_selectedPeople">
+                <DataGridColumn Title="Name" Value="@(p => p.Name)" />
+                <DataGridColumn Title="Role" Value="@(p => p.Role)" />
+                <DataGridColumn Title="Age" Value="@(p => p.Age)" />
+            </DataGrid>
+            <p class="muted">@(_selectedPeople?.Count ?? 0) selected: @string.Join(", ", (_selectedPeople ?? []).Select(p => p.Name))</p>
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Virtualization</h2>
+    <p class="muted">1,000 in-memory rows rendered through Blazor's <code>&lt;Virtualize&gt;</code> in a fixed-height scroll viewport. Paging is off; sorting and the quick filter operate on the full list.</p>
+    <Card>
+        <ChildContent>
+            <DataGrid Items="_manyRows" Filterable="true" Virtualize="true" MaxHeight="20rem">
+                <DataGridColumn Title="Id" Value="@(r => r.Id)" />
+                <DataGridColumn Title="Name" Value="@(r => r.Name)" />
+                <DataGridColumn Title="Score" Value="@(r => r.Score)" Format="F1" />
+            </DataGrid>
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Async items provider</h2>
+    <p class="muted">Rows come from a simulated server (400 ms delay) that pages, sorts and filters on its side; the grid only ever holds one page. Watch the loading state while switching pages.</p>
+    <Card>
+        <ChildContent>
+            <DataGrid TItem="ServerRow" ItemsProvider="LoadServerRowsAsync" Filterable="true" PageSize="5">
+                <DataGridColumn Title="Id" Value="@(r => r.Id)" />
+                <DataGridColumn Title="Name" Value="@(r => r.Name)" />
+                <DataGridColumn Title="Score" Value="@(r => r.Score)" Format="F1" />
+            </DataGrid>
+        </ChildContent>
+    </Card>
+</section>
+
+<section class="story">
+    <h2>Enterprise layout: resize, reorder, pin, filter and saved state</h2>
+    <p class="muted">
+        Drag a header edge (or focus its resize handle and press Arrow keys) to resize a column; focus a header and press
+        <kbd>Ctrl</kbd>+<kbd>Arrow</kbd> to reorder it; the <strong>Name</strong> column is pinned to the left. Each header
+        has an Excel-like value filter menu. The whole view (order, widths, pins, sort, filters, paging) round-trips through a
+        serializable <code>DataGridState</code> - use Save/Restore below. Arrow keys move the active cell (roving tabindex),
+        Home/End and Ctrl+Home/End jump within the grid.
+    </p>
+    <Card>
+        <ChildContent>
+            <div class="story__actions">
+                <Button Size="Size.Small" OnClick="SaveGridState">Save state</Button>
+                <Button Size="Size.Small" Variant="ButtonVariant.Outline" Disabled="@(_savedState is null)" OnClick="RestoreGridState">Restore state</Button>
+                <span class="muted">@(_savedState is null ? "No saved state yet." : "State saved - reorder/resize/filter, then Restore.")</span>
+            </div>
+            <DataGrid @ref="_enterpriseGrid"
+                      TItem="Person"
+                      Items="_people"
+                      Filterable="true"
+                      PageSize="5"
+                      ResizableColumns="true"
+                      ReorderableColumns="true"
+                      FilterableColumns="true"
+                      OnStateChanged="OnGridStateChanged">
+                <DataGridColumn Title="Name" Value="@(p => p.Name)" Pinned="DataGridPinPosition.Left" Width="180" />
+                <DataGridColumn Title="Role" Value="@(p => p.Role)" />
+                <DataGridColumn Title="Age" Value="@(p => p.Age)" />
+                <DataGridColumn Title="Status" Value="@(p => p.Active ? "Active" : "Inactive")" />
+            </DataGrid>
+            <p class="muted">Last state change: @_lastStateNote</p>
+        </ChildContent>
+    </Card>
+</section>
+
 @code {
     private sealed record Person(string Name, string Role, int Age, bool Active);
+
+    private Person? _selectedPerson;
+    private IReadOnlyCollection<Person>? _selectedPeople;
+
+    private DataGrid<Person>? _enterpriseGrid;
+    private DataGridState? _savedState;
+    private string _lastStateNote = "none";
+
+    private void SaveGridState() => _savedState = _enterpriseGrid?.GetState();
+
+    private async Task RestoreGridState()
+    {
+        if (_enterpriseGrid is not null && _savedState is not null)
+        {
+            await _enterpriseGrid.SetStateAsync(_savedState);
+        }
+    }
+
+    private void OnGridStateChanged(DataGridState state)
+        => _lastStateNote = $"sort={state.SortColumnKey ?? "none"}, filters={state.ColumnFilters.Count}, page={state.PageIndex + 1}";
 
     private readonly IReadOnlyList<Person> _people =
     [
@@ -39,4 +160,38 @@
         new("Margaret Hamilton", "Engineer", 88, false),
         new("Tim Berners-Lee", "Inventor", 70, true),
     ];
+
+    public sealed record ServerRow(int Id, string Name, double Score);
+
+    private readonly IReadOnlyList<ServerRow> _manyRows =
+        [.. Enumerable.Range(1, 1000).Select(i => new ServerRow(i, $"Row {i:D4}", (i * 37 % 1000) / 10.0))];
+
+    // Simulates a remote API: applies filter, sort and paging server-side.
+    private async ValueTask<DataGridResult<ServerRow>> LoadServerRowsAsync(DataGridRequest request, CancellationToken cancellationToken)
+    {
+        await Task.Delay(400, cancellationToken);
+
+        IEnumerable<ServerRow> query = _manyRows;
+        if (!string.IsNullOrWhiteSpace(request.QuickFilter))
+        {
+            query = query.Where(r => r.Name.Contains(request.QuickFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var filtered = query.ToList();
+        filtered = request.SortColumnKey switch
+        {
+            "Id" => request.SortDescending ? [.. filtered.OrderByDescending(r => r.Id)] : [.. filtered.OrderBy(r => r.Id)],
+            "Name" => request.SortDescending ? [.. filtered.OrderByDescending(r => r.Name, StringComparer.Ordinal)] : [.. filtered.OrderBy(r => r.Name, StringComparer.Ordinal)],
+            "Score" => request.SortDescending ? [.. filtered.OrderByDescending(r => r.Score)] : [.. filtered.OrderBy(r => r.Score)],
+            _ => filtered,
+        };
+
+        return new DataGridResult<ServerRow>([.. filtered.Skip(request.StartIndex).Take(request.Count)], filtered.Count);
+    }
 }
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="DataGrid" />
+    <PropsTable Component="DataGridColumn" />
+</section>

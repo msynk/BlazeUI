@@ -22,6 +22,7 @@
     <Project Path="src/BlazeUI.CodeGen/BlazeUI.CodeGen.csproj" />
     <Project Path="src/BlazeUI.Templates/BlazeUI.Templates.csproj" />
     <Project Path="src/BlazeUI.CLI/BlazeUI.CLI.csproj" />
+    <Project Path="src/BlazeUI.Mcp/BlazeUI.Mcp.csproj" />
   </Folder>
 
   <Folder Name="/playground/">
@@ -40,6 +41,8 @@
     <Project Path="tests/BlazeUI.Blocks.Tests/BlazeUI.Blocks.Tests.csproj" />
     <Project Path="tests/BlazeUI.DevTools.Tests/BlazeUI.DevTools.Tests.csproj" />
     <Project Path="tests/BlazeUI.CodeGen.Tests/BlazeUI.CodeGen.Tests.csproj" />
+    <Project Path="tests/BlazeUI.Mcp.Tests/BlazeUI.Mcp.Tests.csproj" />
+    <Project Path="tests/BlazeUI.E2E.Tests/BlazeUI.E2E.Tests.csproj" />
   </Folder>
 
 </Solution>

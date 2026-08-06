@@ -1,0 +1,70 @@
+.blaze-sidebar-group {
+    display: flex;
+    flex-direction: column;
+    margin-block-start: 0.35rem;
+}
+
+.blaze-sidebar-group__trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+    padding: 0.4rem 0.65rem;
+    border: none;
+    background: transparent;
+    color: var(--blaze-color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    border-radius: var(--blaze-radius-sm, 6px);
+}
+
+.blaze-sidebar-group__trigger:hover {
+    color: var(--blaze-color-fg);
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-sidebar-group__trigger:focus-visible {
+    outline: 2px solid var(--blaze-focus-ring);
+    outline-offset: 2px;
+}
+
+.blaze-sidebar-group__label {
+    flex: 1 1 auto;
+    text-align: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blaze-sidebar-group__chevron {
+    transition: transform 0.15s ease;
+}
+
+.blaze-sidebar-group__trigger.is-open .blaze-sidebar-group__chevron {
+    transform: rotate(180deg);
+}
+
+.blaze-sidebar-group__region {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.blaze-sidebar-group__region:not(.is-open) {
+    display: none;
+}
+
+/* In the collapsed icon rail the heading is meaningless: hide it and always
+   show the items (they render as icons). */
+.blaze-sidebar.is-collapsed .blaze-sidebar-group__trigger {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blaze-sidebar-group__chevron {
+        transition: none;
+    }
+}

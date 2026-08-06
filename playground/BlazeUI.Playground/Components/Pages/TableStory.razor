@@ -1,0 +1,71 @@
+@page "/components/table"
+
+<PageTitle>Table · BlazeUI Playground</PageTitle>
+
+<h1>Table</h1>
+<p class="muted">A styled semantic table primitive - you write the native thead/tbody markup; Table supplies theming, a caption, striped/hoverable variants, density and a sticky header.</p>
+
+<section class="story">
+    <h2>Striped &amp; hoverable</h2>
+    <Table Striped="true" Hoverable="true" Caption="Recent orders">
+        <thead>
+            <tr>
+                <th scope="col">Order</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Status</th>
+                <th scope="col">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var o in _orders)
+            {
+                <tr>
+                    <td>@o.Id</td>
+                    <td>@o.Customer</td>
+                    <td><Badge Variant="o.Variant">@o.Status</Badge></td>
+                    <td>$@o.Total.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </Table>
+</section>
+
+<section class="story">
+    <h2>Compact, sticky header</h2>
+    <Table Size="Size.Small" StickyHeader="true" MaxHeight="12rem" Hoverable="true">
+        <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col">City</th>
+                <th scope="col">Population</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 1; i <= 20; i++)
+            {
+                var n = i;
+                <tr>
+                    <td>@n</td>
+                    <td>City @n</td>
+                    <td>@((n * 12345).ToString("N0"))</td>
+                </tr>
+            }
+        </tbody>
+    </Table>
+</section>
+
+@code {
+    private record Order(string Id, string Customer, string Status, decimal Total, BadgeVariant Variant);
+
+    private readonly Order[] _orders =
+    [
+        new("#1001", "Ada Lovelace", "Paid", 128.00m, BadgeVariant.Success),
+        new("#1002", "Alan Turing", "Pending", 64.50m, BadgeVariant.Warning),
+        new("#1003", "Grace Hopper", "Refunded", 0.00m, BadgeVariant.Neutral),
+    ];
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Table" />
+</section>

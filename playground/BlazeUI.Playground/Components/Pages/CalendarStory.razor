@@ -1,0 +1,60 @@
+@page "/components/calendar"
+
+<PageTitle>Calendar · BlazeUI Playground</PageTitle>
+
+<h1>Calendar</h1>
+<p class="muted">
+    WAI-ARIA APG date grid. One day is in the tab order at a time (roving
+    tabindex); Arrow keys move by day/week, Home/End jump to the start/end of the
+    week, PageUp/PageDown move a month (Shift a year), and Enter or Space selects
+    the focused day. Month and weekday names come from the supplied culture.
+</p>
+
+<section class="story">
+    <h2>Single date selection</h2>
+    <div class="row">
+        <Calendar @bind-Value="_date" />
+        @if (_date is not null)
+        {
+            <Badge Variant="BadgeVariant.Neutral">Selected: @_date.Value.ToString("yyyy-MM-dd")</Badge>
+        }
+    </div>
+</section>
+
+<section class="story">
+    <h2>Bounded range with disabled weekends</h2>
+    <div class="row">
+        <Calendar @bind-Value="_bounded"
+                  Min="_today"
+                  Max="_today.AddDays(30)"
+                  DisabledDates="IsWeekend" />
+        @if (_bounded is not null)
+        {
+            <Badge Variant="BadgeVariant.Neutral">Selected: @_bounded.Value.ToString("yyyy-MM-dd")</Badge>
+        }
+    </div>
+    <p class="muted">Only the next 30 days are selectable; weekends are disabled.</p>
+</section>
+
+<section class="story">
+    <h2>Week starting Monday</h2>
+    <div class="row">
+        <Calendar @bind-Value="_monday" FirstDayOfWeek="DayOfWeek.Monday" />
+    </div>
+</section>
+
+@code {
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+
+    private DateOnly? _date;
+    private DateOnly? _bounded;
+    private DateOnly? _monday;
+
+    private static bool IsWeekend(DateOnly date)
+        => date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Calendar" />
+</section>

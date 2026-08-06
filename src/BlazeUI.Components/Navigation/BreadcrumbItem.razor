@@ -1,0 +1,36 @@
+@namespace BlazeUI.Components
+
+@* One breadcrumb entry. With an Href it renders a link (kept even when Current,
+   so the current page stays navigable/refreshable); without one it renders as
+   plain text. aria-current="page" is applied only when Current is set. The
+   separator is an aria-hidden span, hidden on the last item via CSS. *@
+
+<li class="blaze-breadcrumb-item @Class">
+    @if (Href is not null)
+    {
+        <a class="blaze-breadcrumb-item__link" href="@Href" aria-current="@(Current ? "page" : null)" @attributes="AdditionalAttributes">@ChildContent</a>
+    }
+    else
+    {
+        <span class="blaze-breadcrumb-item__current" aria-current="@(Current ? "page" : null)" @attributes="AdditionalAttributes">@ChildContent</span>
+    }
+    <span class="blaze-breadcrumb-item__separator" aria-hidden="true">/</span>
+</li>
+
+@code {
+    /// <summary>The link target. When omitted the item renders as plain text.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>Marks the item as the current page (<c>aria-current="page"</c>); the link is kept when an <see cref="Href"/> is set.</summary>
+    [Parameter] public bool Current { get; set; }
+
+    /// <summary>Extra CSS classes appended to the list item.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The item content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>title</c>, <c>data-*</c>) are splatted onto the link or text element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

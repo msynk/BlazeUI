@@ -1,0 +1,64 @@
+@page "/components/drawer"
+
+<PageTitle>Drawer · BlazeUI Playground</PageTitle>
+
+<h1>Drawer</h1>
+<p class="muted">
+    An edge-anchored panel (a.k.a. Sheet) built on the same portal machinery as
+    Dialog: it teleports to the <code>OverlayHost</code>, traps focus and locks
+    scroll while modal. Slides in from a logical side (Start/End are RTL-aware).
+</p>
+
+<section class="story">
+    <h2>Sides</h2>
+    <div class="row">
+        <Button OnClick="() => Show(DrawerSide.Start)">Start</Button>
+        <Button OnClick="() => Show(DrawerSide.End)">End</Button>
+        <Button OnClick="() => Show(DrawerSide.Top)">Top</Button>
+        <Button OnClick="() => Show(DrawerSide.Bottom)">Bottom</Button>
+    </div>
+</section>
+
+<Drawer @bind-Open="_open" Side="_side" Size="Size.Medium" Title="Edit profile">
+    <ChildContent>
+        <div style="display:flex; flex-direction:column; gap:.75rem;">
+            <FormField Label="Name" For="drawer-name"><Input Id="drawer-name" @bind-Value="_name" /></FormField>
+            <FormField Label="Email" For="drawer-email"><Input Id="drawer-email" @bind-Value="_email" /></FormField>
+        </div>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Ghost" OnClick="() => _open = false">Cancel</Button>
+        <Button Variant="ButtonVariant.Primary" OnClick="() => _open = false">Save</Button>
+    </Footer>
+</Drawer>
+
+<section class="story">
+    <h2>Non-modal slide-over</h2>
+    <p class="muted">No backdrop, focus is not trapped and the page stays interactive.</p>
+    <Button OnClick="() => _openNonModal = true">Open non-modal</Button>
+</section>
+
+<Drawer @bind-Open="_openNonModal" Side="DrawerSide.End" Modal="false" Title="Notifications">
+    <ChildContent>
+        <p style="margin:0;">You can keep clicking around the page while this stays open.</p>
+    </ChildContent>
+</Drawer>
+
+@code {
+    private bool _open;
+    private bool _openNonModal;
+    private DrawerSide _side = DrawerSide.End;
+    private string? _name = "Ada Lovelace";
+    private string? _email = "ada@example.com";
+
+    private void Show(DrawerSide side)
+    {
+        _side = side;
+        _open = true;
+    }
+}
+
+<section class="story">
+    <h2>API reference</h2>
+    <PropsTable Component="Drawer" />
+</section>

@@ -25,6 +25,15 @@ public sealed class SvgText : ComponentBase
     /// <summary>The font size in user units.</summary>
     [Parameter] public int FontSize { get; set; } = 11;
 
+    /// <summary>The <c>font-weight</c>, or <c>null</c> to inherit.</summary>
+    [Parameter] public string? Weight { get; set; }
+
+    /// <summary>The <c>dominant-baseline</c>, or <c>null</c> for the default.</summary>
+    [Parameter] public string? Baseline { get; set; }
+
+    /// <summary>An optional CSS class.</summary>
+    [Parameter] public string? Class { get; set; }
+
     /// <summary>The text content.</summary>
     [Parameter] public string? Text { get; set; }
 
@@ -36,7 +45,22 @@ public sealed class SvgText : ComponentBase
         builder.AddAttribute(3, "text-anchor", Anchor);
         builder.AddAttribute(4, "fill", Fill);
         builder.AddAttribute(5, "font-size", FontSize);
-        builder.AddContent(6, Text);
+        if (Weight is not null)
+        {
+            builder.AddAttribute(6, "font-weight", Weight);
+        }
+
+        if (Baseline is not null)
+        {
+            builder.AddAttribute(7, "dominant-baseline", Baseline);
+        }
+
+        if (Class is not null)
+        {
+            builder.AddAttribute(8, "class", Class);
+        }
+
+        builder.AddContent(9, Text);
         builder.CloseElement();
     }
 }

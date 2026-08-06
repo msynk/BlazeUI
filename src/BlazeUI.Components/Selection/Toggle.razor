@@ -1,0 +1,39 @@
+@namespace BlazeUI.Components
+
+@* A single two-state toggle button (WAI-ARIA button with aria-pressed), distinct
+   from Switch: use it for "bold"/"mute"/"pin" style controls where the button
+   itself stays pressed. Renders a native <button> so Space/Enter activate for
+   free; two-way bind the state with @bind-Pressed. *@
+
+<button type="button"
+        class="blaze-toggle @(Pressed ? "is-pressed" : null) @Class"
+        aria-pressed="@(Pressed ? "true" : "false")"
+        disabled="@Disabled"
+        @onclick="ToggleAsync"
+        @attributes="AdditionalAttributes">
+    @ChildContent
+</button>
+
+@code {
+    /// <summary>The pressed state. Use with <c>@bind-Pressed</c>.</summary>
+    [Parameter] public bool Pressed { get; set; }
+
+    /// <summary>Raised when the pressed state changes (enables <c>@bind-Pressed</c>).</summary>
+    [Parameter] public EventCallback<bool> PressedChanged { get; set; }
+
+    /// <summary>Disables the toggle.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Extra CSS classes appended to the button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The button content (text or icon).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>aria-label</c>, <c>title</c>, <c>data-*</c>) are splatted onto the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private Task ToggleAsync()
+        => Disabled ? Task.CompletedTask : PressedChanged.InvokeAsync(!Pressed);
+}

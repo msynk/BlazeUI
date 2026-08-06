@@ -1,7 +1,7 @@
 .blaze-toast-host {
     position: fixed;
     bottom: 1rem;
-    right: 1rem;
+    inset-inline-end: 1rem;
     z-index: 1100;
     display: flex;
     flex-direction: column;
@@ -22,14 +22,14 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
     font-size: 0.9375rem;
     pointer-events: auto;
-    border-left-width: 4px;
+    border-inline-start-width: 4px;
     animation: blaze-toast-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.blaze-toast--info { border-left-color: var(--blaze-color-accent); }
-.blaze-toast--success { border-left-color: var(--blaze-color-success); }
-.blaze-toast--warning { border-left-color: var(--blaze-color-warning); }
-.blaze-toast--danger { border-left-color: var(--blaze-color-danger); }
+.blaze-toast--info { border-inline-start-color: var(--blaze-color-accent); }
+.blaze-toast--success { border-inline-start-color: var(--blaze-color-success); }
+.blaze-toast--warning { border-inline-start-color: var(--blaze-color-warning); }
+.blaze-toast--danger { border-inline-start-color: var(--blaze-color-danger); }
 
 .blaze-toast__message {
     flex: 1;

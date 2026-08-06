@@ -1,0 +1,60 @@
+.blaze-table-container {
+    inline-size: 100%;
+    overflow-x: auto;
+}
+
+.blaze-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-family: var(--blaze-font-sans, system-ui, sans-serif);
+    font-size: 0.9375rem;
+    color: var(--blaze-color-fg);
+}
+
+.blaze-table__caption {
+    padding-block: 0.5rem;
+    color: var(--blaze-color-muted);
+    font-size: 0.875rem;
+    text-align: start;
+    caption-side: top;
+}
+
+.blaze-table :is(th, td) {
+    text-align: start;
+    border-block-end: 1px solid var(--blaze-color-border);
+}
+
+.blaze-table thead th {
+    color: var(--blaze-color-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Density */
+.blaze-table--sm :is(th, td) {
+    padding: 0.375rem 0.625rem;
+}
+
+.blaze-table--md :is(th, td) {
+    padding: 0.625rem 0.75rem;
+}
+
+.blaze-table--lg :is(th, td) {
+    padding: 0.875rem 1rem;
+}
+
+/* Variants */
+.blaze-table.is-striped tbody tr:nth-child(even) {
+    background: var(--blaze-color-surface);
+}
+
+.blaze-table.is-hoverable tbody tr:hover {
+    background: var(--blaze-color-surface-hover);
+}
+
+.blaze-table.is-sticky thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--blaze-color-surface);
+}

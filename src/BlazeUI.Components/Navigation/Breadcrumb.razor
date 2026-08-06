@@ -1,0 +1,26 @@
+@namespace BlazeUI.Components
+
+@* Accessible breadcrumb trail: a labelled <nav> wrapping an ordered list.
+   Declare <BreadcrumbItem> children; each item renders its own separator
+   (hidden on the last item via CSS). *@
+
+<nav class="blaze-breadcrumb @Class" aria-label="@Label" @attributes="AdditionalAttributes">
+    <ol class="blaze-breadcrumb__list">
+        @ChildContent
+    </ol>
+</nav>
+
+@code {
+    /// <summary>Accessible landmark label (localizable). Defaults to "Breadcrumb".</summary>
+    [Parameter] public string Label { get; set; } = "Breadcrumb";
+
+    /// <summary>Extra CSS classes appended to the nav element.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The <see cref="BreadcrumbItem"/> entries.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>data-*</c>) are splatted onto the nav element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

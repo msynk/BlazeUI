@@ -1,0 +1,67 @@
+@namespace BlazeUI.Components
+@implements IDisposable
+
+@* One command in a DropdownMenu. Renders a real button with role="menuitem"
+   and tabindex="-1" (the menu manages focus). Disabled items stay focusable
+   but inert (aria-disabled, activation ignored) per the APG preference, so
+   screen-reader users can still discover them. *@
+
+<button type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="blaze-menu-item @(Destructive ? "is-destructive" : null) @(Disabled ? "is-disabled" : null) @Class"
+        aria-disabled="@(Disabled ? "true" : null)"
+        @ref="ButtonRef"
+        @onclick="OnClickInternalAsync">
+    @ChildContent
+</button>
+
+@code {
+    [CascadingParameter] internal DropdownMenu Parent { get; set; } = default!;
+
+    /// <summary>Raised when the item is activated (click, Enter or Space). The menu closes afterwards.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>Makes the item inert: still focusable (per APG) but not activatable.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Applies danger styling for destructive actions.</summary>
+    [Parameter] public bool Destructive { get; set; }
+
+    /// <summary>Extra CSS classes appended to the item.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The item content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Captured by this item's own @ref and read by the parent DropdownMenu for
+    // keyboard focus movement (Tabs/Tab pattern).
+    internal ElementReference ButtonRef { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Parent is null)
+        {
+            throw new InvalidOperationException($"{nameof(MenuItem)} must be used inside a {nameof(DropdownMenu)}.");
+        }
+    }
+
+    // Registration happens on every parameter pass, not just once: the parent
+    // re-renders its children in markup order, so re-registering keeps the
+    // menu's focus order aligned with the visual order even when items are
+    // removed and re-added while the menu is open.
+    protected override void OnParametersSet() => Parent.RegisterItemRender(this);
+
+    private async Task OnClickInternalAsync()
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        await OnClick.InvokeAsync();
+        await Parent.NotifyItemActivatedAsync();
+    }
+
+    public void Dispose() => Parent?.RemoveItem(this);
+}

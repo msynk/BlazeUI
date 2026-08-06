@@ -1,0 +1,68 @@
+@namespace BlazeUI.Components
+
+@* Accessible toggle switch (WAI-ARIA switch pattern) with two-way binding
+   (@bind-Value). Renders a native <button> with role="switch" so Space/Enter
+   toggle for free; the track and thumb are pure CSS driven by aria-checked.
+   Inside a FormField it picks up id/aria-describedby/required/invalid from the
+   cascaded FormFieldContext; explicit parameters win. *@
+
+<button type="button"
+        role="switch"
+        class="blaze-switch @(Disabled ? "is-disabled" : null) @(EffectiveInvalid ? "is-invalid" : null) @Class"
+        id="@EffectiveId"
+        aria-checked="@(Value ? "true" : "false")"
+        aria-required="@(EffectiveRequired ? "true" : null)"
+        aria-invalid="@(EffectiveInvalid ? "true" : null)"
+        aria-describedby="@Field?.DescribedBy"
+        disabled="@Disabled"
+        @onclick="ToggleAsync"
+        @attributes="AdditionalAttributes">
+    <span class="blaze-switch__track" aria-hidden="true">
+        <span class="blaze-switch__thumb"></span>
+    </span>
+    @if (ChildContent is not null)
+    {
+        <span class="blaze-switch__label">@ChildContent</span>
+    }
+</button>
+
+@code {
+    [CascadingParameter] private FormFieldContext? Field { get; set; }
+
+    /// <summary>The on/off state. Use with <c>@bind-Value</c>.</summary>
+    [Parameter] public bool Value { get; set; }
+
+    /// <summary>Raised when the state changes (enables <c>@bind-Value</c>).</summary>
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    /// <summary>The <c>id</c> of the switch button. Defaults to the enclosing <see cref="FormField"/>'s control id.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>Disables the switch.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Marks the switch as required (renders <c>aria-required</c>).</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>Applies the invalid visual state and sets <c>aria-invalid</c>.</summary>
+    [Parameter] public bool Invalid { get; set; }
+
+    /// <summary>Extra CSS classes appended to the switch.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The label content shown beside the track.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any additional attributes (e.g. <c>title</c>, <c>data-*</c>, ARIA) are splatted onto the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? EffectiveId => Id ?? Field?.ControlId;
+
+    private bool EffectiveRequired => Required || Field?.Required == true;
+
+    private bool EffectiveInvalid => Invalid || Field?.Invalid == true;
+
+    private Task ToggleAsync()
+        => Disabled ? Task.CompletedTask : ValueChanged.InvokeAsync(!Value);
+}

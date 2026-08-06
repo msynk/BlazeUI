@@ -2,6 +2,7 @@
 @typeparam TItem
 @typeparam TValue
 @implements IDataGridColumn<TItem>
+@implements IDisposable
 
 @* Definition-only component: it renders no markup of its own. It registers with
    the enclosing DataGrid, which renders the header and cells. TItem/TValue are
@@ -13,6 +14,13 @@
     /// <summary>The column header text.</summary>
     [Parameter] public string? Title { get; set; }
 
+    /// <summary>
+    /// Stable identifier sent to a <see cref="DataGridItemsProvider{TItem}"/> as
+    /// <see cref="DataGridRequest.SortColumnKey"/>. Defaults to <see cref="Title"/>,
+    /// so set it when titles are localized or ambiguous.
+    /// </summary>
+    [Parameter] public string? Key { get; set; }
+
     /// <summary>Selects the cell value for a row. Drives both display and sorting.</summary>
     [Parameter, EditorRequired] public Func<TItem, TValue> Value { get; set; } = default!;
 
@@ -22,12 +30,56 @@
     /// <summary>Whether the column is sortable. Defaults to <see langword="true"/>.</summary>
     [Parameter] public bool Sortable { get; set; } = true;
 
+    /// <summary>
+    /// Whether the user can resize this column by dragging its header edge (or the
+    /// keyboard on the focused resize handle). Defaults to <see langword="false"/>;
+    /// the grid-level <c>ResizableColumns</c> enables it for every column.
+    /// </summary>
+    [Parameter] public bool Resizable { get; set; }
+
+    /// <summary>
+    /// Whether the user can reorder this column (Ctrl+Arrow on the focused header).
+    /// Defaults to <see langword="false"/>; the grid-level <c>ReorderableColumns</c>
+    /// enables it for every column.
+    /// </summary>
+    [Parameter] public bool Reorderable { get; set; }
+
+    /// <summary>
+    /// Whether this column shows an Excel-like value filter menu in its header.
+    /// Defaults to <see langword="false"/>; the grid-level <c>FilterableColumns</c>
+    /// enables it for every column. In-memory (<c>Items</c>) grids only.
+    /// </summary>
+    [Parameter] public bool Filterable { get; set; }
+
+    /// <summary>Where the column is initially frozen. Defaults to <see cref="DataGridPinPosition.None"/>.</summary>
+    [Parameter] public DataGridPinPosition Pinned { get; set; }
+
+    /// <summary>The minimum width in pixels the column may be resized to. Defaults to the grid minimum (48px).</summary>
+    [Parameter] public double? MinWidth { get; set; }
+
+    /// <summary>The initial explicit width in pixels, or <see langword="null"/> for auto width.</summary>
+    [Parameter] public double? Width { get; set; }
+
     /// <summary>Optional custom cell template. When set, it replaces the default value text.</summary>
     [Parameter] public RenderFragment<TItem>? ChildContent { get; set; }
 
     string? IDataGridColumn<TItem>.Title => Title;
 
+    string? IDataGridColumn<TItem>.Key => Key ?? Title;
+
     bool IDataGridColumn<TItem>.Sortable => Sortable;
+
+    bool IDataGridColumn<TItem>.Resizable => Resizable;
+
+    bool IDataGridColumn<TItem>.Reorderable => Reorderable;
+
+    bool IDataGridColumn<TItem>.Filterable => Filterable;
+
+    DataGridPinPosition IDataGridColumn<TItem>.Pinned => Pinned;
+
+    double? IDataGridColumn<TItem>.MinWidth => MinWidth;
+
+    double? IDataGridColumn<TItem>.Width => Width;
 
     protected override void OnInitialized()
     {
@@ -62,4 +114,6 @@
 
         return value.ToString();
     }
+
+    public void Dispose() => Grid?.RemoveColumn(this);
 }
